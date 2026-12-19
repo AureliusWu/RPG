@@ -1,0 +1,238 @@
+#include "SeaGameMode.h"
+
+#include "SeaAudio.h"
+#include "SeaHud.h"
+#include "Camera/CameraActor.h"
+#include "Camera/CameraComponent.h"
+#include "Components/DirectionalLightComponent.h"
+#include "Components/ExponentialHeightFogComponent.h"
+#include "Engine/DirectionalLight.h"
+#include "Engine/ExponentialHeightFog.h"
+#include "Engine/World.h"
+#include "GameFramework/PlayerController.h"
+#include "HAL/FileManager.h"
+#include "InputCoreTypes.h"
+#include "Kismet/KismetSystemLibrary.h"
+#include "Materials/MaterialInterface.h"
+#include "Misc/App.h"
+#include "Misc/FileHelper.h"
+#include "Misc/Paths.h"
+#include "ProceduralMeshComponent.h"
+
+namespace SeaStage
+{
+    FVector Point(tide::V3 P) { return FVector(-P.z, P.x, P.y) * 100.0; }
+
+    // Convert each triangle once. A flat normal preserves the cut-metal silhouettes.
+    void Upload(UProceduralMeshComponent* Output, const tide::Mesh& Input)
+    {
+        const int32 Count = static_cast<int32>(Input.faces.size()) * 3;
+        TArray<FVector> Vertices, Normals;
+        TArray<int32> Indices;
+        TArray<FLinearColor> Colors;
+        Vertices.Reserve(Count);
+        Normals.Reserve(Count);
+        Indices.Reserve(Count);
+        Colors.Reserve(Count);
+        for (const tide::Face& Face : Input.faces)
+        {
+            const FVector A = Point(Face.a), B = Point(Face.b), C = Point(Face.c);
+            const FVector Normal = FVector::CrossProduct(C-A, B-A).GetSafeNormal();
+            const uint32 Code = Face.color;
+            FLinearColor Color = FLinearColor::FromSRGBColor(FColor(
+                static_cast<uint8>(Code >> 16), static_cast<uint8>(Code >> 8), static_cast<uint8>(Code)));
+            Color.A = (Code >> 24) ? 1.f : 0.f;
+            for (const FVector& Position : {A, B, C})
+            {
+                Indices.Add(Vertices.Add(Position));
+                Normals.Add(Normal);
+                Colors.Add(Color);
+            }
+        }
+        const TArray<FVector2D> EmptyUVs;
+        const TArray<FProcMeshTangent> EmptyTangents;
+        Output->CreateMeshSection_LinearColor(0, Vertices, Indices, Normals, EmptyUVs,
+            EmptyUVs, EmptyUVs, EmptyUVs, Colors, EmptyTangents, false, false);
+    }
+
+    FString SaveFile()
+    {
+        return FPaths::Combine(FPaths::ProjectSavedDir(), TEXT("SaveGames"), TEXT("voyage.sav"));
+    }
+}
+
+ASeaGameMode::ASeaGameMode()
+{
+    PrimaryActorTick.bCanEverTick = true;
+    PrimaryActorTick.bStartWithTickEnabled = true;
+    PrimaryActorTick.TickGroup = TG_PostPhysics;
+    DefaultPawnClass = nullptr;
+    HUDClass = ASeaHud::StaticClass();
+}
+
+void ASeaGameMode::BeginPlay()
+{
+    Super::BeginPlay();
+    APlayerController* PC = GetWorld()->GetFirstPlayerController();
+    if (!PC) return;
+    FString Data;
+    if (FFileHelper::LoadFileToString(Data, *SeaStage::SaveFile()))
+    {
+        Simulation.restore(TCHAR_TO_UTF8(*Data));
+    }
+    BuildStage();
+    Audio = NewObject<USeaAudio>(this);
+    Audio->Volume(Simulation.volume);
+    Audio->Init();
+    PC->bAutoManageActiveCameraTarget = false;
+    PC->SetViewTarget(View);
+    PC->bShowMouseCursor = true;
+    FInputModeGameAndUI InputMode;
+    InputMode.SetHideCursorDuringCapture(false);
+    InputMode.SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock);
+    PC->SetInputMode(InputMode);
+}
+
+void ASeaGameMode::BuildStage()
+{
+    UWorld* World = GetWorld();
+    AActor* Stage = World->SpawnActor<AActor>();
+    Cathedral = NewObject<UProceduralMeshComponent>(Stage, TEXT("Sanctuary"));
+    Stage->SetRootComponent(Cathedral);
+    Cathedral->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+    Cathedral->RegisterComponent();
+    Fighters = NewObject<UProceduralMeshComponent>(Stage, TEXT("Duel"));
+    Fighters->SetupAttachment(Cathedral);
+    Fighters->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+    Fighters->RegisterComponent();
+    UMaterialInterface* Surface = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Foundry/M_Tide.M_Tide"));
+    if (!Surface)
+    {
+        UE_LOG(LogTemp, Warning, TEXT("Run Tools/BuildUE.ps1 to generate the authored vertex material."));
+        Surface = LoadObject<UMaterialInterface>(nullptr,
+            TEXT("/Engine/EngineDebugMaterials/VertexColor.VertexColor"));
+    }
+    if (Surface)
+    {
+        Cathedral->SetMaterial(0, Surface);
+        Fighters->SetMaterial(0, Surface);
+    }
+    tide::Mesh StaticMesh;
+    tide::cathedral(StaticMesh);
+    SeaStage::Upload(Cathedral, StaticMesh);
+
+    ADirectionalLight* Moon = World->SpawnActor<ADirectionalLight>();
+    UDirectionalLightComponent* Key = CastChecked<UDirectionalLightComponent>(Moon->GetLightComponent());
+    Key->SetMobility(EComponentMobility::Movable);
+    Moon->SetActorRotation(FVector(-.44,.59,-1.).Rotation());
+    Key->SetLightColor(FLinearColor(1.f, .90f, .77f));
+    Key->SetIntensity(3.6f);
+    Key->SetDynamicShadowDistanceMovableLight(5200.f);
+
+    AExponentialHeightFog* Mist = World->SpawnActor<AExponentialHeightFog>();
+    UExponentialHeightFogComponent* Fog = Mist->GetComponent();
+    Fog->SetFogDensity(.024f);
+    Fog->SetFogInscatteringColor(FLinearColor(.10f, .23f, .25f));
+    Fog->SetStartDistance(2100.f);
+
+    View = World->SpawnActor<ACameraActor>();
+    UCameraComponent* Camera = View->GetCameraComponent();
+    Camera->SetConstraintAspectRatio(false);
+    Camera->SetFieldOfView(65.8104f);
+    Camera->PostProcessSettings.bOverride_BloomIntensity = true;
+    Camera->PostProcessSettings.BloomIntensity = .52f;
+    Camera->PostProcessSettings.bOverride_VignetteIntensity = true;
+    Camera->PostProcessSettings.VignetteIntensity = .39f;
+    UpdateCamera();
+}
+
+void ASeaGameMode::UpdateCamera()
+{
+    const FVector Focus = SeaStage::Point(tide::cameraTarget(Simulation));
+    const FVector Offset = FVector(-1500, 0, 1400)*tide::cameraScale(Simulation);
+    View->SetActorLocationAndRotation(Focus+Offset, (-Offset).Rotation());
+}
+
+tide::Input ASeaGameMode::ReadKeys(APlayerController& PC)
+{
+    tide::Input In;
+    auto Press = [&PC](FKey Key){ return PC.WasInputKeyJustPressed(Key); };
+    auto Hold = [&PC](FKey Key){ return PC.IsInputKeyDown(Key) ? 1.f : 0.f; };
+    In.move = {Hold(EKeys::D)-Hold(EKeys::A), 0, Hold(EKeys::S)-Hold(EKeys::W)};
+    In.click = Press(EKeys::LeftMouseButton);
+    In.attack = In.click || Press(EKeys::J);
+    In.heavy = Press(EKeys::K) || Press(EKeys::RightMouseButton);
+    In.parry = Press(EKeys::LeftShift) || Press(EKeys::RightShift) || Press(EKeys::L);
+    In.roll = Press(EKeys::SpaceBar);
+    In.use = Press(EKeys::E);
+    In.heal = Press(EKeys::R);
+    In.skill = Press(EKeys::Q);
+    In.lock = Press(EKeys::Tab) || Press(EKeys::MiddleMouseButton);
+    In.back = Press(EKeys::Escape);
+    In.help = Press(EKeys::F1);
+    In.accept = Press(EKeys::Enter);
+    In.up = Press(EKeys::W) || Press(EKeys::Up);
+    In.down = Press(EKeys::S) || Press(EKeys::Down);
+    In.left = Press(EKeys::A) || Press(EKeys::Left);
+    In.right = Press(EKeys::D) || Press(EKeys::Right);
+    int32 Width = 0, Height = 0;
+    PC.GetViewportSize(Width, Height);
+    if (Width > 0 && Height > 0 && PC.GetMousePosition(In.x, In.y))
+    {
+        In.x *= 1600.f/Width;
+        In.y *= 900.f/Height;
+        const FVector2D Here(In.x, In.y);
+        In.mouseMoved = !Here.Equals(LastMouse, .1);
+        LastMouse = Here;
+    }
+    return In;
+}
+
+void ASeaGameMode::Tick(float DeltaSeconds)
+{
+    Super::Tick(DeltaSeconds);
+    APlayerController* PC = GetWorld()->GetFirstPlayerController();
+    if (!PC || !View || !Audio) return;
+    if (!FApp::HasFocus())
+    {
+        if (bWasActive && Simulation.playing()) Simulation.enter(tide::Mode::Pause);
+        bWasActive = false;
+        return;
+    }
+    bWasActive = true;
+    Simulation.update(DeltaSeconds, ReadKeys(*PC));
+    if (Simulation.dirty) SaveProfile();
+    if (Simulation.quit)
+    {
+        UKismetSystemLibrary::QuitGame(this, PC, EQuitPreference::Quit, false);
+        return;
+    }
+    Audio->Volume(Simulation.volume);
+    for (const std::string& Cue : Simulation.sounds)
+        Audio->Play(UTF8_TO_TCHAR(Cue.c_str()));
+    UpdateCamera();
+    if (Simulation.playing() || Simulation.mode == tide::Mode::Fallen || Simulation.modeTime <= DeltaSeconds)
+    {
+        tide::buildFrame(Simulation, MovingGeometry);
+        if (!MovingGeometry.faces.empty()) SeaStage::Upload(Fighters, MovingGeometry);
+    }
+}
+
+void ASeaGameMode::SaveProfile()
+{
+    const FString File = SeaStage::SaveFile();
+    IFileManager::Get().MakeDirectory(*FPaths::GetPath(File), true);
+    const FString Temp = File + TEXT(".tmp");
+    const FString Data(UTF8_TO_TCHAR(Simulation.serialize().c_str()));
+    if (FFileHelper::SaveStringToFile(Data, *Temp, FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM) &&
+        IFileManager::Get().Move(*File, *Temp, true, true))
+        Simulation.dirty = false;
+    else
+        Simulation.message(L"存档写入失败，请检查目录权限。");
+}
+
+void ASeaGameMode::EndPlay(const EEndPlayReason::Type EndPlayReason)
+{
+    if (Simulation.hasSave) SaveProfile();
+    Super::EndPlay(EndPlayReason);
+}

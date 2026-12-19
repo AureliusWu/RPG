@@ -1,0 +1,342 @@
+// Compile this file together with Source/RPG/Core/*.cpp as C++20.
+// The route at the bottom plays from the title screen using only Game::update.
+#include "../Source/RPG/Core/Tide.h"
+#include <cstdio>
+#include <cstdlib>
+
+namespace
+{
+using namespace tide;
+
+[[noreturn]] void fail(const char* assertion, int line)
+{
+    std::fprintf(stderr, "Route.cpp:%d failed: %s\n", line, assertion);
+    std::exit(1);
+}
+#define VERIFY(test) do { if (!(test)) fail(#test, __LINE__); } while(false)
+
+void tick(Game& g, Input keys = {}, float dt = 1.f / 60)
+{
+    g.update(dt, keys);
+    VERIFY(g.hero.health >= 0 && g.hero.health <= g.hero.cap);
+    VERIFY(g.stamina >= 0 && g.stamina <= g.maxStamina());
+    VERIFY(g.flasks >= 0 && g.flasks <= g.maxFlasks());
+    VERIFY(g.spirit >= 0 && g.spirit <= 100);
+    VERIFY(g.locked >= -1 && g.locked < int(g.mobs.size()));
+    VERIFY(std::isfinite(g.hero.p.x) && std::isfinite(g.hero.p.z));
+}
+
+void wait(Game& g, int frames)
+{
+    while (frames-- > 0) tick(g);
+}
+
+void choose(Game& g, int row)
+{
+    VERIFY(!g.playing() && row >= 0 && row < g.rows());
+    for (int i = 0; i < g.rows() && g.cursor != row; ++i)
+        tick(g, {.down=true});
+    VERIFY(g.cursor == row);
+    tick(g, {.accept=true});
+}
+
+void menus()
+{
+    Game g;
+    VERIFY(g.mode == Mode::Title && !g.hasSave);
+    choose(g, 1);
+    VERIFY(g.mode == Mode::Guide);
+    tick(g, {.back=true});
+    VERIFY(g.mode == Mode::Title);
+    choose(g, 0);
+    VERIFY(g.hasSave && g.playing() && g.mobs.size() == 8);
+    tick(g, {.back=true});
+    VERIFY(g.mode == Mode::Pause);
+    const float seconds = g.save.seconds;
+    const float volume = g.volume;
+    choose(g, 2);
+    VERIFY(g.volume != volume);
+    wait(g, 30);
+    VERIFY(g.save.seconds == seconds);
+    choose(g, 0);
+    tick(g, {.use=true});
+    VERIFY(g.mode == Mode::Rest);
+    choose(g, 0);
+    VERIFY(g.save.stats[0] == 0 && g.save.purse == 0);
+    g.save.purse = g.cost();
+    choose(g, 0);
+    VERIFY(g.save.stats[0] == 1 && g.save.purse == 0 && g.hero.cap > 120);
+    choose(g, 3);
+    tick(g, {.back=true});
+    choose(g, 3);
+    VERIFY(g.mode == Mode::Title && g.hasSave);
+    choose(g, 1);
+    VERIFY(g.mode == Mode::Confirm);
+    choose(g, 0);
+    VERIFY(g.mode == Mode::Title && g.save.stats[0] == 1);
+    choose(g, 1);
+    choose(g, 1);
+    VERIFY(g.playing() && g.save.stats[0] == 0);
+}
+
+void recovery()
+{
+    Game g;
+    choose(g, 0);
+    g.hero.p = {4,0,5};
+    g.save.purse = 123;
+    g.inv = 0;
+    g.shots.push_back({g.hero.p, {}, 1.f, 200, false});
+    tick(g);
+    VERIFY(g.mode == Mode::Fallen && g.save.lost == 123 && !g.save.purse);
+    VERIFY(g.save.deaths == 1 && g.dirty);
+    tick(g, {.accept=true});
+    VERIFY(g.mode == Mode::Fallen);
+    wait(g, 65);
+    choose(g, 0);
+    VERIFY(g.playing() && g.hero.health == g.hero.cap && g.save.lost == 123);
+    for (int i = 0; i < 90 && g.save.lost; ++i)
+        tick(g, {.move = g.save.grave - g.hero.p});
+    VERIFY(g.save.purse == 123 && !g.save.lost);
+    wait(g, 5);
+    VERIFY(g.save.purse == 123);
+
+    Game restored;
+    VERIFY(restored.restore(g.serialize()));
+    VERIFY(restored.save.deaths == 1 && restored.save.purse == 123);
+    VERIFY(!restored.restore("corrupt"));
+    VERIFY(!restored.restore(g.serialize().substr(0,14)));
+    VERIFY(restored.save.purse == 123);
+    choose(restored, 0);
+    VERIFY(restored.playing() && restored.save.purse == 123);
+}
+
+void oath()
+{
+    Game g;
+    choose(g,0);tick(g,{.use=true});choose(g,4);
+    VERIFY(g.save.vow && g.dirty);
+    choose(g,3);g.inv=0;
+    g.hurt(nullptr,20,g.hero.p,false);
+    VERIFY(g.hero.health==90);
+    g.strike(g.mobs.front(),900,30,{0,0,-1});
+    VERIFY(g.save.purse==48 && g.dirty);
+    g.save.seals=3;g.save.choice=5;
+    g.strike(g.mobs.back(),9999,30,{0,0,-1});
+    Game saved;
+    VERIFY(saved.restore(g.serialize()) && saved.save.unlocked);
+    choose(saved,0);choose(saved,0);
+    VERIFY(saved.save.ivory && !saved.save.vow && saved.hero.phase==2);
+    tick(saved,{.use=true});choose(saved,5);
+    VERIFY(!saved.save.ivory && saved.hero.phase==1);
+    saved.save.loot=99;
+    VERIFY(!g.restore(saved.serialize()));
+}
+
+void defense()
+{
+    Game g;
+    choose(g,0);
+    g.inv = 0;
+    tick(g,{.skill=true});
+    VERIFY(g.hero.state == Act::Idle);
+    tick(g,{.heal=true});
+    VERIFY(g.hero.state == Act::Idle && g.flasks == 3);
+    g.shots.push_back({g.hero.p, {0,0,8}, 1, 21, false});
+    tick(g,{.parry=true});
+    VERIFY(g.hero.health == g.hero.cap && g.spirit > 0 && g.shots.size() == 1);
+    VERIFY(g.shots.front().friendly && g.shots.front().velocity.z < 0);
+    g.shots.clear();
+    wait(g,45);
+    g.shots.push_back({g.hero.p, {}, 1, 21, false});
+    tick(g,{.move={1,0,0}, .roll=true});
+    VERIFY(g.hero.state == Act::Dodge && g.stamina < g.maxStamina());
+    VERIFY(g.hero.health == g.hero.cap);
+    wait(g,50);
+    g.shots.push_back({g.hero.p, {}, 1, 21, false});
+    tick(g);
+    VERIFY(g.hero.health == g.hero.cap-21);
+    wait(g,30);
+    tick(g,{.heal=true});
+    VERIFY(g.hero.state == Act::Heal && g.flasks == 3);
+    wait(g,75);
+    VERIFY(g.flasks == 2 && g.hero.health == g.hero.cap);
+    g.hero.p = {0,0,-10};
+    for (int i=0; i<20; ++i) tick(g, {.move={0,0,-1}});
+    VERIFY(g.hero.p.z >= -10.61f && !g.arena && g.nearby()==5);
+}
+
+// Autoplayer. Observe windups, react to projectiles and punish broken posture.
+// It can see enemy state but never modifies any simulation state.
+struct Route
+{
+    Game g;
+    const int fps;
+    int parries = 0;
+    bool phaseTwo = false;
+
+    explicit Route(int rate) : fps(rate) {}
+
+    void advance(Input keys)
+    {
+        tick(g, keys, 1.f / fps);
+        for (const auto& sound : g.sounds)
+            if (sound == "parry") ++parries;
+        if (g.mobs.back().phase == 2) phaseTwo = true;
+        if (g.mode == Mode::Fallen) report("player died");
+    }
+
+    [[noreturn]] void report(const char* reason) const
+    {
+        std::fprintf(stderr, "%s at %.2fs, xz=(%.1f,%.1f) HP %.0f kills %d seals %d\n",
+            reason, g.save.seconds, g.hero.p.x, g.hero.p.z, g.hero.health, g.save.kills, g.save.seals);
+        for (const auto& e : g.mobs)
+            if (e.health > 0 && e.alert)
+                std::fprintf(stderr, "  kind %d at (%.2f,%.2f) HP %.0f state %d\n",
+                    int(e.kind), e.p.x, e.p.z, e.health, int(e.state));
+        std::exit(1);
+    }
+
+    void travel(V3 point)
+    {
+        for (int i=0; i<600 && g.playing(); ++i)
+        {
+            const V3 delta = point - g.hero.p;
+            if (length(delta)<.21f && g.hero.state==Act::Idle && g.freeze<=0) return;
+            advance({.move=delta});
+        }
+        report("path blocked");
+    }
+
+    void pickup(int index)
+    {
+        travel(relics[index]);
+        advance({.use=true});
+        VERIFY((g.save.loot & (1<<index))!=0);
+        const int balance = g.save.purse;
+        const int bottles = g.flasks;
+        advance({.use=true});
+        VERIFY(g.save.purse == balance && g.flasks == bottles);
+    }
+
+    void duel(int index)
+    {
+        const auto& target = g.mobs[index];
+        for (int i=0; i<3600 && g.playing() && target.health>0; ++i)
+        {
+            const V3 to = target.p - g.hero.p;
+            const float dist = length(to);
+            Input keys{};
+            if (dist>1.93f) keys.move = to;
+            if (g.hero.state == Act::Idle && g.freeze<=0)
+            {
+                for (const auto& shot : g.shots)
+                    if (!shot.friendly && length(shot.p-g.hero.p)<1.46f && g.inv<=0)
+                        keys.parry=true;
+                for (const auto& e : g.mobs)
+                {
+                    if (!e.alert || e.health<=0 || e.kind==Kind::Archer) continue;
+                    if (e.state==Act::Attack && !e.hit && length(e.p-g.hero.p)<6)
+                    {
+                        if (e.kind==Kind::Boss && e.variant==2)
+                        {
+                            keys.roll=true;
+                            keys.move=e.p-g.hero.p;
+                        }
+                        else keys.parry=true;
+                    }
+                }
+                if (!keys.parry && !keys.roll)
+                {
+                    if (target.broken && dist<3.1f && g.stamina>=31) keys.heavy=true;
+                    else if (g.spirit>=100 && dist<5.8f) keys.skill=true;
+                    else if (target.kind==Kind::Archer && dist<2.8f && g.stamina>=16) keys.attack=true;
+                    else if (target.state==Act::Stun && dist<2.75f && g.stamina>=26) keys.attack=true;
+                    else if (target.state==Act::Windup && target.duration-target.elapsed>.55f &&
+                             dist<2.75f && g.stamina>=27) keys.attack=true;
+                    else if (target.state==Act::Idle && dist<2.75f && g.stamina>=27) keys.attack=true;
+                }
+            }
+            advance(keys);
+        }
+        if (target.health>0) report("duel timed out");
+    }
+
+    void rest(int beacon)
+    {
+        travel(beacons[beacon]);
+        advance({.use=true});
+        VERIFY(g.mode == Mode::Rest && g.save.checkpoint==beacon);
+        while (g.save.purse >= g.cost() && g.save.stats[1]<8) choose(g,1);
+        choose(g,3);
+        VERIFY(g.playing() && g.flasks==g.maxFlasks());
+    }
+
+    void run()
+    {
+        choose(g,0);
+        duel(0);
+        travel({7,0,0});
+        duel(4);
+        travel({16,0,0});
+        duel(5);
+        VERIFY(g.mode==Mode::Choose && g.save.seals==2);
+        choose(g,1);
+        VERIFY(g.perk(8));
+        duel(6);
+        pickup(1);
+        travel({18,0,0});
+        travel({7,0,0});
+        rest(0);
+
+        duel(0);
+        travel({-7,0,0});
+        duel(1);
+        travel({-16,0,0});
+        duel(2);
+        VERIFY(g.mode==Mode::Choose && g.save.seals==3);
+        Game resumed;
+        VERIFY(resumed.restore(g.serialize()));
+        choose(resumed,0);
+        VERIFY(resumed.mode==Mode::Choose);
+        choose(resumed,0);
+        VERIFY(resumed.perk(1));
+        choose(g,1);
+        VERIFY(g.perk(2));
+        duel(3);
+        pickup(0);
+        VERIFY(g.maxFlasks()==4);
+        travel({-18,0,0});
+        travel({-7,0,0});
+        pickup(2);
+        travel({0,0,-8});
+        rest(1);
+        VERIFY(g.save.stats[1]>=2 && g.mobs.size()==6);
+        travel({0,0,-20});
+        VERIFY(g.arena);
+        duel(int(g.mobs.size())-1);
+        VERIFY(g.mode==Mode::Victory && g.save.won && g.save.deaths==0);
+        VERIFY(phaseTwo && parries>0);
+        std::printf("%d Hz - victory in %.2f game seconds, %d kills, %d parries, %d blade upgrades.\n",
+                    fps, g.save.seconds, g.save.kills, parries, g.save.stats[1]);
+        Game winner;
+        VERIFY(winner.restore(g.serialize()));
+        choose(winner,0);
+        VERIFY(winner.mode==Mode::Victory);
+        choose(winner,0);
+        VERIFY(winner.playing() && winner.save.cycle==2 && !winner.save.won);
+        VERIFY(winner.save.stats==g.save.stats && !winner.save.seals && !winner.save.loot);
+        VERIFY(winner.mobs.back().cap>g.mobs.back().cap);
+    }
+};
+}
+
+int main()
+{
+    menus();
+    recovery();
+    defense();
+    oath();
+    for (int fps : {30, 60, 120, 144}) Route(fps).run();
+    std::puts("Route checks passed.");
+}

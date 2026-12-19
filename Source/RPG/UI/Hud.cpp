@@ -1,0 +1,185 @@
+#include "Hud.h"
+namespace tide {
+namespace {
+using W=std::wstring;
+W num(int n){return std::to_wstring(n);}
+constexpr Color paper=0xfff3d8,gold=0xe4bb77,muted=0xb7c6c0,black=0x051013,teal=0x82e1dc,red=0xf36c49;
+void diamond(Canvas& d,float x,float y,float r,Color c,float w=1.5f,float a=1){
+    for(int i:{-1,1})for(int j:{-1,1})d.line(x+i*r,y,x,y+j*r,c,w,a);
+}
+void rule(Canvas& d,float x,float y,float r,Color c){
+    d.line(x-r,y,x-10,y,c);d.line(x+10,y,x+r,y,c);diamond(d,x,y,5,c);
+}
+void bar(Canvas& d,float x,float y,float w,float h,float ratio,Color c){
+    d.rect(x-2,y-2,w+4,h+4,0x080e12,.91f);d.rect(x,y,w,h,0x352933,.85f);
+    if(ratio>0){d.rect(x,y,w*ratio,h,c);d.rect(x,y,w*ratio,2,mix(c,0xffffff,.6f),.8f);}
+}
+void button(Canvas& d,const Game& g,int index,float y,const W& t,const W& sub=L""){
+    bool active=index==g.cursor,title=g.mode==Mode::Title;
+    float x=title?126.f:600.f,h=sub.empty()?54.f:85.f;
+    Color c=active?paper:muted;
+    if(active){
+        d.rect(x,y,400,h,0xbb9054,.15f);
+        for(float q:{y,y+h})d.line(x,q,x+400,q,gold,1,.65f);
+        diamond(d,x+23,y+h*.5f,8,gold);diamond(d,x+23,y+h*.5f,3,gold,4);
+    }
+    if(!sub.empty())d.text(x+47,y+60,sub,18,muted,-1);
+    d.text(x+47,y+27,t,title?27.f:24.f,c,-1,true);
+}
+void menuLayer(Canvas& d,const Game& g){
+    bool title=g.mode==Mode::Title;
+    if(title||g.mode==Mode::Confirm||(g.mode==Mode::Guide&&g.previous==Mode::Title)){
+        d.art();
+        for(int i=0;i<100;i++)d.rect(i*9.f,0,9,900,0x041013,(100-i)*.0048f);
+        for(int i=0;i<76;i++){
+            float v=std::fmod(i*.618f+g.clock*(.02f+i%5*.004f),1.f);
+            float x=std::fmod(i*977.f,1600.f)+std::sin(g.clock+i)*27+v*110;
+            float y=900*(1-v);
+            d.line(x,y,x+1.5f,y-3-i%5,0xffad52,i%3+1.f,.62f*std::sin(v*3.14159f));
+        }
+    }
+    if(title){
+        d.text(133,155,L"A S H T I D E     /     T H E   L A S T   B E L L",17,gold,-1,true);
+        d.text(110,251,L"烬 潮",137,paper,-1,true);
+        d.text(470,274,L"归 钟",43,gold,-1,true);
+        rule(d,326,349,199,gold);
+        button(d,g,0,397,g.hasSave?L"继续旅途":L"踏入沉城");
+        int i=1;
+        if(g.hasSave){button(d,g,1,462,L"新的旅途");i=2;}
+        button(d,g,i,397+65.f*i,L"战斗手册");
+        button(d,g,i+1,462+65.f*i,L"退出游戏");
+        if(g.hasSave)d.text(132,702,L"第 "+num(g.save.cycle)+L" 轮  /  "+(g.save.won?L"归钟之人":g.save.checkpoint?L"悬钟长桥":L"沉潮回廊")+L"  ·  "+num(g.save.kills)+L" 斩",20,muted,-1);
+        d.text(130,836,L"↑ ↓   选择          ENTER   确认",17,muted,-1);
+        d.text(1536,836,L"烬潮    /    第一章     0.1",17,paper,1);
+        return;
+    }
+    d.rect(0,0,1600,900,black,g.mode==Mode::Guide?.94f:.79f);
+    if(g.mode==Mode::Guide){
+        d.text(800,105,L"守  灯  人  手  册",48,paper,0,true);rule(d,800,167,385,gold);
+        const wchar_t* binds[][2]={{L"W A S D",L"移动  ·  靠近目标自动朝向"},{L"左键  /  J",L"轻斩  ·  连按三次收尾"},{L"右键  /  K",L"重击  ·  破防后处决"},{L"空 格",L"翻滚  ·  静止时后撤"},{L"Shift  /  L",L"弹反  ·  迎击金色攻击"},{L"Q",L"归潮  ·  满潮息时爆发"},{L"R",L"饮药  ·  受击会中断"},{L"E",L"拾取遗物  /  在灯火休整"},{L"Tab  /  中键",L"锁定最近的敌人"},{L"Esc  /  F1",L"暂停  /  手册"}};
+        for(int i=0;i<10;i++){
+            float x=i<5?209.f:859.f,y=239.f+64*(i%5);
+            d.text(x,y,binds[i][0],22,gold,-1);d.text(x+181,y,binds[i][1],22,paper,-1);
+        }
+        d.text(800,601,L"夺回东西两枚潮印，穿过北桥。金色扇面即将合拢时弹反，红圈只能躲避。",22,gold);
+        d.text(800,650,L"休整会补满药剂并复活普通敌人。阵亡后靠近遗烬即可取回，再次阵亡则消散。",21,muted);
+        button(d,g,0,748,L"返回");return;
+    }
+    if(g.mode==Mode::Fallen){
+        d.text(800,335,L"潮  水  没  顶",88,red,0,true);rule(d,800,427,277,red);
+        d.text(800,485,L"遗落 "+num(g.save.lost)+L" 余烬    ·    返回倒下之处即可寻回",24,paper);
+        if(g.modeTime>1)button(d,g,0,581,L"在灯火旁苏醒");
+        return;
+    }
+    if(g.mode==Mode::Victory){
+        d.text(800,188,L"T H E    L A S T    B E L L",19,gold,0,true);
+        d.text(800,275,L"归  钟  之  人",72,paper,0,true);rule(d,800,348,315,gold);
+        d.text(800,398,L"最后一声钟响，海水退到了群山之后。",26,paper,0,true);
+        d.text(800,456,L"第 "+num(g.save.cycle)+L" 轮      "+num(g.save.kills)+L" 斩      "+num(g.save.deaths)+L" 次阵亡      "+num(int(g.save.seconds/60))+L" 分 "+num(int(g.save.seconds)%60)+L" 秒",22,gold);
+        button(d,g,0,540,L"再入潮汐    ·    下一轮");button(d,g,1,605,L"返回标题");
+        d.text(800,732,L"下一轮保留属性等级，敌人变得更强。",19,muted);
+        d.text(800,774,g.save.unlocked?L"已解锁月白披风   ·   可在灯火切换":L"挑战   ·   以燃命誓约击败溺冠王可解锁月白披风",20,gold);return;
+    }
+    if(g.mode==Mode::Confirm){
+        d.text(800,290,L"重启旅途",54,paper,0,true);
+        d.text(800,381,L"开始后将覆盖现有旅途的存档。",23,gold);
+        button(d,g,0,460,L"保留存档并返回");button(d,g,1,525,L"确认重新开始");return;
+    }
+    if(g.mode==Mode::Choose){
+        bool west=(g.save.seals&1)&&!(g.save.choice&3);
+        d.text(800,226,west?L"霜  印  入  魂":L"焰  印  入  魂",60,paper,0,true);rule(d,800,294,260,gold);
+        d.text(800,349,L"为这一轮旅途选择一份祝福",21,muted);
+        button(d,g,0,423,west?L"碎岳":L"集潮",west?L"重击伤害提升 35%":L"每次命中额外积蓄 7 点潮息");
+        button(d,g,1,523,west?L"返生":L"息风",west?L"弹反成功时恢复 22 点生命":L"每秒额外恢复 17 点体力");return;
+    }
+    bool rest=g.mode==Mode::Rest;
+    d.text(800,182,rest?L"灯  火  休  整":L"潮  汐  暂  歇",56,paper,0,true);
+    rule(d,800,244,218,gold);
+    if(rest){
+        d.text(800,290,L"余烬  "+num(g.save.purse)+L"     /     刻印消耗  "+num(g.cost()),21,gold);
+        button(d,g,0,336,L"生机    +24  生命          Lv. "+num(g.save.stats[0]));
+        button(d,g,1,401,L"锋芒    +14.5%  攻击     Lv. "+num(g.save.stats[1]));
+        button(d,g,2,466,L"耐力    +16  体力          Lv. "+num(g.save.stats[2]));
+        button(d,g,3,531,L"离开灯火");
+        button(d,g,4,596,g.save.vow?L"燃命誓约     ·    已立誓":L"燃命誓约     ·    未立誓");
+        if(g.save.unlocked)button(d,g,5,661,g.save.ivory?L"披风     ·    月白":L"披风     ·    绯红");
+        d.text(800,761,g.msgTime>0?g.msg:L"已记录灯火，药剂补满，寻常敌人重生。",21,g.msgTime>0?gold:muted);
+        d.text(800,810,L"燃命誓约使承受伤害与余烬收益各提高 50%。立誓击败溺冠王，可解锁月白披风。",19,gold);
+    }else{
+        button(d,g,0,336,L"继续旅途");button(d,g,1,401,L"战斗手册");
+        button(d,g,2,466,L"音量    ‹    "+num(int(g.volume*100+.5f))+L"%    ›");
+        button(d,g,3,531,L"保存并返回标题");
+        d.text(800,663,L"生命 "+num(int(g.hero.cap))+L"     攻击 +"+num(int(g.save.stats[1]*14.5f))+L"%     体力 "+num(int(g.maxStamina()))+L"     阵亡 "+num(g.save.deaths),21,muted);
+        W perks=L"潮印    ";if(!g.save.choice)perks+=L"尚未取得";
+        if(g.perk(1))perks+=L"碎岳    ";if(g.perk(2))perks+=L"返生    ";if(g.perk(4))perks+=L"集潮";if(g.perk(8))perks+=L"息风";
+        d.text(800,715,perks,22,gold);
+        d.text(800,797,L"继续存档时从最近休整过的灯火出发。",18,muted);
+    }
+}
+}
+void drawHud(Canvas& d,const Game& g){
+    if(g.mode!=Mode::Run){menuLayer(d,g);return;}
+    auto label=[&](float x,float y,const W& t,float size,Color c,int align=0){
+        d.text(x+1,y+2,t,size,black,align);d.text(x,y,t,size,c,align);
+    };
+    V3 target=cameraTarget(g),cam=target+V3{0,14,15}*cameraScale(g);
+    V3 fw=unit(target-cam),up=cross(V3{1,0,0},fw);
+    auto proj=[&](V3 p){
+        V3 q=p-cam;float z=dot(q,fw),k=1236.36f/std::max(1.f,z);
+        return V3{800+q.x*k,450-dot(q,up)*k,z};
+    };
+    for(size_t i=0;i<g.mobs.size();i++){
+        const auto& e=g.mobs[i];if(e.health<=0)continue;
+        bool boss=e.kind==Kind::Boss;
+        V3 v=proj(e.p+V3{0,boss?4.15f:e.kind==Kind::Brute?3.05f:2.43f,0});
+        if(e.alert&&boss){
+            label(800,758,e.phase==1?L"溺  冠  王    ·    赫  铎":L"溺  冠  王    ·    猩  红  潮  汐",28,paper);
+            bar(d,345,790,910,13,e.health/e.cap,0xc44735);bar(d,345,809,910,4,e.stagger/e.resist,gold);
+        }else if((e.alert||e.seal||int(i)==g.locked)&&v.z>0&&v.x>0&&v.x<1600&&v.y>10&&v.y<900&&!boss){
+            float w=e.seal?170.f:94.f;
+            if(e.seal)label(v.x,v.y-22,e.seal==1?L"守霜人":L"烬弓祭司",19,gold);
+            bar(d,v.x-w/2,v.y,w,7,e.health/e.cap,0xce533c);
+            bar(d,v.x-w/2,v.y+10,w,3,e.stagger/e.resist,0xe1b66c);
+        }
+        if(int(i)==g.locked)diamond(d,v.x,v.y+43,8,paper,2.4f);
+        if(e.broken)label(v.x,v.y-46,L"破防  /  重击",20,teal);
+    }
+    for(auto& e:g.effects)if(e.type==2){
+        auto v=proj(e.p);label(v.x+21,v.y,num(e.number),26,e.color);
+    }
+    for(int i=0;i<23;i++){
+        d.rect(0,i*6.f,1600,6,black,(23-i)*.027f);d.rect(0,900-(i+1)*4.f,1600,4,black,(23-i)*.029f);
+    }
+    if(g.bleed>0)for(int i=0;i<30;i++){
+        float a=(30-i)*.018f*g.bleed;
+        d.rect(i*6.f,0,6,900,0xb61c12,a);d.rect(1594-i*6.f,0,6,900,0xb61c12,a);
+    }
+    diamond(d,81,79,39,gold,2);diamond(d,81,79,32,gold,1);label(81,78,num(g.flasks),34,paper);
+    label(81,139,L"R  饮药",17,paper);
+    bar(d,128,52,311,15,g.hero.health/g.hero.cap,0xdd5039);
+    bar(d,128,76,258,9,g.stamina/g.maxStamina(),0x78c7a0);
+    bar(d,128,95,206,6,g.spirit/100,g.spirit>=100?gold:teal);
+    label(452,59,num(int(std::ceil(g.hero.health)))+L" / "+num(int(g.hero.cap)),18,paper,-1);
+    label(129,124,g.spirit>=100?L"Q   归潮就绪":L"潮息   "+num(int(g.spirit))+L"%",17,g.spirit>=100?gold:muted,-1);
+    label(1539,55,(g.save.vow?W(L"燃命   ·   "):W())+L"余烬   "+num(g.save.purse),26,gold,1);
+    W objective=g.arena?L"击败溺冠王":g.save.seals==3?L"向北过桥  ·  挑战溺冠王":g.save.seals==2?L"向西夺回霜印":g.save.seals==1?L"向东夺回焰印":L"夺回潮印     西 · 霜    /    东 · 焰";
+    label(1539,100,objective,21,paper,1);
+    if(g.save.lost>0){
+        V3 v=proj(g.save.grave);
+        label(std::clamp(v.x,100.f,1500.f),std::clamp(v.y-80,160.f,705.f),L"遗烬  "+num(int(length(g.hero.p-g.save.grave)))+L" m",20,red);
+    }
+    if(g.areaTime>0&&(g.arena||g.locked<0)){
+        const wchar_t* names[]={L"沉 潮 回 廊",L"白 霜 墓 园",L"红 叶 祭 坛",L"悬 钟 长 桥",L"王 的 钟 殿"};
+        label(800,86,names[g.zone],35,paper);rule(d,800,121,149,gold);
+    }
+    int use=g.nearby();
+    if(use>=0&&!g.arena){
+        W s=use<2?L"E     灯火休整  /  升级":use==5?L"需要两枚潮印":L"E     搜寻遗物";
+        d.rect(638,682,324,49,black,.78f);label(800,706,s,22,paper);
+    }
+    if(g.msgTime>0)label(800,181,g.msg,24,gold);
+    if(g.parryGlow>0)label(800,333,L"完 美 弹 反",32,teal);
+    label(55,855,L"WASD  移动      J  轻斩      K  重击      空格  翻滚      Shift  弹反      Tab  锁定      Q  归潮",19,paper,-1);
+    label(1545,855,L"F1  手册      Esc  暂停",19,muted,1);
+}
+}
