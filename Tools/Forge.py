@@ -43,7 +43,7 @@ def forge():
     link(pigment, "", light, "A")
     link(fill, "", light, "B")
     finish(light, ue.MaterialProperty.MP_EMISSIVE_COLOR)
-    edit.recompile_material(mat)
+    # Save the expression graph in NullRHI. The cook compiles it for the target RHI.
     if not library.save_loaded_asset(mat, only_if_is_dirty=False):
         raise RuntimeError("Saving M_Tide failed")
     ue.log("AshTide material created")

@@ -4,6 +4,10 @@
 
 这是面向 Windows 的单人 3D 类魂动作 RPG 首章原型。UE 5.9 工程和 Windows 独立试玩程序共用 C++ 战斗、场景、角色动画、界面布局和存档格式。两者使用各自的渲染、声音、输入和存档目录。
 
+## UE 5.9 打包版
+
+首选本机项目下的 `Dist\Windows\RPG.exe`。如使用压缩包，完整解压后启动 `RPG.exe`，保留旁边的 Engine 和 RPG 文件夹。无需打开编辑器。存档默认在 `%LOCALAPPDATA%\RPG\Saved\SaveGames\voyage.sav`。测试时可用命令行 `-UserDir="绝对路径"` 隔离存档。
+
 ## 试玩
 
 本机构建完成后，运行 `Preview\AshTide.exe`。分发包需要先完整解压，保留 Content 目录。独立试玩使用 Direct3D 11 和 XAudio2，不需要安装 Unreal Editor。请看[操作说明](Docs/Play.txt)。
@@ -19,7 +23,7 @@
 
 ## Unreal Engine 5.9
 
-需要 [Unreal Engine 5.9](https://www.unrealengine.com/download)、Visual Studio 2026 的 MSVC x64 游戏开发工具和 Windows SDK。初次请从项目根目录运行脚本，自动编译 RPGEditor，并通过 Unreal Python 生成一次双面顶点色材质。已有材质会保留。
+需要 [Unreal Engine 5.9](https://www.unrealengine.com/download)、MSVC x64 游戏开发工具、Windows SDK 和 .NET Framework SDK。已通过本机 UE 5.9.0、MSVC 14.44、Windows SDK 10.0.26100.0 和 .NET Framework SDK 4.8.1 头文件及链接库完成编译。源代码包内已包含双面顶点色材质。下方脚本自动编译 RPGEditor，仅当缺少材质时调用 Unreal Python 生成。
 
 ```powershell
 .\Tools\BuildUE.ps1 -EngineRoot 'H:\CodexAI\UE_5.9' -Launch
@@ -51,4 +55,4 @@ Intermediate\Preview\routecheck.exe
 | Tools/Preview | Win32 独立试玩和截图工具 |
 | Docs | [标题画制作记录](Docs/Art.md)与[商业化和测试建议](Docs/Release.md) |
 
-当前为单章原型。没有联网、支付系统、平台成就或付费解锁。
+当前为单章原型。没有联网游戏、支付系统、平台成就或付费解锁。正式发行前请按[验收记录](Docs/QA.md)和[发行建议](Docs/Release.md)继续测试。
