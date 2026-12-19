@@ -4,6 +4,8 @@
 namespace tide {
 int Game::cost()const{int n=save.stats[0]+save.stats[1]+save.stats[2];return 45+25*n;}
 int Game::nearby()const{
+    if(cryptActive)return -1;
+    if(length(hero.p-boatman)<2.35f)return 6;
     for(int i=0;i<2;i++) if(length(hero.p-beacons[i])<2.45f)return i;
     for(int i=0;i<3;i++) if(!(save.loot&(1<<i))&&length(hero.p-relics[i])<2)return 2+i;
     if(save.seals!=3&&length(hero.p-V3{0,0,-11})<3)return 5;
@@ -29,6 +31,7 @@ void Game::spawn(){
 }
 void Game::reset(bool newRun){
     if(newRun){bool unlocked=save.unlocked;save={};save.unlocked=unlocked;}
+    cryptActive=false;encounter=0;intermission=weaponFlow=0;
     spawn();hasSave=true;hero=Fighter{};
     hero.cap=hero.health=120.f+save.stats[0]*24.f;
     hero.p=beacons[save.checkpoint]+V3{0,0,-1.45f}; eye=hero.p;
@@ -38,21 +41,25 @@ void Game::reset(bool newRun){
     hero.phase=save.ivory?2:1;
     enter(Mode::Run);
     if(save.won) enter(Mode::Victory);
+    else if(save.quest==2) enter(Mode::Offering);
     else if(((save.seals&1)&&!(save.choice&3))||((save.seals&2)&&!(save.choice&12)))enter(Mode::Choose);
 }
 std::string Game::serialize()const{
     std::ostringstream s;
-    s<<"ASH3 "<<save.cycle<<' '<<save.seals<<' '<<save.choice<<' '<<save.checkpoint<<' '<<save.purse<<' '<<save.lost
+    s<<"ASH4 "<<save.cycle<<' '<<save.seals<<' '<<save.choice<<' '<<save.checkpoint<<' '<<save.purse<<' '<<save.lost
       <<' '<<save.deaths<<' '<<save.loot<<' '<<save.kills<<' '<<save.stats[0]<<' '<<save.stats[1]<<' '<<save.stats[2]
       <<' '<<save.grave.x<<' '<<save.grave.z<<' '<<save.seconds<<' '<<save.won<<' '<<volume
-      <<' '<<save.vow<<' '<<save.unlocked<<' '<<save.ivory;
+      <<' '<<save.vow<<' '<<save.unlocked<<' '<<save.ivory<<' '<<save.quest<<' '<<save.weapon;
     return s.str();
 }
 bool Game::restore(const std::string& data){
     std::istringstream s(data);std::string tag;Profile p;float vol=0;
     if(!(s>>tag>>p.cycle>>p.seals>>p.choice>>p.checkpoint>>p.purse>>p.lost>>p.deaths>>p.loot>>p.kills
-        >>p.stats[0]>>p.stats[1]>>p.stats[2]>>p.grave.x>>p.grave.z>>p.seconds>>p.won>>vol)||tag!="ASH3")return false;
+        >>p.stats[0]>>p.stats[1]>>p.stats[2]>>p.grave.x>>p.grave.z>>p.seconds>>p.won>>vol)||(tag!="ASH3"&&tag!="ASH4"))return false;
     if(!(s>>p.vow>>p.unlocked>>p.ivory))return false;
+    if(tag=="ASH4"&&!(s>>p.quest>>p.weapon))return false;
+    if(p.weapon<0||p.weapon>2||(p.weapon&&!(p.weapon&p.seals))||
+        p.quest<0||p.quest>4||(p.quest>1&&p.seals==0))return false;
     if(p.cycle<1||p.cycle>10000||p.seals<0||p.seals>3||p.checkpoint<0||p.checkpoint>1||
         (p.checkpoint&&p.seals!=3)||p.purse<0||p.lost<0||p.seconds<0||vol<0||vol>1)return false;
     if(p.choice<0||p.choice>15||(p.choice&3)==3||(p.choice&12)==12||
@@ -65,6 +72,10 @@ bool Game::restore(const std::string& data){
 int Game::rows()const{
     switch(mode){
     case Mode::Title:return hasSave?4:3;
+    case Mode::Arsenal:return 3;
+    case Mode::Journal:return 1;
+    case Mode::Offering:return 2;
+    case Mode::Ferry:return save.seals&&save.quest==1?2:1;
     case Mode::Rest:return save.unlocked?6:5;
     case Mode::Pause:return 4;
     case Mode::Choose:case Mode::Confirm:case Mode::Victory:return 2;
@@ -73,6 +84,13 @@ int Game::rows()const{
     }
 }
 int Game::hover(float x,float y)const{
+    if(mode==Mode::Journal)return x>=600&&x<=1000&&y>=795&&y<=855?0:-1;
+    if(mode==Mode::Ferry||mode==Mode::Offering||mode==Mode::Arsenal){
+        float top=mode==Mode::Arsenal?295.f:492.f;
+        float jump=mode==Mode::Arsenal?135.f:94.f;
+        if(x<405||x>1195||y<top||y>=top+rows()*jump)return -1;
+        return int((y-top)/jump);
+    }
     bool title=mode==Mode::Title;
     float dx=x-(title?126.f:600.f);
     float top=title?397.f:mode==Mode::Guide?748.f:mode==Mode::Fallen?581.f:mode==Mode::Victory?540.f:mode==Mode::Choose?423.f:mode==Mode::Confirm?460.f:336.f;
@@ -81,6 +99,7 @@ int Game::hover(float x,float y)const{
     return int((y-top)/stride);
 }
 void Game::menu(Input in){
+    if(mode==Mode::Journal||mode==Mode::Arsenal||mode==Mode::Ferry||mode==Mode::Offering){specialMenu(in);return;}
     if(mode==Mode::Fallen&&modeTime<1.f)return;
     int h=hover(in.x,in.y),n=rows();
     int old=cursor;
@@ -135,7 +154,7 @@ void Game::menu(Input in){
         bool west=(save.seals&1)&&!(save.choice&3);
         save.choice|=(west?1:4)<<cursor;
         cue("level");dirty=true;enter(Mode::Run);
-        message(save.seals==3?L"双印共鸣   ·   北方的雾门已开":west?L"西印入魂   ·   前往东岸":L"东印入魂   ·   前往西岸",3.f);
+        message(std::wstring(west?L"霜墓重锤":L"烬羽双刀")+L"已解锁   ·   B 换装   /   M 绘卷",3.7f);
         break;}
     case Mode::Fallen:reset(false);cue("shrine");break;
     case Mode::Victory:
@@ -151,9 +170,18 @@ void Game::menu(Input in){
 }
 void Game::update(float dt,Input in){
     sounds.clear();
+    if(in.pad)gamepad=true;
+    else if(in.attack||in.heavy||in.roll||in.parry||in.heal||in.skill||in.back||in.use||in.lock||
+        in.up||in.down||in.left||in.right||in.accept||in.journal||in.armory||in.help||in.mouseMoved||
+        in.click||length(in.move)>.02f)gamepad=false;
     dt=std::clamp(dt,0.f,.1f);clock+=dt;modeTime+=dt;msgTime-=dt;
     if(!playing()){menu(in);return;}
     if(in.back){enter(Mode::Pause);return;}
+    if(in.journal){enter(Mode::Journal);cue("click");return;}
+    if(in.armory){
+        if(hero.state!=Act::Idle){message(L"请先收招，再切换武器",1.3f);return;}
+        enter(Mode::Arsenal);cursor=save.weapon;cue("click");return;
+    }
     if(in.help){previous=Mode::Pause;enter(Mode::Guide);return;}
     int count=std::max(1,int(std::ceil(dt*100)));
     for(int i=0;i<count&&playing();i++){

@@ -20,7 +20,7 @@ void Game::think(Fighter& e,float dt){
     V3 to=hero.p-e.p;float dist=length(to);V3 aim=unit(to);
     if(arena!=boss)return;
     if(boss||dist<(archer?9.f:brute?7.6f:6.1f))e.alert=true;
-    if(!boss&&(dist>12.5f||length(e.home-e.p)>11.f))e.alert=false;
+    if(!boss&&!cryptActive&&(dist>12.5f||length(e.home-e.p)>11.f))e.alert=false;
     if(!e.alert){
         if(length(e.p-e.home)>.1f){e.dir=unit(e.home-e.p);e.moving=.65f;move(e,e.dir*dt*2.65f);}
         if(e.state!=Act::Idle){e.act(Act::Idle,1);e.broken=false;}
@@ -92,7 +92,7 @@ void Game::think(Fighter& e,float dt){
     if(archer&&dist<4.3f){e.moving=.62f;move(e,-aim*(dt*2.f));}
     else if(dist>start*.76f){
         e.moving=1;
-        if(!boss&&std::abs(e.p.x)>8&&std::abs(e.p.x)<17&&std::abs(e.p.z)>2.4f)
+        if(!boss&&!cryptActive&&std::abs(e.p.x)>8&&std::abs(e.p.x)<17&&std::abs(e.p.z)>2.4f)
             aim=unit(V3{0,0,-e.p.z});
         move(e,aim*dt*speed);
     }

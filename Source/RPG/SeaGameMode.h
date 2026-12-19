@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "GameFramework/GameModeBase.h"
 #include "Core/Tide.h"
+#include "Core/Pad.h"
 #include "SeaGameMode.generated.h"
 
 class USeaAudio;
@@ -24,7 +25,8 @@ private:
     void BuildStage();
     void UpdateCamera();
     void SaveProfile();
-    tide::Input ReadKeys(APlayerController& PC);
+    tide::Input ReadKeys(APlayerController& PC, float DeltaSeconds);
+    tide::Pad Controller;
     tide::Mesh MovingGeometry;
     UPROPERTY() TObjectPtr<UProceduralMeshComponent> Cathedral;
     UPROPERTY() TObjectPtr<UProceduralMeshComponent> Fighters;

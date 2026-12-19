@@ -82,15 +82,17 @@ static Palette colors(Kind kind, int phase) {
 // so a combat hit stop also holds the corresponding key pose.
 struct Motion {
     Frame hips, body, head;
-    V3 grip, offHand, blade;
+    V3 grip, offHand, blade, offBlade;
     float stride = 0, run = 0, tuck = 0, collapse = 0;
     float sweep = 0, direction = 1, pitch = 0, arc = 0;
+    float offSweep = 0, offPitch = 0, offArc = 0;
 
     explicit Motion(const Pose& in) {
         const float t = sat(in.progress);
         const float clock = in.time;
         const bool hero = in.kind == Kind::Hero, caster = in.kind == Kind::Archer;
         const bool brute = in.kind == Kind::Brute, king = in.kind == Kind::Boss;
+        const bool hammer = hero && in.weapon == 1, dual = hero && in.weapon == 2;
         const bool attacking = in.state == Act::Attack || in.state == Act::Heavy;
         const bool skill = in.state == Act::Skill;
         const bool windup = in.state == Act::Windup;
@@ -112,10 +114,14 @@ struct Motion {
         const float hit = skill ? .45f : hero ? (heavy ? .5f : .36f) : .12f;
         const float draw = windup ? ramp(0,.83f,t) :
             (attacking || skill ? (hero || skill ? ramp(0,hit-.125f,t) : 1.f)*ramp(1,.63f,t) : 0.f);
-        const float cut = attacking || skill ? ramp(hit-.135f,hit+.135f,t) : 0.f;
+        // The simulation owns duration. Keep the cutting edge at the hit time
+        // for each weapon, even when a special changes its apparent windup.
+        const float span = hammer ? .172f : dual ? .117f : .135f;
+        const float cut = attacking || skill ? ramp(hit-span,hit+span,t) : 0.f;
         const float impact = std::sin(cut*halfTurn)*draw;
         direction = reverse ? -1.f : 1.f;
-        const float angle = nova ? 0.f : (1.f - cut*2.f)*(finisher ? 2.31f : 1.78f)*direction;
+        const float width = hammer ? (heavy ? 1.62f : 2.23f) : finisher ? 2.31f : 1.78f;
+        const float angle = nova ? 0.f : (1.f - cut*2.f)*width*direction;
         sweep = skill ? 3.7f-7.4f*cut : angle;
         pitch = heavy ? 1.29f-2.03f*cut : finisher ? -.15f+.35f*cut : (.41f-.79f*cut)*direction;
 
@@ -131,7 +137,40 @@ struct Motion {
         offHand = body({-.46f, .11f-.07f*swing,-.232f-.28f*swing});
         const float restPitch = caster ? 1.27f : king || brute ? .75f : -.32f;
         blade = body.vector(aim((hero ? 1.03f : .85f)+.09f*swing, restPitch + .03f*breathing));
-        if (draw > 0 && nova) {
+        if (hammer) {
+            const V3 rest = body.vector(aim(1.25f+.047f*swing,.57f+.042f*breathing));
+            pitch = heavy ? 1.25f-1.82f*cut : .41f-.69f*cut;
+            const V3 shoulderLine = hips.p+V3{0,.321f,-.20f};
+            const V3 reach = aim(sweep*.57f,pitch);
+            grip = blend(body({.217f,.26f,-.375f}), shoulderLine+reach*.472f, draw);
+            blade = unit(blend(rest,aim(sweep,pitch),draw));
+            arc = impact;
+        } else if (dual) {
+            // The first two strokes alternate arms. Finishers converge from
+            // both sides at different heights so the blades clear one another.
+            const bool pair = skill || heavy || finisher;
+            const float angleBase = skill ? 3.86f : finisher ? 2.12f : 1.82f;
+            sweep = (1.f-2.f*cut)*angleBase + (pair ? .182f : 0.f);
+            offSweep = -sweep;
+            pitch = heavy ? 1.17f-1.8f*cut : pair ? .52f-.76f*cut : .34f-.66f*cut;
+            offPitch = pair ? -.4f+.56f*cut : .49f-.83f*cut;
+            grip = body({.485f,.12f+.06f*swing,-.225f+.23f*swing});
+            offHand = body({-.485f,.12f-.06f*swing,-.225f-.23f*swing});
+            blade = body.vector(aim(1.23f+.12f*swing,-.33f+.07f*swing));
+            offBlade = body.vector(aim(-1.23f+.12f*swing,-.33f-.07f*swing));
+            if (pair || !reverse) {
+                const V3 pivot = hips.p+V3{.104f,pair ? .496f : .352f,-.046f};
+                grip = blend(grip,pivot+aim(sweep*.71f,pitch)*.648f,draw);
+                blade = blend(blade,aim(sweep,pitch),draw);
+                arc = impact;
+            }
+            if (pair || reverse) {
+                const V3 pivot = hips.p+V3{-.104f,pair ? .173f : .352f,-.071f};
+                offHand = blend(offHand,pivot+aim(offSweep*.71f,offPitch)*.648f,draw);
+                offBlade = blend(offBlade,aim(offSweep,offPitch),draw);
+                offArc = impact;
+            }
+        } else if (draw > 0 && nova) {
             // The king hoists the bell before striking the floor with its
             // pommel. This is the one attack that cannot be deflected.
             const float fall = windup ? 0.f : ramp(.01f,.12f,t);
@@ -165,6 +204,18 @@ struct Motion {
         if (stun + collapse > 0) {
             grip = blend(grip,body({.64f,.13f,.024f}),stun+collapse);
             blade = blend(blade,{1.f,-.1f,.26f},stun+collapse);
+        }
+        if (hammer) {
+            grip = blend(grip,{.251f,1.352f,-.51f},parry);
+            blade = blend(blade,{.94f,.25f,-.03f},parry);
+            grip = blend(grip,body({.21f,.23f,-.274f}),dodge);
+            blade = unit(blend(blade,body.vector({.93f,.08f,.28f}),dodge));
+            // Both grips are constrained to the same haft except when drinking.
+            offHand = blend(grip-blade*.445f,offHand,heal);
+        } else if (dual) {
+            offHand = blend(offHand,{-.364f,1.14f,-.653f},parry);
+            offBlade = blend(offBlade,{.75f,.79f,-.12f},parry);
+            offBlade = unit(blend(offBlade,body.vector({-.41f,-.11f,.91f}),dodge));
         }
         blade = unit(blade);
         if (brute || (king && !nova))
@@ -541,7 +592,7 @@ struct Artisan {
                 const V3 vial = wrist+b.y*.115f;
                 jewel(vial,.088f,.15f,0xFFFFBB42,b.y);
                 stick(vial+b.y*.084f,vial+b.y*.156f,.052f,.038f,c.brass);
-            } else {
+            } else if (pose.weapon == 0) {
                 const bool block = pose.state == Act::Parry;
                 const V3 normal = unit(block ? V3{0,0,-1} : b.vector({-.74f,0,-.56f}));
                 const Frame shield = along(wrist+normal*.072f,wrist+normal,up);
@@ -553,7 +604,127 @@ struct Artisan {
         }
     }
 
+    // A broad fading wake behind the hammer, or a pair of narrow ribbons
+    // traced from the actual curved tips of the sabres.
+    void wake(V3 tip, float turn, float power, bool ice) {
+        if (power < .065f) return;
+        const V3 center = motion.hips.p + V3{0,.334f,0};
+        const V3 ray = tip - center;
+        const float radius = length(ray);
+        const float bearing = std::atan2(ray.x,-ray.z);
+        const float elevation = std::asin(std::clamp(ray.y/radius,-1.f,1.f));
+        const float extent = (pose.state == Act::Skill ? 3.47f : ice ? 2.23f : 1.81f)*power;
+        const float drop = pose.state == Act::Heavy ? .58f : ice ? .19f : .12f;
+        const Color hot = ice ? 0xFFB7FFFF : 0xFFFFA146;
+        const Color cold = ice ? 0xFF3486D2 : 0xFFC6170E;
+        V3 a = tip, b = tip - unit(ray)*(.039f*power);
+        V3 d = tip - unit(ray)*(power*(ice ? .212f : .122f));
+        for (int i=1; i<=20; ++i) {
+            const float u = static_cast<float>(i)*.05f;
+            const V3 tangent = aim(bearing+turn*extent*u,elevation+drop*u*extent);
+            const V3 e = center + tangent*(radius-.245f*u*u);
+            const V3 f = e - tangent*(.039f*power*(1.f-u));
+            const V3 g = e - tangent*((ice ? .212f : .122f)*power*(1.f-u));
+            if (i < 20) {
+                m.quad(a,e,f,b,mix(hot,cold,u));
+                m.quad(b,f,g,d,shade(cold,1.f-.62f*u));
+            } else {
+                m.tri(a,e,b,cold);
+                m.tri(b,e,d,cold);
+            }
+            if (i%3 == 1) {
+                const V3 fleck = e + tangent*(.054f+.21f*u) + up*(.154f*std::sin(i*1.2f));
+                jewel(fleck,ice ? .038f : .019f,.069f,hot,tangent);
+            }
+            a=e; b=f; d=g;
+        }
+    }
+
+    void greathammer() {
+        constexpr Color glacier = 0x8CD9F2, steel = 0x335477, core = 0xFF52D9FF;
+        const V3 grip = motion.grip;
+        const Frame shaft = along(grip,grip+motion.blade,unit({0,.91f,-.72f}));
+        const auto at = [&](float y) { return shaft({0,y,0}); };
+        stick(at(-.66f),at(1.4f),.057f,.071f,steel,8);
+        for (int i=-3; i<=4; ++i) {
+            const float y = .188f*static_cast<float>(i);
+            stick(at(y),at(y+.048f),.071f,.073f,i%2 ? silver : gold,7);
+        }
+        jewel(at(-.718f),.114f,.163f,glacier,shaft.y);
+        stick(at(.752f),at(1.12f),.082f,.178f,glacier,8);
+        const Frame h{at(1.241f),shaft.z,shaft.x,shaft.y};
+        // Faceted twin anvils mounted on a dark, diamond-cut steel socket.
+        shell(h,{{-.646f,.247f,.278f},{-.533f,.337f,.34f},
+                 {-.304f,.305f,.321f},{-.192f,.241f,.248f},
+                 {.192f,.241f,.248f},{.304f,.305f,.321f},
+                 {.533f,.337f,.34f},{.646f,.247f,.278f}},glacier,8,.044f,true);
+        shell(h,{{-.238f,.326f,.345f},{0,.368f,.39f},{.238f,.326f,.345f}},steel,8);
+        for (float s : {-1.f,1.f}) {
+            const auto span = [&](float y) { return h({0,y*s,0}); };
+            stick(span(.195f),span(.258f),.352f,.338f,paleGold,8);
+            stick(span(.394f),span(.462f),.344f,.357f,core,8);
+            stick(span(.524f),span(.565f),.353f,.337f,silver,8);
+            jewel(h({.344f*s,0,0}),.143f,.189f,paleGold,h.z);
+            jewel(h({.411f*s,0,0}),.098f,.138f,core,h.z);
+            for (float q : {-1.f,1.f}) {
+                const V3 root = h({.091f*q,.282f*s,.201f});
+                const V3 peak = h({.142f*q,.486f*s,.479f});
+                stick(root,peak,.108f,0,glacier);
+                stick(h({.12f*q,.497f*s,.178f}),h({.157f*q,.61f*s,.361f}),.081f,0,core);
+            }
+        }
+        stick(at(1.559f),at(1.908f),.176f,0,silver,6);
+        wake(at(1.785f),motion.direction,motion.arc,true);
+    }
+
+    void sabre(bool left) {
+        const float side = left ? -1.f : 1.f;
+        const V3 wrist = left ? motion.offHand : motion.grip;
+        const V3 axis = left ? motion.offBlade : motion.blade;
+        const Frame h = along(wrist,wrist+axis,unit({side*.24f,.68f,-.74f}));
+        constexpr Color scarlet = 0xEB2C17, coal = 0xA51B1C, fire = 0xFFFF682C;
+        stick(h({0,-.239f,0}),h({0,.176f,0}),.047f,.051f,midnight,6);
+        jewel(h({0,-.236f,0}),.078f,.107f,gold,h.y);
+        for (float s : {-1.f,1.f}) {
+            const V3 spur = h({s*.169f,.194f,0});
+            stick(h({0,.147f,0}),spur,.064f,.04f,gold);
+            stick(spur,h({s*.254f,.326f,0}),.046f,0,paleGold);
+        }
+        jewel(h({0,.19f,0}),.101f,.114f,scarlet,h.y);
+        // The bright cutting edge follows the outside of the crescent.
+        auto edge = [&](float t, float x, float z) {
+            const float size = (1.f-t*t*t*t)*(1.f+.37f*t);
+            return h({.37f*t*t*t-.084f*t + x*size, .217f + t*1.133f, z*size});
+        };
+        for (int i=0; i<12; ++i) {
+            const float t = static_cast<float>(i)/12.f;
+            const float u = static_cast<float>(i+1)/12.f;
+            for (float s : {-1.f,1.f}) {
+                auto band = [&](float x1, float z1, float x2, float z2, Color color) {
+                    const V3 a = edge(t,x1,s*z1), b = edge(t,x2,s*z2);
+                    const V3 d = edge(u,x1,s*z1), e = edge(u,x2,s*z2);
+                    if (i == 11) m.tri(a,b,d,color);
+                    else m.quad(a,b,e,d,color);
+                };
+                band(-.104f,0,-.066f,.017f,fire);
+                band(-.066f,.017f,.026f,.044f,mix(scarlet,0xFF861D,t*.79f));
+                band(.026f,.044f,.057f,.026f,coal);
+                band(.057f,.026f,.076f,0,0xFFFF4024);
+            }
+        }
+        wake(edge(1.f,0,0),side,left ? motion.offArc : motion.arc,false);
+    }
+
     void weapon() {
+        if (hero && pose.weapon == 1) {
+            greathammer();
+            return;
+        }
+        if (hero && pose.weapon == 2) {
+            sabre(false);
+            if (pose.state != Act::Heal) sabre(true);
+            return;
+        }
         const V3 hand = motion.grip, aimDir = motion.blade;
         const V3 guide = unit(V3{1.f,.44f,.11f});
         const Frame w = along(hand,hand+aimDir,guide);
@@ -621,6 +792,7 @@ struct Artisan {
     }
 
     void trail() {
+        if (hero && pose.weapon != 0) return;
         if (motion.arc < .055f) return;
         const float radius = king ? 2.82f : brute ? 2.03f : 2.28f;
         const V3 origin = motion.hips.p+V3{.16f,.386f,0};

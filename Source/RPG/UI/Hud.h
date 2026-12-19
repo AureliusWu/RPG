@@ -11,4 +11,6 @@ struct Canvas {
     virtual void art()=0;
 };
 void drawHud(Canvas& draw,const Game& g);
+void drawJournal(Canvas& d,const Game& g);
+void drawQuest(Canvas& d,const Game& g);
 }

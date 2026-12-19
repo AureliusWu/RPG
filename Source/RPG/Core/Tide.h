@@ -4,13 +4,14 @@
 #include <array>
 
 namespace tide {
-enum class Mode { Title, Run, Rest, Choose, Pause, Guide, Fallen, Victory, Confirm };
+enum class Mode { Title, Run, Rest, Choose, Pause, Guide, Fallen, Victory, Confirm, Journal, Ferry, Offering, Arsenal };
 struct Input {
     V3 move{};
     bool attack=false, heavy=false, roll=false, parry=false, skill=false, heal=false;
     bool use=false, back=false, lock=false, up=false,down=false,accept=false;
     bool left=false,right=false,click=false,mouseMoved=false,help=false;
     float x=-1,y=-1;
+    bool journal=false,armory=false,pad=false;
 };
 struct Fighter {
     Kind kind=Kind::Hero;
@@ -30,6 +31,7 @@ struct Profile {
     V3 grave{};
     float seconds=0;
     bool won=false,vow=false,unlocked=false,ivory=false;
+    int quest=0,weapon=0;
 };
 struct Game {
     Mode mode=Mode::Title,previous=Mode::Title;
@@ -46,10 +48,21 @@ struct Game {
     Act queued=Act::Idle;
     V3 eye{},rollDir{};
     std::wstring msg;
-    bool hasSave=false,dirty=false,quit=false,arena=false;
+    bool hasSave=false,dirty=false,quit=false,arena=false,gamepad=false;
     int zone=0;
     int cost()const;
-    int maxFlasks()const{return 3+((save.loot&1)?1:0);}
+    bool cryptActive=false;
+    int encounter=0;
+    float intermission=0,weaponFlow=0;
+    int maxFlasks()const{return 3+((save.loot&1)?1:0)+(save.quest==3?1:0);}
+    bool armed(int index)const{return index==0||(save.seals&index)!=0;}
+    void ferry();
+    void challenge();
+    void leaveCrypt();
+    void cryptStep(float dt);
+    void specialMenu(Input in);
+    void equip(int index);
+    void blastFins(V3 dir);
     float maxStamina()const{return 100.f+save.stats[2]*16.f;}
     int nearby()const;
     int rows()const;
@@ -77,6 +90,8 @@ struct Game {
 };
 constexpr V3 relics[]={{-29,0,-5},{29,0,5},{5,0,-7}};
 constexpr V3 beacons[]={{0,0,8},{0,0,-16}};
+constexpr V3 boatman={-5,0,6},landing={0,0,64};
+constexpr const wchar_t* weapons[]={L"归钟长剑",L"霜墓重锤",L"烬羽双刀"};
 constexpr float menuWidth=400.f;
 V3 cameraTarget(const Game& g);
 float cameraScale(const Game& g);

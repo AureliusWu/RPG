@@ -49,20 +49,22 @@ void menuLayer(Canvas& d,const Game& g){
         button(d,g,i,397+65.f*i,L"战斗手册");
         button(d,g,i+1,462+65.f*i,L"退出游戏");
         if(g.hasSave)d.text(132,702,L"第 "+num(g.save.cycle)+L" 轮  /  "+(g.save.won?L"归钟之人":g.save.checkpoint?L"悬钟长桥":L"沉潮回廊")+L"  ·  "+num(g.save.kills)+L" 斩",20,muted,-1);
-        d.text(130,836,L"↑ ↓   选择          ENTER   确认",17,muted,-1);
-        d.text(1536,836,L"烬潮    /    第一章     0.1",17,paper,1);
+        d.text(130,836,g.gamepad?L"方向键   选择          A   确认":L"↑ ↓   选择          ENTER   确认",17,muted,-1);
+        d.text(1536,836,L"烬潮    /    第一章     0.2",17,paper,1);
         return;
     }
     d.rect(0,0,1600,900,black,g.mode==Mode::Guide?.94f:.79f);
     if(g.mode==Mode::Guide){
         d.text(800,105,L"守  灯  人  手  册",48,paper,0,true);rule(d,800,167,385,gold);
         const wchar_t* binds[][2]={{L"W A S D",L"移动  ·  靠近目标自动朝向"},{L"左键  /  J",L"轻斩  ·  连按三次收尾"},{L"右键  /  K",L"重击  ·  破防后处决"},{L"空 格",L"翻滚  ·  静止时后撤"},{L"Shift  /  L",L"弹反  ·  迎击金色攻击"},{L"Q",L"归潮  ·  满潮息时爆发"},{L"R",L"饮药  ·  受击会中断"},{L"E",L"拾取遗物  /  在灯火休整"},{L"Tab  /  中键",L"锁定最近的敌人"},{L"Esc  /  F1",L"暂停  /  手册"}};
+        const wchar_t* controller[]={L"左摇杆",L"RB",L"RT",L"B",L"LB",L"LT",L"X",L"A",L"按右摇杆",L"菜单键"};
         for(int i=0;i<10;i++){
             float x=i<5?209.f:859.f,y=239.f+64*(i%5);
-            d.text(x,y,binds[i][0],22,gold,-1);d.text(x+181,y,binds[i][1],22,paper,-1);
+            d.text(x,y,g.gamepad?controller[i]:binds[i][0],22,gold,-1);d.text(x+181,y,binds[i][1],22,paper,-1);
         }
         d.text(800,601,L"夺回东西两枚潮印，穿过北桥。金色扇面即将合拢时弹反，红圈只能躲避。",22,gold);
         d.text(800,650,L"休整会补满药剂并复活普通敌人。阵亡后靠近遗烬即可取回，再次阵亡则消散。",21,muted);
+        d.text(800,702,g.gamepad?L"Y   武库       视图键   绘卷       A   确认       B   返回":L"B   武库       M   绘卷       E / Enter   确认       Esc   返回",19,gold);
         button(d,g,0,748,L"返回");return;
     }
     if(g.mode==Mode::Fallen){
@@ -74,7 +76,7 @@ void menuLayer(Canvas& d,const Game& g){
     if(g.mode==Mode::Victory){
         d.text(800,188,L"T H E    L A S T    B E L L",19,gold,0,true);
         d.text(800,275,L"归  钟  之  人",72,paper,0,true);rule(d,800,348,315,gold);
-        d.text(800,398,L"最后一声钟响，海水退到了群山之后。",26,paper,0,true);
+        d.text(800,398,g.save.quest==3?L"钟声落下，小船已经到了彼岸。":g.save.quest==4?L"海水退尽，剑刃里还有一个孩子的回声。":L"最后一声钟响，海水退到了群山之后。",26,paper,0,true);
         d.text(800,456,L"第 "+num(g.save.cycle)+L" 轮      "+num(g.save.kills)+L" 斩      "+num(g.save.deaths)+L" 次阵亡      "+num(int(g.save.seconds/60))+L" 分 "+num(int(g.save.seconds)%60)+L" 秒",22,gold);
         button(d,g,0,540,L"再入潮汐    ·    下一轮");button(d,g,1,605,L"返回标题");
         d.text(800,732,L"下一轮保留属性等级，敌人变得更强。",19,muted);
@@ -118,6 +120,8 @@ void menuLayer(Canvas& d,const Game& g){
 }
 }
 void drawHud(Canvas& d,const Game& g){
+    if(g.mode==Mode::Journal){drawJournal(d,g);return;}
+    if(g.mode==Mode::Arsenal||g.mode==Mode::Ferry||g.mode==Mode::Offering){drawQuest(d,g);return;}
     if(g.mode!=Mode::Run){menuLayer(d,g);return;}
     auto label=[&](float x,float y,const W& t,float size,Color c,int align=0){
         d.text(x+1,y+2,t,size,black,align);d.text(x,y,t,size,c,align);
@@ -155,31 +159,41 @@ void drawHud(Canvas& d,const Game& g){
         d.rect(i*6.f,0,6,900,0xb61c12,a);d.rect(1594-i*6.f,0,6,900,0xb61c12,a);
     }
     diamond(d,81,79,39,gold,2);diamond(d,81,79,32,gold,1);label(81,78,num(g.flasks),34,paper);
-    label(81,139,L"R  饮药",17,paper);
+    label(81,139,g.gamepad?L"X  饮药":L"R  饮药",17,paper);
     bar(d,128,52,311,15,g.hero.health/g.hero.cap,0xdd5039);
     bar(d,128,76,258,9,g.stamina/g.maxStamina(),0x78c7a0);
     bar(d,128,95,206,6,g.spirit/100,g.spirit>=100?gold:teal);
     label(452,59,num(int(std::ceil(g.hero.health)))+L" / "+num(int(g.hero.cap)),18,paper,-1);
-    label(129,124,g.spirit>=100?L"Q   归潮就绪":L"潮息   "+num(int(g.spirit))+L"%",17,g.spirit>=100?gold:muted,-1);
+    label(129,124,g.spirit>=100?(g.gamepad?L"LT   归潮就绪":L"Q   归潮就绪"):L"潮息   "+num(int(g.spirit))+L"%",17,g.spirit>=100?gold:muted,-1);
     label(1539,55,(g.save.vow?W(L"燃命   ·   "):W())+L"余烬   "+num(g.save.purse),26,gold,1);
     W objective=g.arena?L"击败溺冠王":g.save.seals==3?L"向北过桥  ·  挑战溺冠王":g.save.seals==2?L"向西夺回霜印":g.save.seals==1?L"向东夺回焰印":L"夺回潮印     西 · 霜    /    东 · 焰";
+    if(g.cryptActive)objective=L"潮骨地窖     /     第 "+num(std::max(1,g.encounter))+L" 波，共 3 波";
     label(1539,100,objective,21,paper,1);
+    if(g.cryptActive&&g.intermission>0&&g.encounter<3)
+        label(800,255,L"潮涌将至    "+num(int(std::ceil(g.intermission))),24,teal);
+    if(!g.cryptActive&&g.save.quest<3&&length(g.hero.p-boatman)<8.9f){
+        V3 ferry=proj(boatman+V3{0,2.8f,0});
+        label(ferry.x,ferry.y,L"摆渡人",19,teal);
+    }
+    label(54,806,W(g.gamepad?L"Y   ":L"B   ")+weapons[g.save.weapon],19,g.weaponFlow>0?teal:gold,-1);
     if(g.save.lost>0){
         V3 v=proj(g.save.grave);
         label(std::clamp(v.x,100.f,1500.f),std::clamp(v.y-80,160.f,705.f),L"遗烬  "+num(int(length(g.hero.p-g.save.grave)))+L" m",20,red);
     }
     if(g.areaTime>0&&(g.arena||g.locked<0)){
-        const wchar_t* names[]={L"沉 潮 回 廊",L"白 霜 墓 园",L"红 叶 祭 坛",L"悬 钟 长 桥",L"王 的 钟 殿"};
+        const wchar_t* names[]={L"沉 潮 回 廊",L"白 霜 墓 园",L"红 叶 祭 坛",L"悬 钟 长 桥",L"王 的 钟 殿",L"潮 骨 地 窖"};
         label(800,86,names[g.zone],35,paper);rule(d,800,121,149,gold);
     }
     int use=g.nearby();
     if(use>=0&&!g.arena){
-        W s=use<2?L"E     灯火休整  /  升级":use==5?L"需要两枚潮印":L"E     搜寻遗物";
+        W s=use<2?L"E     灯火休整  /  升级":use==5?L"需要两枚潮印":use==6?L"E     与摆渡人交谈":L"E     搜寻遗物";
+        if(g.gamepad&&s[0]==L'E')s[0]=L'A';
         d.rect(638,682,324,49,black,.78f);label(800,706,s,22,paper);
     }
     if(g.msgTime>0)label(800,181,g.msg,24,gold);
     if(g.parryGlow>0)label(800,333,L"完 美 弹 反",32,teal);
-    label(55,855,L"WASD  移动      J  轻斩      K  重击      空格  翻滚      Shift  弹反      Tab  锁定      Q  归潮",19,paper,-1);
-    label(1545,855,L"F1  手册      Esc  暂停",19,muted,1);
+    label(55,855,g.gamepad?L"左摇杆  移动      RB  轻斩      RT  重击      B  翻滚      LB  弹反      RS  锁定      LT  归潮":
+        L"WASD  移动      J  轻斩      K  重击      空格  翻滚      Shift  弹反      Tab  锁定      Q  归潮",19,paper,-1);
+    label(1545,855,g.gamepad?L"视图键  绘卷      菜单键  暂停":L"M  绘卷      F1  手册      Esc  暂停",19,muted,1);
 }
 }

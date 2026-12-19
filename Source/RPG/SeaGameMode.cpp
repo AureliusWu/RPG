@@ -119,6 +119,7 @@ void ASeaGameMode::BuildStage()
     }
     tide::Mesh StaticMesh;
     tide::cathedral(StaticMesh);
+    tide::crypt(StaticMesh);
     SeaStage::Upload(Cathedral, StaticMesh);
 
     ADirectionalLight* Moon = World->SpawnActor<ADirectionalLight>();
@@ -153,7 +154,7 @@ void ASeaGameMode::UpdateCamera()
     View->SetActorLocationAndRotation(Focus+Offset, (-Offset).Rotation());
 }
 
-tide::Input ASeaGameMode::ReadKeys(APlayerController& PC)
+tide::Input ASeaGameMode::ReadKeys(APlayerController& PC, float DeltaSeconds)
 {
     tide::Input In;
     auto Press = [&PC](FKey Key){ return PC.WasInputKeyJustPressed(Key); };
@@ -170,6 +171,8 @@ tide::Input ASeaGameMode::ReadKeys(APlayerController& PC)
     In.lock = Press(EKeys::Tab) || Press(EKeys::MiddleMouseButton);
     In.back = Press(EKeys::Escape);
     In.help = Press(EKeys::F1);
+    In.journal = Press(EKeys::M);
+    In.armory = Press(EKeys::B);
     In.accept = Press(EKeys::Enter);
     In.up = Press(EKeys::W) || Press(EKeys::Up);
     In.down = Press(EKeys::S) || Press(EKeys::Down);
@@ -185,6 +188,28 @@ tide::Input ASeaGameMode::ReadKeys(APlayerController& PC)
         In.mouseMoved = !Here.Equals(LastMouse, .1);
         LastMouse = Here;
     }
+    using PadKeys = tide::PadState;
+    PadKeys Pad;
+    Pad.connected = true;
+    Pad.x = PC.GetInputAnalogKeyState(EKeys::Gamepad_LeftX);
+    Pad.y = PC.GetInputAnalogKeyState(EKeys::Gamepad_LeftY);
+    Pad.lt = PC.GetInputAnalogKeyState(EKeys::Gamepad_LeftTriggerAxis);
+    Pad.rt = PC.GetInputAnalogKeyState(EKeys::Gamepad_RightTriggerAxis);
+    auto Bind = [&](FKey Key, unsigned Bit){if (PC.IsInputKeyDown(Key)) Pad.buttons |= Bit;};
+    Bind(EKeys::Gamepad_RightShoulder, PadKeys::RB);
+    Bind(EKeys::Gamepad_LeftShoulder, PadKeys::LB);
+    Bind(EKeys::Gamepad_FaceButton_Left, PadKeys::X);
+    Bind(EKeys::Gamepad_FaceButton_Top, PadKeys::Y);
+    Bind(EKeys::Gamepad_FaceButton_Bottom, PadKeys::A);
+    Bind(EKeys::Gamepad_FaceButton_Right, PadKeys::B);
+    Bind(EKeys::Gamepad_RightThumbstick, PadKeys::RS);
+    Bind(EKeys::Gamepad_Special_Right, PadKeys::Start);
+    Bind(EKeys::Gamepad_Special_Left, PadKeys::View);
+    Bind(EKeys::Gamepad_DPad_Up, PadKeys::Up);
+    Bind(EKeys::Gamepad_DPad_Down, PadKeys::Down);
+    Bind(EKeys::Gamepad_DPad_Left, PadKeys::Left);
+    Bind(EKeys::Gamepad_DPad_Right, PadKeys::Right);
+    Controller.poll(In, Pad, Simulation.playing(), DeltaSeconds);
     return In;
 }
 
@@ -200,7 +225,7 @@ void ASeaGameMode::Tick(float DeltaSeconds)
         return;
     }
     bWasActive = true;
-    Simulation.update(DeltaSeconds, ReadKeys(*PC));
+    Simulation.update(DeltaSeconds, ReadKeys(*PC, DeltaSeconds));
     if (Simulation.dirty) SaveProfile();
     if (Simulation.quit)
     {

@@ -6,7 +6,7 @@ DerivedDataCache/
 Intermediate/
 Saved/
 Dist/
-Preview/
+/Preview/
 *.sln
 *.slnx
 *.VC.db

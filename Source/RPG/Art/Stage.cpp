@@ -19,7 +19,7 @@ void model(Mesh& m,const Game& g,const Fighter& f){
     float t=g.worldTime;
     float pct=f.state==Act::Dead&&hero?std::min(g.modeTime*1.6f,1.f):f.pct();
     size_t b=m.faces.size();
-    knight(m,{f.kind,f.state,pct,f.moving,t,f.variant,f.phase,f.flash});
+    knight(m,{f.kind,f.state,pct,f.moving,t,f.variant,f.phase,f.flash,hero?g.save.weapon:0});
     float s=-f.dir.x,c=-f.dir.z;
     auto place=[&](V3 p){return V3{p.x*c+p.z*s,p.y,p.z*c-p.x*s}+f.p;};
     for(size_t i=b;i<m.faces.size();i++){
@@ -69,12 +69,25 @@ V3 cameraTarget(const Game& g){
     float q=g.shake*.255f;
     return g.eye+V3{q*std::cos(g.clock*119),.38f+q*std::sin(g.clock*83),0};
 }
-float cameraScale(const Game& g){return g.arena?1.075f:.89f;}
+float cameraScale(const Game& g){return g.arena||g.cryptActive?1.075f:.89f;}
 void buildFrame(const Game& g,Mesh& m){
     m.faces.clear();
-    if(g.mode==Mode::Title||g.mode==Mode::Confirm||g.mobs.empty())return;
+    if(g.mode==Mode::Title||g.mode==Mode::Confirm||(!g.cryptActive&&g.mobs.empty()))return;
     float t=g.worldTime;
+    if(g.cryptActive){
+        for(int i=0;i<100;i++){
+            float a=i*2.39996f+t*.14f,k=std::fmod(i*.3215f+t*.23f,1.f);
+            V3 p=V3{0,4.6f*k,56}+polar(a)*(2+9.8f*std::abs(std::sin(i*12.47f)));
+            float s=.018f+.019f*std::sin(3.14159f*k);
+            m.ball(p,{s,2*s,s},0xffd8abff,4,2);
+        }
+        if(g.intermission>0)ring(m,{0,0,56},2.2f+g.intermission,.059f,0xffc089ff,t,turn*.91f);
+    }else{
     tideEffects(m,g.hero.p,t,g.save.seals,g.mobs.back().phase);
+    if(length(g.hero.p-boatman)<18){
+        ferryman(m,boatman,t,g.save.quest>2);
+        ring(m,boatman,.87f,.026f,0xff8fdadf,t,turn*.83f);
+    }
     for(auto p:beacons)if(length(p-g.hero.p)<20)altar(m,p,t,0xffff8324);
     if(g.save.seals!=3||g.arena){
         float z=g.arena?-18.f:-11.f;
@@ -92,6 +105,7 @@ void buildFrame(const Game& g,Mesh& m){
         V3 v=p+V3{0,.93f+.16f*std::sin(3*t),0};
         m.rod(v-V3{0,.38f,0},v,0,.22f,c,4);m.rod(v,v+V3{0,.38f,0},.22f,0,c,4);
         for(int j=0;j<7;j++)m.ball(p+polar(j*1.7f+t)*.42f+V3{0,std::fmod(j*.81f+t,1.9f),0},{.02f,.08f,.02f},c,4,2);
+    }
     }
     for(auto& e:g.mobs)model(m,g,e);
     model(m,g,g.hero);

@@ -182,7 +182,7 @@ struct Route
         tick(g, keys, 1.f / fps);
         for (const auto& sound : g.sounds)
             if (sound == "parry") ++parries;
-        if (g.mobs.back().phase == 2) phaseTwo = true;
+        if (!g.mobs.empty() && g.mobs.back().phase == 2) phaseTwo = true;
         if (g.mode == Mode::Fallen) report("player died");
     }
 
@@ -272,7 +272,46 @@ struct Route
         VERIFY(g.playing() && g.flasks==g.maxFlasks());
     }
 
-    void run()
+    void sideTrip(int decision)
+    {
+        travel(boatman);
+        advance({.use=true});
+        VERIFY(g.mode==Mode::Ferry && g.save.quest==1);
+        choose(g,0);
+        VERIFY(g.cryptActive && length(g.hero.p-landing)<.1f);
+        for (int round=1;round<=3;round++)
+        {
+            for (int n=0;n<fps*6 && g.encounter<round;n++) advance({});
+            VERIFY(g.encounter==round && !g.mobs.empty());
+            for (;;)
+            {
+                int enemy=-1;
+                float best=1000;
+                for (int j=0;j<int(g.mobs.size());++j)
+                {
+                    if(g.mobs[j].health<=0)continue;
+                    float d=length(g.mobs[j].p-g.hero.p);
+                    if(d<best){best=d;enemy=j;}
+                }
+                if(enemy<0)break;
+                duel(enemy);
+            }
+        }
+        for(int i=0;i<fps*3&&g.playing();++i)advance({});
+        VERIFY(g.mode==Mode::Offering && g.save.quest==2);
+        Game resumed;
+        VERIFY(resumed.restore(g.serialize()));
+        choose(resumed,0);
+        VERIFY(resumed.mode==Mode::Offering);
+        choose(resumed,1-decision);
+        VERIFY(resumed.playing() && resumed.save.quest==4-decision);
+        int n=g.maxFlasks();
+        choose(g,decision);
+        VERIFY(g.playing() && !g.cryptActive && g.save.quest==3+decision && g.maxFlasks()==n+1-decision);
+        rest(0);
+    }
+
+    void run(bool side=false)
     {
         choose(g,0);
         duel(0);
@@ -288,6 +327,7 @@ struct Route
         travel({18,0,0});
         travel({7,0,0});
         rest(0);
+        if(side)sideTrip(fps==60?0:1);
 
         duel(0);
         travel({-7,0,0});
@@ -305,7 +345,7 @@ struct Route
         VERIFY(g.perk(2));
         duel(3);
         pickup(0);
-        VERIFY(g.maxFlasks()==4);
+        VERIFY(g.maxFlasks()==(side&&fps==60?5:4));
         travel({-18,0,0});
         travel({-7,0,0});
         pickup(2);
@@ -331,6 +371,32 @@ struct Route
 };
 }
 
+void equipment()
+{
+    Game g;choose(g,0);
+    tick(g,{.journal=true});VERIFY(g.mode==Mode::Journal);
+    tick(g,{.journal=true});VERIFY(g.playing());
+    tick(g,{.armory=true});choose(g,2);
+    VERIFY(g.mode==Mode::Arsenal&&g.save.weapon==0);
+    tick(g,{.back=true});
+    g.hero.p=boatman;tick(g,{.use=true});VERIFY(g.mode==Mode::Ferry);
+    choose(g,0);VERIFY(!g.cryptActive&&g.save.quest==1);
+    g.save.seals=3;g.save.choice=5;
+    tick(g,{.armory=true});choose(g,1);
+    tick(g,{.heavy=true});VERIFY(g.hero.duration>1&&g.stamina==60);
+    wait(g,120);
+    tick(g,{.armory=true});choose(g,2);
+    tick(g,{.attack=true});VERIFY(g.hero.duration<.32f&&g.stamina==88);
+    g.save.quest=4;
+    for(int i=0;i<2;i++){wait(g,20);tick(g,{.attack=true});}
+    wait(g,11);VERIFY(g.shots.size()==3&&g.shots[0].friendly);
+    Game save;VERIFY(save.restore(g.serialize())&&save.save.weapon==2&&save.save.quest==4);
+    g.save.quest=1;g.save.purse=152;g.challenge();g.inv=0;g.hurt(nullptr,200,g.hero.p,false);
+    VERIFY(g.mode==Mode::Fallen&&length(g.save.grave-boatman)<1.6f);
+    wait(g,75);choose(g,0);VERIFY(!g.cryptActive);
+    g.hero.p=boatman;tick(g);VERIFY(g.save.purse==152&&g.save.lost==0);
+}
+
 int main()
 {
     menus();
@@ -338,5 +404,7 @@ int main()
     defense();
     oath();
     for (int fps : {30, 60, 120, 144}) Route(fps).run();
+    equipment();
+    Route(60).run(true);Route(144).run(true);
     std::puts("Route checks passed.");
 }

@@ -40,8 +40,10 @@ struct Mesh {
 };
 enum class Kind { Hero, Guard, Archer, Brute, Boss };
 enum class Act { Idle, Windup, Attack, Heavy, Dodge, Parry, Heal, Stun, Dead, Skill };
-struct Pose { Kind kind; Act state; float progress,moving,time; int variant,phase; float flash; };
+struct Pose { Kind kind; Act state; float progress,moving,time; int variant,phase; float flash; int weapon=0; };
 void knight(Mesh& m,const Pose& pose);
 void cathedral(Mesh& m);
+void crypt(Mesh& m);
+void ferryman(Mesh& m,V3 p,float time,bool settled);
 void tideEffects(Mesh& m,V3 hero,float time,int seals,int phase);
 }
