@@ -146,5 +146,35 @@ template<class SaveImage> void gallery(Game& g,SaveImage take){
     g.embark(1,Harbour);g.areaTime=g.msgTime=0;take(L"home.png");
     g.enter(Mode::Postcard);take(L"postcard.png");g.readPostcard(0);take(L"mail.png");
     book.finish=2;g.echo.mail=false;g.msgTime=0;take(L"lanterns.png");
+    book.post=1;g.enter(Mode::Postcard);g.cursor=1;take(L"ocean-letter.png");
+    g.save.trip.steady=false;
+    g.boat.route=1;g.enter(Mode::Charter);take(L"charter.png");
+    for(int i=0;i<3;i++){
+        g.save.charts.rig=i;g.boat={};g.boat.route=0;g.startLeg(0);
+        g.boat.p={1.7f,0,-.71f};g.boat.dir=unit(V3{1,0,-.72f});
+        g.boat.t=3.7f;g.boat.wind=57;g.boat.spirit=71;
+        take((std::wstring(L"rig")+std::to_wstring(i)+L".png").c_str());
+    }
+    g.startLeg(2);take(L"refit.png");g.boatMenu({.accept=true});
+    g.boat.safe=0;g.shipHit(4000,{});take(L"wreck.png");
+    g.enter(Mode::Pilot);take(L"pilot.png");
+    for(int i=0;i<CourseCount;i++){
+        g.boat={};g.boat.route=i;g.save.charts.rig=i%3;
+        for(int leg=0;leg<int(course(i).legs.size());leg++){
+            g.startLeg(leg);
+            if(g.mode==Mode::Refit)g.boatMenu({.accept=true});
+            auto& s=g.boat;
+            s.p={1.42f,0,4.89f};s.dir=unit(V3{-.77f,0,-1.31f});s.t=8.02f;
+            if(s.now().lord()){
+                auto& boss=s.enemies[0];
+                boss.p={-1.67f,0,-2.76f};boss.hp=boss.cap*.46f;boss.ready=0;
+                boss.dir=unit(s.p-boss.p);boss.attack=0;g.flotilla(.01f);
+                for(int j=-2;j<=2;j++)g.bolt(boss.p,s.p+V3{float(j)*3,0,0},8,19);
+                g.breakwater(.36f);
+            }
+            if(i<6||leg==5)take((std::wstring(L"water")+std::to_wstring(i)+L"-"+std::to_wstring(leg)+L".png").c_str());
+        }
+    }
+    g.endLeg();take(L"landfall.png");
 }
 }

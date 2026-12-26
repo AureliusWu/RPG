@@ -441,7 +441,7 @@ int inspectTrack(const char* file){
     proof::Playback track;
     VERIFY(track.read(data.data(),data.size()));
     Game g;
-    std::puts("frame,seconds,sea,zone,site,trial,mode,cursor,act,hp,arena,phase,pattern,enemy,tells,shots,cues");
+    std::puts("frame,seconds,sea,zone,site,trial,mode,cursor,act,hp,arena,phase,pattern,enemy,tells,shots,course,leg,task,progress,hull,raiders,high,skill,rig,cues");
     while(!track.done()){
         VERIFY(track.step(g));
         const Fighter* lord=nullptr;
@@ -450,6 +450,11 @@ int inspectTrack(const char* file){
         std::printf("%zu,%.5f,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%zu,%zu,",track.index,track.elapsed,
             g.stage(),g.zone,g.below()?g.echo.active:g.run.site,trial,int(g.mode),g.cursor,int(g.hero.state),int(g.hero.health),int(g.arena),
             lord?lord->phase:0,lord?int(lord->pattern):-1,lord?int(lord->state):-1,g.run.dangers.size(),g.shots.size());
+        bool atSea=g.afloat();
+        auto& s=g.boat;
+        std::printf("%d,%d,%d,%d,%d,%d,%d,%d,%d,",s.route,s.leg,atSea?int(s.now().type):-1,
+            s.step,int(s.hp),atSea?s.standing():0,int(atSea?s.high:g.below()&&g.sheet().high),
+            int(s.spirit),s.rig);
         for(const auto& cue:g.sounds)std::printf("%s ",cue.c_str());
         std::putchar('\n');
     }

@@ -160,6 +160,7 @@ void menuLayer(Canvas& d,const Game& g){
 }
 }
 void drawHud(Canvas& d,const Game& g){
+    if(g.boatMenuOpen()||(g.afloat()&&g.playing())){drawHelm(d,g);return;}
     if(g.bellMenuOpen()){drawBellMenu(d,g);return;}
     if(g.navigating()){drawNavigation(d,g);return;}
     if(g.mode==Mode::Journal){drawJournal(d,g);return;}

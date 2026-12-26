@@ -32,6 +32,8 @@ void Game::sailTo(int id){
 }
 void Game::castOff(){
     if(!canDepart()){message(reachMap().hint,4.f);cue("warning");return;}
+    const int courseId=crossingAt(save.bells.place);
+    if(courseId>=0&&!save.charts.finished(courseId)){offerCrossing(courseId);return;}
     if(save.bells.place==Zenith){enter(Mode::Coda);cue("peal");return;}
     if(save.bells.place>=LookingGlass&&!save.bells.defeated(12)){openPassage();return;}
     if(save.bells.place==12||save.bells.place>=LookingGlass){enter(Mode::Station);cue("glass");return;}
@@ -100,6 +102,14 @@ V3 Game::routeMark()const{
     int dest=bellGoal(),to=nextPier(home,dest);
     V3 at=r.ports[home].pos();
     if(to<0||home==dest)return at;
+    if(r.locate(hero.p)<0){
+        // From the far half of a plank the nearest pier is already the
+        // next one. Reach its centre before pointing at a perpendicular
+        // bridge (or its off-centre side bell) across open water.
+        V3 next=r.ports[to].pos();
+        if(!changeNeeded(home,to)&&dot(unit(next-at),unit(hero.p-at))>.86f)return next;
+        return at;
+    }
     if(changeNeeded(home,to)||echo.shift>0)return sideDial(home)?at+sideBell:at;
     V3 end=r.ports[to].pos(),dir=unit(end-at);
     float off=std::abs(dot(hero.p-at,V3{dir.z,0,-dir.x}));
@@ -112,6 +122,10 @@ std::wstring Game::objective()const{
     if(echo.active>=0)return map.ports[echo.active].name;
     int from=map.nearest(hero.p),goal=bellGoal(),step=nextPier(from,goal);
     if(echo.shift>0)return save.bells.place>=Belfry?L"回声将至   ·   吊桥换向":sheet().high?L"退潮中  ·  海床将显露":L"涨潮中  ·  浮船将接桥";
+    if(map.locate(hero.p)<0){
+        V3 direction=routeMark();
+        return W(L"通过栈桥   ·   ")+map.ports[map.nearest(direction)].name;
+    }
     if(changeNeeded(from,step))return W(sideDial(from)?L"在南侧鸣钟":L"在台心鸣钟")+(sheet().high?L"  ·  退潮":L"  ·  涨潮");
     if(step<0)return L"闸门未开   ·   "+bindLabel(12)+L" 查看路径";
     return (echo.pin>=0?W(L"标记   "):W(L"前往   "))+map.ports[goal].name;
@@ -169,7 +183,7 @@ void Game::pierClear(int id){
         message(L"获得引潮枪   ·   在武库装备，弹反后轻击牵引，重击突进",5.3f);
     }else if(b.job==Job::Cache){
         save.bells.gifts|=mark(2+b.score);
-        message(W(b.name)+L"   ·   找到一枚船印，恢复药剂",3.9f);flasks=maxFlasks();
+        message(W(b.name)+L"   ·   找到藏物，补满药剂",3.9f);flasks=maxFlasks();
     }else message(W(b.name)+L"   ·   航道已通",2.4f);
     if(save.bells.place==HiddenPort&&canDepart()&&!(save.bells.gifts&mark(16))){
         save.bells.gifts|=mark(16);

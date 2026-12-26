@@ -59,7 +59,6 @@ int Game::bellRows()const{
     if(mode==Mode::Station)return 3;
     if(mode==Mode::Ledger)return 11;
     if(mode==Mode::Dusk)return 3;
-    if(mode==Mode::Postcard&&frontier()&&(save.bells.post&mark(land()-1)))return 1;
     return 2;
 }
 int Game::bellHit(float x,float y)const{
@@ -152,7 +151,8 @@ void Game::bellMenu(Input in){
             dirty=true;cue("seal");
         }else cue("warning");
     }else if(mode==Mode::Postcard){
-        if(cursor==0&&frontier())readPostcard(land()-1);
+        if(cursor==1&&mailOpen()&&(save.bells.post&mark(land()-1)))offerCrossing(Crossings+land()-1);
+        else if(cursor==0&&frontier())readPostcard(land()-1);
         else enter(Mode::Run);
     }
 }

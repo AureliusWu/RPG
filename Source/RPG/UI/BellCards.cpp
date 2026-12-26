@@ -182,7 +182,14 @@ void drawBellCards(Canvas& d,const Game& g){
         masthead(d,W(legend(g.land()).name)+L"     /     港  口  来  信",letterInfo.name,
                  done?letterInfo.ending:letterInfo.intro,done?W(L"船印    ")+letterInfo.token+L"     /     "+letterInfo.bonus:
                  W(L"完成港口的委托后，可获得船印    ")+letterInfo.token);
-        if(done)card(d,g,0,book.craft==g.land()?L"船印已佩戴":L"船印已收进手记",L"在沉舟坞或倒悬钟城展开航图，进入泊岸手记更换船印。");
+        if(done){
+            card(d,g,0,book.craft==g.land()?L"船印已佩戴":L"船印已收进手记",L"回到岸上。在沉舟坞或倒悬钟城展开航图，进入泊岸手记更换船印。");
+            const int id=Crossings+g.land()-1;
+            const bool crossed=g.save.charts.finished(id);
+            card(d,g,1,W(crossed?L"重游    /    ":L"远航    /    ")+course(id).name,
+                 crossed?W(L"船旗已收取    ·    重游时可以试试别的装配。"):
+                         W(L"取得「")+course(id).token+L"」船旗   ·   "+stow(g.land()));
+        }
         else{
             card(d,g,0,L"寄出回信",L"沿港口逐一收回亮起的信标，留意海风。离开后可重新接取。");
             card(d,g,1,L"合上信纸",L"稍后再来。");

@@ -72,8 +72,15 @@ void diagram(Canvas& d,const Game& g,bool small){
             if(goal==i)jewel(d,v.x,v.z,k+3.f,amber,1.5f);
             continue;
         }
-        W icon=b.refuge()?L"灯":done?L"✓":b.job==Job::Ferry?L"船":b.job==Job::Mate?L"人":b.job==Job::Slipway?L"梯":b.boss()?L"王":key?L"✦":b.job==Job::Wheel?L"闸":L"·";
-        d.text(v.x,v.z,icon,15,c);
+        if(done&&!b.refuge()){
+            d.line(v.x-7,v.z,v.x-2,v.z+5,c,2.14f);
+            d.line(v.x-2,v.z+5,v.x+7,v.z-6,c,2.14f);
+        }else if(key&&!b.refuge()&&b.job!=Job::Ferry&&b.job!=Job::Mate&&b.job!=Job::Slipway&&!b.boss()){
+            jewel(d,v.x,v.z,7,c,1.88f);d.rect(v.x-1.5f,v.z-1.5f,3,3,c);
+        }else{
+            W icon=b.refuge()?L"灯":b.job==Job::Ferry?L"船":b.job==Job::Mate?L"人":b.job==Job::Slipway?L"梯":b.boss()?L"王":b.job==Job::Wheel?L"闸":L"·";
+            d.text(v.x,v.z,icon,15,c);
+        }
         d.rect(v.x-70,v.z+27,140,25,soot,.93f);
         d.text(v.x,v.z+39,b.name,18,selected?paper:c);
         if(current)d.text(v.x,v.z-38,L"所在",16,paper);
@@ -99,7 +106,8 @@ void unfolded(Canvas& d,const Game& g){
     d.text(1070,418,(r.required&mark(g.cursor))?L"主航路":b.refuge()?L"灯台":L"沿途发现",18,amber,-1);
     d.text(1480,418,g.sheet().cleared(g.cursor)?L"已完成":g.sheet().seen&mark(g.cursor)?L"已到达":L"尚未抵达",18,aqua,1);
     d.line(1070,449,1480,449,ash,1,.46f);
-    d.text(1070,493,L"✦   主航路     ·     虚线暂不可通行",20,salt,-1);
+    jewel(d,1079,493,7,amber,2);d.rect(1077,491,4,4,amber);
+    d.text(1101,493,L"主航路     ·     虚线暂不可通行",20,salt,-1);
     d.text(1070,539,L"涨   浮船接桥         退   海床露出",19,fog,-1);
     d.text(1070,581,L"锁   需先通过附近试炼或绞轮",19,fog,-1);
     d.text(1070,623,g.save.bells.place>=Belfry?L"七 / 戚 / 荻    旅人留岸可提前开闸":L"名   船头刻名         据   学徒收据",19,fog,-1);

@@ -5,19 +5,26 @@
 // Offline Windows validation. Data contains sampled controls and expectations,
 // never positions, timers or health to inject into the running game.
 namespace tide::proof {
-inline constexpr char signature[]="ASHTIDE_INPUT_02";
+inline constexpr char signature[]="ASHTIDE_INPUT_03";
 struct Frame {
     float dt=0,mx=0,mz=0,x=-1,y=-1;
     uint32_t buttons=0,expected=0;
     static uint32_t state(const Game& game){
         const uint32_t scene=uint32_t(game.stage());
         const uint32_t site=uint32_t((game.below()?game.echo.active:game.run.site)+1);
-        uint32_t result=uint32_t(game.mode)|(scene<<5)|(site<<10)|
+        uint32_t result=(uint32_t(game.mode)&31u)|(scene<<5)|(site<<10)|
                       (uint32_t(game.save.trip.lamps())<<15)|(uint32_t(game.save.kills&4095)<<19);
         if(game.below()){
             const auto& page=game.sheet();
             result^=page.done*1783u+page.seen*37u+uint32_t(page.high)*73u+
                 uint32_t(game.save.bells.finish)*139u+uint32_t(game.echo.step)*113u;
+        }
+        if(game.afloat()||game.boatMenuOpen()){
+            auto& s=game.boat;
+            result^=uint32_t(game.mode)*17659u+uint32_t(s.route+1)*4327u+
+                uint32_t(s.leg)*122783u+uint32_t(s.score)*277u+uint32_t(s.step)*193u+
+                uint32_t(s.high)*823u+uint32_t(s.round)*7789u+uint32_t(s.parries)*51u+
+                uint32_t(s.hp*4)*911u+s.tactics*2749u;
         }
         return result;
     }

@@ -17,7 +17,7 @@ if ($City -or $Terminal) {
     if (!$City -or !$Terminal) { throw 'Supply both optional arrival records.' }
     foreach ($Pair in @(@($City,5), @($Terminal,12))) {
         $Arrival = [IO.File]::ReadAllText((Resolve-Path -LiteralPath $Pair[0]).Path)
-        if ($Arrival.Length -gt 4096 -or $Arrival -notmatch '^ASH6 .* BELLS (\d+) .* END$' -or
+        if ($Arrival.Length -gt 4096 -or $Arrival -notmatch '^ASH[67] .* BELLS (\d+) .* END$' -or
             [int]$Matches[1] -ne [int]$Pair[1]) { throw "Unexpected arrival slot for $($Pair[1])." }
     }
 }

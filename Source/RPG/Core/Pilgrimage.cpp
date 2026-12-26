@@ -63,7 +63,7 @@ void Game::reset(bool newRun){
         save.trip.steady=steady;save.trip.tracker=tracker;save.trip.music=music;
     }
     cryptActive=false;encounter=0;intermission=weaponFlow=0;
-    echo={};if(below())echo.crest=sheet().high?1.f:0.f;
+    boat={};echo={};if(below())echo.crest=sheet().high?1.f:0.f;
     run={};dodgeGlow=rally=rallyLeft=charmTime=saveClock=0;veil=charm(4);
     spawn();hasSave=true;hero=Fighter{};
     hero.cap=hero.health=float(maxHealth());
@@ -80,6 +80,7 @@ void Game::reset(bool newRun){
     else if(((save.seals&1)&&!(save.choice&3))||((save.seals&2)&&!(save.choice&12)))enter(Mode::Choose);
 }
 int Game::rows()const{
+    if(boatMenuOpen())return boatRows();
     if(mode==Mode::Controls)return ControlsRows;
     if(bellMenuOpen())return bellRows();
     switch(mode){
@@ -98,6 +99,7 @@ int Game::rows()const{
     }
 }
 int Game::hover(float x,float y)const{
+    if(boatMenuOpen())return boatHit(x,y);
     if(mode==Mode::Controls)return controlsHit(x,y);
     if(bellMenuOpen())return bellHit(x,y);
     if(navigating())return chartHover(x,y);
@@ -117,6 +119,7 @@ int Game::hover(float x,float y)const{
     return int((y-top)/stride);
 }
 void Game::menu(Input in){
+    if(boatMenuOpen()){boatMenu(in);return;}
     if(mode==Mode::Controls){controlsMenu(in);return;}
     if(bellMenuOpen()){bellMenu(in);return;}
     if(mode==Mode::Title&&(in.left||in.right||(in.click&&in.y>=644&&in.y<694&&in.x>=126&&in.x<=526))){
@@ -224,6 +227,15 @@ void Game::update(float dt,Input in){
     dt=std::clamp(dt,0.f,.1f);clock+=dt;modeTime+=dt;msgTime-=dt;
     if(!playing()){menu(in);return;}
     if(in.back){enter(Mode::Pause);return;}
+    if(afloat()){
+        if(in.journal||in.armory||in.help){enter(Mode::Pilot);cue("click");return;}
+        int substeps=std::max(1,int(std::ceil(dt*100)));
+        for(int i=0;i<substeps&&playing()&&afloat();i++){
+            helm(dt/substeps,in);
+            V3 stick=in.move;in={};in.move=stick;
+        }
+        return;
+    }
     if(in.journal){
         if(below()){
             enter(Mode::Waybill);cursor=bellGoal();cue("click");return;

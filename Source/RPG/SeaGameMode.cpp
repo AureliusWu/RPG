@@ -170,8 +170,8 @@ void ASeaGameMode::BuildStage()
 
 void ASeaGameMode::RefreshStage()
 {
-    if (ActiveSea == Simulation.stage()) return;
-    ActiveSea = Simulation.stage();
+    if (ActiveSea == Simulation.scenery()) return;
+    ActiveSea = Simulation.scenery();
     tide::Mesh StaticMesh;
     tide::buildStatic(ActiveSea, StaticMesh);
     SeaStage::Upload(Cathedral, StaticMesh);

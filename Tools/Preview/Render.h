@@ -203,9 +203,9 @@ struct Renderer:Canvas {
         bool scene=g.mode!=Mode::Title&&g.mode!=Mode::Confirm&&!(g.mode==Mode::Guide&&g.previous==Mode::Title);
         const float clear[]={.11f,.19f,.21f,1};
         if(scene){
-            if(currentSea!=g.stage()){
-                Mesh m;buildStatic(g.stage(),m);
-                level.Reset();total=upload(m,level,true);currentSea=g.stage();
+            if(currentSea!=g.scenery()){
+                Mesh m;buildStatic(g.scenery(),m);
+                level.Reset();total=upload(m,level,true);currentSea=g.scenery();
             }
             buildFrame(g,models,&foreground);
             UINT casters=UINT(models.faces.size()*3);

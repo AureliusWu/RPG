@@ -1,10 +1,10 @@
 #pragma once
-#include "Bells.h"
+#include "Soundings.h"
 #include <string>
 #include <array>
 
 namespace tide {
-enum class Mode { Title, Run, Rest, Choose, Pause, Guide, Fallen, Victory, Confirm, Journal, Ferry, Offering, Arsenal, Atlas, Request, Riddle, Relics, Log, Cycle, Wake, Waybill, Passage, Letter, Coda, Dusk, Station, Ledger, Postcard, Controls };
+enum class Mode { Title, Run, Rest, Choose, Pause, Guide, Fallen, Victory, Confirm, Journal, Ferry, Offering, Arsenal, Atlas, Request, Riddle, Relics, Log, Cycle, Wake, Waybill, Passage, Letter, Coda, Dusk, Station, Ledger, Postcard, Controls, Charter, Wreck, Refit, Landfall, Pilot };
 struct Input {
     V3 move{};
     bool attack=false, heavy=false, roll=false, parry=false, skill=false, heal=false;
@@ -44,6 +44,7 @@ struct Profile {
     double seconds=0;
     Journey trip{};
     BellBook bells{};
+    Charts charts{};
     bool won=false,vow=false,unlocked=false,ivory=false;
     int quest=0,weapon=0;
 };
@@ -66,6 +67,32 @@ struct Game {
     int zone=0;
     Expedition run{};
     Resonance echo{};
+    Tender boat{};
+    bool afloat()const{return boat.active;}
+    bool boatMenuOpen()const{return mode>=Mode::Charter&&mode<=Mode::Pilot;}
+    int boatRows()const;
+    int boatHit(float x,float y)const;
+    void boatMenu(Input in);
+    void offerCrossing(int id);
+    void startLeg(int leg);
+    void endLeg();
+    void returnToPier(bool arrived);
+    void helm(float dt,Input in);
+    void flotilla(float dt);
+    void breakwater(float dt);
+    void cannon(float dt,Input in);
+    void shipHit(float damage,V3 point);
+    void sink(int index,float damage,V3 from);
+    void spawnBoats(int wave);
+    void mist(V3 p,Color color,float radius,float duration,V3 v={});
+    void swell(V3 p,V3 dir,float radius,float span,float delay,float damage,int kind);
+    void bolt(V3 p,V3 to,float speed,float damage,int type=0);
+    void rigDeck();
+    void seaWeather(float dt);
+    void salvage(float dt);
+    void helmRing();
+    void changeSail(int direction);
+    void bankWindfall(int option);
     float musicVolume=.75f,effectsVolume=1.f;
     std::array<int,14> keys=usualKeys;
     std::array<int,10> pads=usualPad;
@@ -80,7 +107,8 @@ struct Game {
     std::wstring footGuide()const;
     std::wstring directionKeys()const;
     bool below()const{return save.bells.place>=0;}
-    int stage()const{return below()?SeaCount+1+save.bells.place:land();}
+    int stage()const{return afloat()?WaterStage:below()?SeaCount+1+save.bells.place:land();}
+    int scenery()const{return afloat()?WaterStage+boat.route:stage();}
     int saltChoice()const{return save.trip.islands[0].request;}
     int passageKey()const{
         int key=saltChoice();
@@ -220,6 +248,7 @@ struct Game {
     bool playing()const{return mode==Mode::Run;}
     int soundtrack()const{
         if(!save.trip.music||mode==Mode::Title)return 0;
+        if(afloat())return boat.now().lord()?1:boat.high?3:2;
         if(!below())return duelMusic()?1:0;
         if(arena&&save.bells.place==Breakwater)return 1;
         return save.bells.place<Belfry?2:3;

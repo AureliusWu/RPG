@@ -24,7 +24,7 @@ void safeProfiles(){
     Game g;
     VERIFY(g.restore(old3)&&g.save.lost==32&&!g.save.won);
     VERIFY(g.restore(old4)&&!g.save.won&&g.save.checkpoint==1&&g.save.weapon==1&&g.save.quest==3);
-    auto data=g.serialize();VERIFY(data.rfind("ASH6 ",0)==0&&g.restore(data));
+    auto data=g.serialize();VERIFY(data.rfind("ASH7 ",0)==0&&g.restore(data));
     auto reject=[&](const Game& invalid){
         VERIFY(!g.restore(invalid.serialize()));
         VERIFY(g.serialize()==data);
@@ -179,12 +179,12 @@ int checkOldSave(const char* file){
     VERIFY(bytes.rfind("ASH3 ",0)==0||bytes.rfind("ASH4 ",0)==0||bytes.rfind("ASH5 ",0)==0);
     VERIFY(original.restore(bytes)&&original.hasSave);
     std::string after=original.serialize();
-    VERIFY(after.rfind("ASH6 ",0)==0);
+    VERIFY(after.rfind("ASH7 ",0)==0);
     Game copy;VERIFY(copy.restore(after)&&copy.serialize()==after);
     choose(copy,0);choose(original,0);
     VERIFY(original.mode!=Mode::Title&&original.mode==copy.mode&&original.serialize()==copy.serialize());
     VERIFY(original.save.stats==copy.save.stats&&copy.save.cycle==original.save.cycle);
-    std::printf("Imported %.4s into ASH6, reload and continue OK. No files written.\n",bytes.c_str());
+    std::printf("Imported %.4s into ASH7, reload and continue OK. No files written.\n",bytes.c_str());
     return 0;
 }
 void keyTravelChecks(){

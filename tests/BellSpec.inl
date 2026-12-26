@@ -32,6 +32,25 @@ Game crownFixture(int answer){
 void testRouteLocks(){
     for(int d=0;d<=maxDistrict;d++){
         auto& r=tide::reach(d);
+        // A route marker on a narrow bridge must itself be reachable
+        // along a straight line. Test both edges and both directions.
+        Game nav=crownFixture(0);nav.save.bells.place=d;
+        nav.sheet().done=mark(int(r.ports.size()))-1;
+        for(auto& edge:r.spans)for(bool high:{false,true}){
+            nav.sheet().high=high;
+            if(!spanOpen(edge,nav.sheet(),nav.passageKey()))continue;
+            const auto a=r.ports[edge.a].pos(),b=r.ports[edge.b].pos();
+            V3 tangent=unit(cross(V3{0,1,0},b-a));
+            for(int goal=0;goal<int(r.ports.size());++goal){
+                nav.echo.pin=goal;
+                for(float u:{.46f,.52f})for(float off:{-3.f,0.f,3.f}){
+                    nav.hero.p=a+(b-a)*u+tangent*off;
+                    auto point=nav.routeMark();
+                    for(int j=0;j<17;j++)
+                        VERIFY(nav.wharfOpen(nav.hero,nav.hero.p+(point-nav.hero.p)*(j/16.f)));
+                }
+            }
+        }
         VERIFY(r.ports.size()<=BerthLimit&&r.ports[0].refuge());
         VERIFY(r.find(Job::Ferry)>=0);
         VERIFY((r.required>>r.ports.size())==0);

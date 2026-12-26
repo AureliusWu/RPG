@@ -72,10 +72,17 @@ void altar(Mesh& m,V3 p,float t,Color hot){
 }
 }
 V3 cameraTarget(const Game& g){
+    if(g.afloat()){
+        auto& s=g.boat;
+        float q=g.save.trip.steady?0.f:s.shake*.182f;
+        V3 lead=g.save.trip.steady?V3{}:s.v*std::min(.18f,1.37f/(length(s.v)+.01f));
+        return s.p*.86f+lead+V3{q*std::cos(s.t*78),.69f+q*std::sin(s.t*89),-.92f};
+    }
     float q=g.save.trip.steady?0.f:g.shake*.255f;
     return g.eye+V3{q*std::cos(g.clock*119),.38f+q*std::sin(g.clock*83),0};
 }
 float cameraScale(const Game& g){
+    if(g.afloat())return g.boat.now().lord()?1.92f:1.68f;
     if(g.below())return g.arena?1.33f:g.echo.active>=0?1.16f:1.13f+.27f*arch::ease(g.areaTime*.48f);
     if(g.frontier()){
         float reveal=sanctuary(g.zone)&&g.run.site<0?.29f*arch::ease((g.areaTime-.4f)/2.35f):0.f;
@@ -122,6 +129,7 @@ void buildFrame(const Game& g,Mesh& m,Mesh* foreground){
     m.faces.clear();
     if(g.mode==Mode::Title||g.mode==Mode::Confirm||(!g.frontier()&&!g.below()&&!g.cryptActive&&g.mobs.empty()))return;
     float t=g.worldTime;
+    if(g.afloat()){skiffLive(m,g,foreground);return;}
     if(g.below())wharfLive(g,m);else seaEffects(g,m);
     arch::spellIndicators(g,m);
     if(g.below()){

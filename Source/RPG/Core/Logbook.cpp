@@ -5,7 +5,7 @@
 namespace tide {
 std::string Game::serialize()const{
     std::ostringstream s;
-    s<<std::setprecision(12)<<"ASH6 "<<save.cycle<<' '<<save.seals<<' '<<save.choice<<' '<<save.checkpoint<<' '<<save.purse<<' '<<save.lost
+    s<<std::setprecision(12)<<"ASH7 "<<save.cycle<<' '<<save.seals<<' '<<save.choice<<' '<<save.checkpoint<<' '<<save.purse<<' '<<save.lost
       <<' '<<save.deaths<<' '<<save.loot<<' '<<save.kills<<' '<<save.stats[0]<<' '<<save.stats[1]<<' '<<save.stats[2]
       <<' '<<save.grave.x<<' '<<save.grave.z<<' '<<save.seconds<<' '<<save.won<<' '<<volume
       <<' '<<save.vow<<' '<<save.unlocked<<' '<<save.ivory<<' '<<save.quest<<' '<<save.weapon;
@@ -20,6 +20,8 @@ std::string Game::serialize()const{
     s<<" AUDIO "<<musicVolume<<' '<<effectsVolume<<" KEYS";
     for(int key:keys)s<<' '<<key;
     for(int pad:pads)s<<' '<<pad;
+    s<<" KEEL "<<save.charts.rig<<' '<<save.charts.pennant<<' '<<save.charts.wrecks;
+    for(int i=0;i<CourseCount;i++)s<<' '<<save.charts.log[i]<<' '<<save.charts.upgrades[i];
     s<<" END";
     return s.str();
 }
@@ -30,11 +32,11 @@ bool Game::restore(const std::string& data){
     auto controller=defaults.pads;
     std::istringstream s(data);std::string tag;Profile p;float vol=0;
     if(!(s>>tag>>p.cycle>>p.seals>>p.choice>>p.checkpoint>>p.purse>>p.lost>>p.deaths>>p.loot>>p.kills
-        >>p.stats[0]>>p.stats[1]>>p.stats[2]>>p.grave.x>>p.grave.z>>p.seconds>>p.won>>vol)||(tag!="ASH3"&&tag!="ASH4"&&tag!="ASH5"&&tag!="ASH6"))return false;
+        >>p.stats[0]>>p.stats[1]>>p.stats[2]>>p.grave.x>>p.grave.z>>p.seconds>>p.won>>vol)||(tag!="ASH3"&&tag!="ASH4"&&tag!="ASH5"&&tag!="ASH6"&&tag!="ASH7"))return false;
     if(!(s>>p.vow>>p.unlocked>>p.ivory))return false;
     if(tag!="ASH3"&&!(s>>p.quest>>p.weapon))return false;
     auto& trip=p.trip;
-    if(tag=="ASH5"||tag=="ASH6"){
+    if(tag=="ASH5"||tag=="ASH6"||tag=="ASH7"){
         if(!(s>>trip.sea>>trip.graveSea>>trip.charm>>trip.gentle>>trip.tracker>>trip.music>>trip.aftermath))return false;
         for(auto& book:trip.islands){
             if(!(s>>book.cleared>>book.seen>>book.camp>>book.request))return false;
@@ -51,7 +53,7 @@ bool Game::restore(const std::string& data){
             trip.steady=true;
             if(!(s>>end))return false;
         }
-        if(tag=="ASH6"){
+        if(tag=="ASH6"||tag=="ASH7"){
             auto& b=p.bells;
             if(end!="BELLS"||!(s>>b.place>>b.last>>b.ashes>>b.discovered>>b.gifts>>b.post>>b.finish>>b.craft))return false;
             if(b.place< -1||b.place>maxDistrict||b.last<0||b.last>maxDistrict||b.ashes< -1||b.ashes>maxDistrict||
@@ -83,8 +85,24 @@ bool Game::restore(const std::string& data){
                 return true;
             };
             if(!bindings(buttons,29)||!bindings(controller,10)||!(s>>end))return false;
+            if(tag=="ASH7"){
+                auto& routes=p.charts;
+                if(end!="KEEL"||!(s>>routes.rig>>routes.pennant>>routes.wrecks)||
+                   routes.rig<0||routes.rig>2||routes.pennant<0||routes.pennant>SeaCount||
+                   routes.wrecks<0||routes.wrecks>100000000)return false;
+                for(int i=0;i<CourseCount;i++){
+                    int& next=routes.log[i];auto& goods=routes.upgrades[i];
+                    if(!(s>>next>>goods)||next<0||next>int(course(i).legs.size())||goods>=mark(6))return false;
+                    if(next&&!(i<Crossings?b.defeated(course(i).pier):bool(b.post&mark(i-Crossings))))return false;
+                    unsigned first=goods&7u,last=goods&56u;
+                    if((first&(first-1))||(last&(last-1)))return false;
+                    if((next<2&&first)||(next<4&&last)||(next>2&&!first)||(next>4&&!last))return false;
+                }
+                if(routes.pennant&&!routes.finished(Crossings+routes.pennant-1))return false;
+                if(!(s>>end))return false;
+            }
         }
-        if(tag=="ASH6"){
+        if(tag=="ASH6"||tag=="ASH7"){
             auto& journey=p.bells;
             if((journey.post&&!journey.defeated(Breakwater))||(journey.finish&&!journey.defeated(Zenith)))return false;
             for(int i=0;i<3;i++)if(journey.answered(i)&&journey.vows[i]<2)return false;

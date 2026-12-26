@@ -161,6 +161,7 @@ struct BellRun {
         std::printf("  district %d time %.1f travel %.1f encounters %.1f kills %d deaths %d shifts %d trials %d HP %.0f\n",id,
             p.whole-start,explore-oldWalk,active-oldActive,g.save.kills-kills,g.save.deaths-oldDeaths,bells-oldBells,battles-oldBattles,g.hero.health);
     }
+#include "NavigationPilot.inl"
     void ashore(){
         double began=p.whole;
         int first=g.save.bells.place;
@@ -183,7 +184,7 @@ struct BellRun {
                 send(in);
             }
             VERIFY(g.mode==Mode::Postcard&&(g.save.bells.post&mark(i-1)));
-            p.pick(0);p.checkpoint();
+            p.pick(1);sail();p.checkpoint();
         }
         p.passage(1);p.approach(chart(1).sites[Harbour]+seventeenth);
         send({.use=true});VERIFY(g.mode==Mode::Wake);p.pick(0);
@@ -210,7 +211,7 @@ struct BellRun {
             VERIFY(g.save.bells.place==i);
             if(i==Belfry&&p.completionist)ashore();
             area();
-            if(i<12)send({.use=true});
+            if(i<12){send({.use=true});if(g.mode==Mode::Charter)sail();}
         }
         if(p.completionist){
             destination(p.alternate?2:1);area();
@@ -229,6 +230,9 @@ struct BellRun {
         if(p.completionist)VERIFY(g.save.bells.post==255&&g.save.bells.defeated(HiddenPort)&&g.save.bells.defeated(LookingGlass));
         p.checkpoint();
         std::printf("  ENDING %d letters %d post %x loaded %d\n",g.save.bells.finish,g.save.bells.stories(),g.save.bells.post,p.restarts);
+        VERIFY(crossings==(p.completionist?CourseCount:Crossings));
+        std::printf("SHIPS %.2fs navigation %.2f battles %.2f legs %d parries %d losses %d flags %d\n",
+            sailing,salvaging,duelling,legs,seaParries,g.save.charts.wrecks,g.save.charts.treasures());
         std::printf("BELLS total %.2fs encounters %.2f travel %.2f choices %.2f areas %d battles %d tide switches %d deaths %d kills %d\n",
             p.whole-start,active,explore,choices,finished,battles,bells,g.save.deaths,g.save.kills);
     }

@@ -419,6 +419,7 @@ void controlTests(){
 #include "Harbour.inl"
 #include "BellSpec.inl"
 #include "CitySpec.inl"
+#include "SkiffSpec.inl"
 
 // Materialise only a state the main executable can actually reach. This
 // helper is not linked into the game or added to distribution archives.
@@ -453,7 +454,7 @@ int main(int argc, char** argv)
     if(argc==3&&std::string(argv[1])=="profile")return checkOldSave(argv[2]);
     if(argc>1)return campaign(argc,argv);
     harbourChecks();
-    bellChecks();cityChecks();controlTests();
+    bellChecks();cityChecks();skiffChecks();controlTests();
     menus();
     recovery();
     defense();

@@ -74,11 +74,12 @@ void FSeaProof::Measure(const tide::Game& Game,double Step)
     const int32 Stage=Game.stage();
     int32 Enemies=0;
     for(const auto& F:Game.mobs)if(F.alert&&F.health>0)++Enemies;
+    if(Game.afloat())Enemies=Game.boat.standing();
     uint8 Flags=0;
     if(Enemies>=3)Flags|=Raid;
-    if(Game.below()&&(Game.echo.shift>0||Game.echo.pulse>1))Flags|=TideChange;
-    if(Game.arena)Flags|=Duel;
-    if(Game.frontier())Flags|=Travel;
+    if(Game.afloat()?Game.boat.change>0:Game.below()&&(Game.echo.shift>0||Game.echo.pulse>1))Flags|=TideChange;
+    if(Game.afloat()?Game.boat.now().lord():Game.arena)Flags|=Duel;
+    if(Game.frontier()||Game.afloat())Flags|=Travel;
     if(Stage!=LastStage)Flags|=Transfer;
     if(Game.arena||Game.run.site>=0||Game.echo.active>=0||Enemies)Flags|=Combat;
     Segments.Add({float(Step*1000.),uint8(Stage),Flags,int32(Replay.index)});
@@ -122,5 +123,5 @@ void FSeaProof::WriteMetrics()
     Stats(TEXT("boss"),Duel);
     Stats(TEXT("combat"),Combat);
     Stats(TEXT("loading"),Transfer);
-    for(int32 I=0;I<tide::SeaCount+1+tide::ReachCount;++I)Stats(TEXT("district"),0,I);
+    for(int32 I=0;I<=tide::WaterStage;++I)Stats(TEXT("district"),0,I);
 }

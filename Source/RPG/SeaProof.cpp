@@ -166,6 +166,13 @@ bool FSeaProof::Advance(tide::Game& Game)
         WriteMetrics();
         Log(FString::Printf(TEXT("BELLS place=%d stories=%d ending=%d weapon=%d"),
             Game.save.bells.place,Game.save.bells.stories(),Game.save.bells.finish,Game.save.weapon));
+        int32 Completed=0,Legs=0;
+        for(int32 I=0;I<tide::CourseCount;I++){
+            Completed+=Game.save.charts.finished(I)?1:0;
+            Legs+=Game.save.charts.log[I];
+        }
+        Log(FString::Printf(TEXT("NAVIGATION voyages=%d legs=%d flags=%d wrecks=%d"),Completed,Legs,
+            Game.save.charts.treasures(),Game.save.charts.wrecks));
         Log(FString::Printf(TEXT("%s seconds=%.3f wall=%.3f active=%.3f frames=%d slow=%d longest_ms=%.2f kills=%d deaths=%d quests=%d stars=%d"),
             bSuccess ? TEXT("PASS") : TEXT("FAILED ending"), Replay.elapsed, Wall, Game.save.seconds, RenderCount,
             Slow, 1000*WorstFrame, Game.save.kills, Game.save.deaths, Game.save.trip.returned()+(Game.save.quest>=3), Game.save.trip.stars()));
