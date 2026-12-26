@@ -12,7 +12,7 @@ struct Practice {
     // actors, pending attacks, grave and progression are immutable throughout.
     std::shared_ptr<const Game> bookmark;
     Drill lesson=Drill::Guard;
-    int weapon=0,round=0,parries=0,rebounds=0,sidesteps=0,finishes=0,retargets=0,relays=0,hits=0,defeats=0;
+    int aspect=0,weapon=0,round=0,parries=0,rebounds=0,sidesteps=0,finishes=0,retargets=0,relays=0,hits=0,defeats=0;
     float elapsed=0,delay=0,flash=0;
     bool passed=false;
     std::wstring feedback;

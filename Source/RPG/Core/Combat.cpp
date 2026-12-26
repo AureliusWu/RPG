@@ -25,7 +25,7 @@ void Game::move(Fighter& f,V3 delta){
     a=f.p+V3{0,0,delta.z};if(free(a))f.p=a;
 }
 void Game::step(float dt,Input in){
-    if(in.switchArm&&!watching()&&!delve.flying()&&(!practicing()||school.lesson==Drill::Relay))exchange.request=.38f;
+    if(in.switchArm&&!borrow.on()&&!watching()&&!delve.flying()&&(!practicing()||school.lesson==Drill::Relay))exchange.request=.38f;
     if(in.roll||in.parry||in.heavy||in.attack||in.heal||in.skill){
         queued=in.roll?Act::Dodge:in.parry?Act::Parry:in.heal?Act::Heal:in.skill?Act::Skill:in.heavy?Act::Heavy:Act::Attack;
         buffer=.22f;
@@ -39,6 +39,7 @@ void Game::step(float dt,Input in){
     if(!playing())return;
     decay(weaponFlow,dt);
     runeStep(dt);if(!playing())return;
+    if(borrow.on()||!borrow.traces.empty()){wearTick(dt);if(!playing())return;}
     decay(areaTime,dt);decay(shake,dt*2);decay(bleed,dt*1.8f);decay(parryGlow,dt);
     if(watching()){
         watchStep(dt,in);if(!playing())return;
@@ -189,16 +190,24 @@ void Game::control(float dt,Input in){
         float spend=action==Act::Dodge?22.f:action==Act::Attack?16.f:action==Act::Heavy?31.f:action==Act::Parry?10.f:0.f;
         if(action==Act::Attack)spend=hammer?24.f:twins?12.f:spear?18.f:sail?15.f:16.f;
         if(action==Act::Heavy)spend=hammer?40.f:twins?23.f:spear?34.f:sail?28.f:31.f;
+        if(borrow.on()){
+            if(action==Act::Attack)spend=13;
+            if(action==Act::Heavy)spend=28;
+        }
         if(action==Act::Dodge&&charm(6))spend-=7;
         if(action==Act::Heavy&&charm(5))spend-=8;
-        if(action==Act::Skill&&spirit<skillCost()){message(L"潮息未满   ·   命中或弹反可积蓄",1.3f);buffer=0;}
+        if(action==Act::Skill&&!borrow.on()&&spirit<skillCost()){message(L"潮息未满   ·   命中或弹反可积蓄",1.3f);buffer=0;}
         else if(action==Act::Heal&&(flasks<=0||h.health>=h.cap)){message(flasks?L"生命已满":L"药剂已耗尽",1.f);buffer=0;}
         else if(spend<=stamina){
             buffer=0;stamina-=spend;if(spend>0)regen=.56f;
             exchange.special=(action==Act::Attack||action==Act::Heavy)&&exchange.primed>0;
             if(exchange.special)exchange.primed=0;
-            bool counter=weaponFlow>0&&((spear&&(action==Act::Attack||action==Act::Heavy))||(sail&&action==Act::Attack));
+            bool counter=!borrow.on()&&weaponFlow>0&&((spear&&(action==Act::Attack||action==Act::Heavy))||(sail&&action==Act::Attack));
             int target=locked>=0?locked:nearest(counter?10.f:spear?6.f:4.7f);
+            if(borrow.on()&&locked<0&&(action==Act::Attack||action==Act::Heavy)){
+                const auto& face=aspectOf(borrow.active);
+                target=nearest((action==Act::Heavy?face.force:face.quick).span+2.f);
+            }
             if(counter&&target>=0){
                 auto& foe=mobs[target];
                 const V3 gap=foe.p-h.p;
@@ -215,18 +224,40 @@ void Game::control(float dt,Input in){
             }
             if(target>=0)h.dir=unit(mobs[target].p-h.p);else if(walk)h.dir=dir;
             if(action==Act::Dodge){rollDir=walk?dir:-h.dir;h.dir=rollDir;inv=charm(6)?.39f:.32f;h.act(action,.46f);cue("roll");}
+            if(action==Act::Dodge&&borrow.active==6){borrow.post=h.p;borrow.paired=true;}
             if(action==Act::Parry){h.act(action,.52f);cue("swing");}
             if(action==Act::Heal)h.act(action,charm(3)?.78f:1.08f);
-            if(action==Act::Attack){
+            if(borrow.on()&&(action==Act::Attack||action==Act::Heavy)){
+                const auto& face=aspectOf(borrow.active);
+                const bool strong=action==Act::Heavy;
+                h.variant=strong?2:0;
+                h.act(action,(strong?face.force:face.quick).duration);
+                if(borrow.active==3&&!strong){
+                    borrow.rush=target>=0?std::clamp(length(mobs[target].p-h.p)-1.76f,0.f,3.18f):2.69f;
+                    borrow.dash=h.dir;
+                }
+                chain=0;combo=0;
+            }else if(action==Act::Attack){
                 combo=exchange.special&&twins?2:chain>0?(combo+1)%3:0;chain=tempo*.9f;h.variant=combo;
                 h.act(action,(combo==2?.5f:.39f)*tempo);cue(hammer?"heavy":"swing");
             }
-            if(action==Act::Heavy){h.variant=2;h.act(action,.83f*tempo);cue("heavy");}
-            if(action==Act::Skill){spirit=std::max(0.f,spirit-skillCost());h.act(action,.92f);cue("cast");inv=.85f;}
+            else if(action==Act::Heavy){h.variant=2;h.act(action,.83f*tempo);cue("heavy");}
+            if(action==Act::Skill){
+                borrow.releasing=borrow.on();
+                if(!borrow.releasing)spirit=std::max(0.f,spirit-skillCost());
+                h.act(action,borrow.releasing?.67f:.92f);
+                cue("cast");inv=borrow.releasing?.36f:.85f;
+            }
         }
     }
     decay(buffer,dt);
     h.moving=0;
+    if(borrow.rush>0){
+        if(h.state==Act::Attack&&!h.hit){
+            float dist=std::min(borrow.rush,dt*26.f);
+            borrow.rush-=dist;move(h,borrow.dash*dist);
+        }else borrow.rush=0;
+    }
     if(echo.rush>0&&!h.hit&&(h.state==Act::Attack||h.state==Act::Heavy)){
         float speed=save.weapon==4?49.f:38.f;
         float dist=std::min(echo.rush,dt*speed);
@@ -243,11 +274,45 @@ void Game::control(float dt,Input in){
         }
         if(locked>=0)h.dir=unit(mobs[locked].p-h.p);
     }else if(h.state==Act::Dodge)move(h,rollDir*(dt*11.8f*(1-h.pct()*.84f)));
-    else if((h.state==Act::Attack||h.state==Act::Heavy)&&!h.hit)move(h,h.dir*dt*(h.state==Act::Heavy?2.05f:3.7f));
+    else if(borrow.active==2&&h.state==Act::Attack&&h.hit&&h.pct()<.82f)move(h,-h.dir*(dt*4.6f));
+    else if((h.state==Act::Attack||h.state==Act::Heavy)&&!h.hit){
+        const bool ranged=borrow.active==2||borrow.active==7||(borrow.active==8&&h.state==Act::Heavy);
+        if(!ranged)move(h,h.dir*dt*(h.state==Act::Heavy?2.05f:3.7f));
+    }
     else if(h.state==Act::Heal)move(h,dir*dt*1.2f);
 }
 void Game::swing(){
     echoSwing();
+    if(borrow.on()&&hero.state!=Act::Skill){shapeSwing();return;}
+    if(hero.state==Act::Skill&&borrow.releasing){
+        // Releasing early trades the remaining form time for a small
+        // interruption. It cannot recast the equipped rune a second time.
+        shed();cue("wave");wave(hero.p,0xff8bf7dc,4.16f,.38f);
+        for(auto& f:mobs)if(f.health>0&&length(f.p-hero.p)<4.16f){
+            strike(f,23.f*(1+.145f*save.stats[1]),46.f,unit(f.p-hero.p));
+            if(!playing())break;
+        }
+        return;
+    }
+    if(hero.state==Act::Skill&&save.aspect&&!watching()){
+        if(save.ownsAspect(save.aspect)||(practicing()&&school.aspect==save.aspect)){
+            become(save.aspect);
+            // The bell clears incoming arrows and pools once, but trades
+            // the full damage of a rune for the moves that follow.
+            float radius=charm(7)?6.7f:5.5f;
+            wave(hero.p,aspectOf(save.aspect).color|0xff000000u,radius,.53f);
+            for(auto& s:shots)if(!s.friendly&&length(s.p-hero.p)<radius)s.life=0;
+            std::erase_if(run.dangers,[&](const Hazard& h){
+                return h.kind==HazardKind::Pool&&length(h.p-hero.p)<radius;
+            });
+            for(auto& f:mobs)if(f.health>0&&length(f.p-hero.p)<radius){
+                strike(f,31.f*(1+.145f*save.stats[1]),60.f,unit(f.p-hero.p));
+                if(!playing())break;
+            }
+            if(playing())helpPet(Pet::Ray);
+            return;
+        }
+    }
     bool heavy=hero.state==Act::Heavy,skill=hero.state==Act::Skill;
     float damage=(heavy?47.f:skill?78.f:combo==2?33.f:21.f)*(1+.145f*save.stats[1]);
     bool hammer=save.weapon==1,twins=save.weapon==2;
@@ -351,7 +416,7 @@ void Game::strike(Fighter& f,float damage,float poise,V3 dir,bool companion){
         points=std::min(points,int(std::ceil(f.health-threshold)));
     }
     f.health=std::max(0.f,f.health-points);f.flash=1;f.stagger+=poise;f.alert=true;
-    if(!companion&&hero.state!=Act::Skill)spirit=std::min(100.f,spirit+(perk(4)?19.f:12.f));
+    if(!companion&&!borrow.on()&&hero.state!=Act::Skill)spirit=std::min(100.f,spirit+(perk(4)?19.f:12.f));
     freeze=critical?.09f:.043f;shake=critical?.36f:.16f;
     particles(f.p+V3{0,1,0},0xffffbe60,16,4);
     effects.push_back({f.p+V3{0,2,0},{0,1.8f,0},0,.75f,1,critical?0xffcf68u:0xfff9dcu,2,points});
@@ -431,6 +496,15 @@ void Game::hurt(Fighter* source,int damage,V3 from,bool blockable){
         inv=.67f;cue("glass");wave(hero.p,0xff969aff,2.95f,.51f);return;
     }
     float scale=save.trip.gentle?.58f:1.f;
+    if(hero.state==Act::Heavy&&!hero.hit&&borrow.active==5&&borrow.heat==2){
+        scale*=.5f;--borrow.heat;
+        wave(hero.p,0xffe99d52,2.48f,.36f);cue("heavy");
+    }
+    if(borrow.active==8&&hero.state==Act::Attack&&!hero.hit&&blockable&&
+        dot(unit(from-hero.p),hero.dir)>.15f){
+        scale*=.53f;borrow.heat=std::min(2,borrow.heat+1);
+        wave(hero.p,0xff65e3ee,2.06f,.29f);cue("pickup");
+    }
     if(save.bells.craft==8&&hero.health<hero.cap*.5f)scale*=.85f;
     if(charm(4)&&veil){
         scale*=.3f;veil=false;spirit=std::min(100.f,spirit+15);wave(hero.p,0xff8af9ff,2.6f,.35f);

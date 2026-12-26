@@ -16,7 +16,7 @@ void Game::setReserve(int id){
     exchange={};cue("pawl");
 }
 void Game::offerEdge(){
-    if(!paired())return;
+    if(!paired()||borrow.on())return;
     exchange.offer=1.18f;
     if(practicing())school.report(bindLabel(14)+L"   现在换锋    ·    再按 "+bindLabel(4)+L" 接刃");
 }
@@ -61,7 +61,8 @@ void Game::changeArm(float dt){
 int Game::armoryHit(float x,float y)const{
     if(x>=110&&x<=650&&y>=192&&y<192+5*91&&int(y-192)%91<82)return int((y-192)/91);
     if(y>=687&&y<=755){
-        if(x>=110&&x<=650)return 5;
+        if(x>=110&&x<=367)return 10;
+        if(x>=381&&x<=650)return 5;
         if(x>=702&&x<=944)return 6;
         if(x>=962&&x<=1211)return 7;
         if(x>=1229&&x<=1490)return 8;
@@ -72,7 +73,10 @@ int Game::armoryHit(float x,float y)const{
 void Game::armoryMenu(Input in){
     int h=armoryHit(in.x,in.y),before=cursor;
     if(in.back||in.armory||(in.click&&h==9)){enter(Mode::Run);cue("click");return;}
-    if(in.left||in.right||(in.click&&h==5)){
+    if(in.left||(in.click&&h==10)){
+        enter(Mode::Faces);cursor=save.aspect;cue("click");return;
+    }
+    if(in.right||(in.click&&h==5)){
         enter(Mode::Relics);cursor=save.trip.charm;cue("click");return;
     }
     if((in.mouseMoved||in.click)&&h>=0&&h<5)cursor=h;

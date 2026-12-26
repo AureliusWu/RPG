@@ -2,6 +2,7 @@
 #include "../Core/Impact.h"
 #include "Shipyard.h"
 #include "Houseboat.h"
+#include "Counterpart.h"
 
 namespace tide {
 namespace {
@@ -53,7 +54,8 @@ void model(Mesh& m,const Game& g,const Fighter& f){
     float t=g.worldTime;
     float pct=f.state==Act::Dead&&hero?std::min(g.modeTime*1.6f,1.f):f.pct();
     size_t b=m.faces.size();
-    if(g.watching()&&f.role==Role::Whale)nightWhale(m,g,f);
+    if(hero&&g.borrow.on()&&f.health>0)counterpart(m,g);
+    else if(g.watching()&&f.role==Role::Whale)nightWhale(m,g,f);
     else if(g.below()&&!hero)yard::belledKnight(m,g,f);
     else if(f.role!=Role::Normal)marineModel(m,f,g);
     else knight(m,{f.kind,f.state,pct,f.moving,t,f.variant,f.phase,g.save.trip.steady?0.f:f.flash,hero?g.save.weapon:0});
@@ -243,6 +245,7 @@ void buildFrame(const Game& g,Mesh& m,Mesh* foreground){
     for(auto& e:g.mobs)model(m,g,e);
     wakeLight(m,g);
     if(g.attend())companionLive(m,g);
+    if(g.borrow.on()||!g.borrow.traces.empty())spiritStrokes(m,g);
     const size_t heroStart=m.faces.size();
     model(m,g,g.hero);
     if(foreground)showThrough(g,m,heroStart,m.faces.size(),*foreground);

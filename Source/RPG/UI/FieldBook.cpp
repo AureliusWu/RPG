@@ -7,7 +7,7 @@ void controls(Canvas& d,const Game& g){
     constexpr int actions[]={0,4,5,7,6,8,9,10,11,13};
     const wchar_t* help[]={L"移动   ·   出刀时自动朝向近敌",L"轻斩   ·   连按三次收尾",L"重击   ·   破防后处决",
         L"翻滚   ·   静止时后撤",L"弹反   ·   也能反射飞箭",L"归潮   ·   爆发并清除身边飞箭",
-        L"饮药   ·   受击会中断",L"交谈  /  休整  /  登船",L"锁定   ·   移动时再按换敌，站定再按解除",L"武库   ·   左右切换护符"};
+        L"饮药   ·   受击会中断",L"交谈  /  休整  /  登船",L"锁定   ·   移动时再按换敌，站定再按解除",L"武库   ·   向左借相，向右护符"};
     for(int i=0;i<10;i++){
         float x=i<5?175.f:820.f,y=255.f+61*(i%5);
         W label=i==0?g.directionKeys():g.bindLabel(actions[i]);

@@ -4,7 +4,7 @@ namespace {
 struct Beast {
     Mesh& m;
     const Fighter& f;
-    float tick,pace,reach,hunch,swing,lift,rise;
+    float tick,pace,reach,hunch,swing,lift,rise,fold=0;
     Color shell,rim,heart,cloth;
     Beast(Mesh& data,const Fighter& foe,float time):m(data),f(foe),tick(time){
         float beat=std::sin(time*3);
@@ -193,7 +193,7 @@ struct Beast {
                 V3 root=chest+Z*.29f;
                 for(int j=0;j<9;j++){
                     float k=j/8.f;
-                    V3 tip=root+axis*(3.35f+.45f*std::sin(k*7.1f)-1.16f*k)+Y*(2.39f-4.16f*k);
+                    V3 tip=root+axis*((3.35f+.45f*std::sin(k*7.1f)-1.16f*k)*(1-.32f*fold))+Y*(2.39f-4.16f*k);
                     V3 notch=tip-axis*.54f-Y*.34f;
                     V3 vein=root+(tip-root)*.68f;
                     m.tri(root,tip,notch,j%2?0xd93425:0xe48322);
@@ -203,16 +203,18 @@ struct Beast {
                 }
                 orbit(m,root+axis*1.84f+Y*.86f-Z*.16f,axis*.47f,Y*.62f,.11f,heart,12);
             }else if(actor){
-                V3 pole=shoulder+d*.61f+Z*.46f;
+                V3 pole=shoulder+d*.61f+Z*.46f+X*(fold*1.55f);
                 m.rod(shoulder,pole+Y*2.3f,.045f,.03f,bronze,4);
                 m.rod(pole+Y*2.3f,hand,.018f,.012f,heart,4);
             }
         }
         if(actor){
-            V3 top=chest+Y*2.61f+Z*.43f;
+            V3 top=chest+Y*(2.61f-.38f*fold)+Z*(.43f+.52f*fold)+X*(fold*1.73f);
             for(int j=0;j<18;++j){
-                auto end=[&](int k){return top+ray(k*tau/18+tick*.19f)*2.58f-Y*(.91f+.14f*std::sin(k*1.4f));};
-                m.tri(top,end(j),end(j+1),j%2?0x892149:0xce344f);
+                auto end=[&](int k){return top+ray(k*tau/18+tick*.19f)*(2.58f-1.44f*fold)-Y*(.91f+.72f*fold+.14f*std::sin(k*1.4f));};
+                V3 b=end(j+1);
+                if(j%2==0)b=b+(end(j)-b)*fold*.79f;
+                m.tri(top,end(j),b,j%2?0x892149:0xce344f);
                 m.rod(top,end(j),.061f,.027f,rim,4);
                 if(j%2==1)gem(m,end(j)-Y*.29f,.075f,.31f,heart,5);
             }
@@ -221,7 +223,7 @@ struct Beast {
                 m.ball(mask,{.4f,.55f,.33f},pearl,7,3);
                 for(float x:{-1.f,1.f})gem(m,mask+X*x*.17f-Z*.31f,.071f,.13f,0xb7002d);
             }
-        }else if(!moth)skyDisk(m,chest+Z*.23f,2.18f,tick*.62f,heart);
+        }else if(!moth)skyDisk(m,chest+Z*.23f,2.18f-.65f*fold,tick*.62f,heart);
     }
     void twins(){
         // Two porcelain figures share a hit point pool. The following blade
@@ -257,5 +259,8 @@ struct Beast {
     }
 };
 }
-void portrait(Mesh& mesh,const Fighter& foe,float t){Beast(mesh,foe,t).build();}
+void portrait(Mesh& mesh,const Fighter& foe,float t,float fold){
+    Beast draw(mesh,foe,t);
+    draw.fold=fold;draw.build();
+}
 }

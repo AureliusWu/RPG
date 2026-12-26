@@ -1,3 +1,4 @@
+#include "Practice.h"
 #include "Tide.h"
 
 namespace tide {
@@ -54,7 +55,7 @@ void Game::closeSchool(){
     const bool onPad=gamepad;
     *this=*original;
     gamepad=onPad;sounds.clear();
-    if(mode!=Mode::Arsenal)enter(previous);
+    if(mode!=Mode::Arsenal&&mode!=Mode::Faces)enter(previous);
     cue("click");
 }
 int Game::drillHit(float x,float y)const{
@@ -69,7 +70,7 @@ int Game::drillHit(float x,float y)const{
 }
 void Game::drillMenu(Input in){
     if(in.back){
-        if(mode==Mode::School)closeSchool();
+        if(mode==Mode::School||(school.aspect&&mode==Mode::Report))closeSchool();
         else if(mode==Mode::Interlude)enter(Mode::Run);
         else{enter(Mode::School);cursor=int(school.lesson);}
         return;
@@ -85,6 +86,17 @@ void Game::drillMenu(Input in){
     }
     if(!(in.accept||in.use||(in.click&&(hit==12||(hit>=0&&hit<n)))))return;
     if(mode==Mode::School){beginDrill(cursor);return;}
+    if(school.aspect){
+        if(!cursor&&mode==Mode::Interlude)enter(Mode::Run);
+        else if(cursor==0||cursor==1){
+            if(cursor==1&&mode==Mode::Report)school.aspect=1+school.aspect%SeaCount;
+            beginDrill(int(Drill::Gauntlet));
+        }else if(cursor==2){
+            school.aspect=1+(school.aspect+SeaCount-2)%SeaCount;
+            beginDrill(int(Drill::Gauntlet));
+        }else closeSchool();
+        return;
+    }
     if(cursor==0){
         if(mode==Mode::Interlude){enter(Mode::Run);cue("click");}
         else if(school.passed){enter(Mode::School);cursor=(int(school.lesson)+1)%drillCount;}
@@ -98,11 +110,12 @@ void Game::drillMenu(Input in){
 }
 void Game::beginDrill(int index){
     if(!practicing()||index<0||index>=drillCount)return;
-    int steel=school.weapon;
+    int steel=school.weapon,face=school.aspect;
     auto bookmark=school.bookmark;
     auto best=school.best;
+    if(face!=save.aspect)best={};
     school={};school.bookmark=std::move(bookmark);school.best=best;
-    school.lesson=Drill(index);school.weapon=steel;
+    school.lesson=Drill(index);school.weapon=steel;school.aspect=face;
     reset(true);
     save.weapon=steel;
     if(school.lesson==Drill::Relay)save.reserve=steel==0?1:0;
@@ -110,12 +123,13 @@ void Game::beginDrill(int index){
     hasSave=false;dirty=false;
     cryptActive=true;zone=5;areaTime=0;inv=0;
     hero.p={0,0,58.2f};eye={0,0,56.8f};
-    spirit=0;
+    spirit=0;save.aspect=face;
     drillWave();cue("start");
 }
 void Game::drillWave(){
     shots.clear();mobs.clear();locked=-1;
     school.round++;school.delay=0;
+    if(school.aspect){borrow={};hero.act(Act::Idle,1);buffer=0;spirit=100;stamina=maxStamina();}
     auto add=[&](Kind model,V3 p,float hp,float wait){
         if(length(p-hero.p)<1.5f)p={-p.x,0,112-p.z};
         Fighter e;

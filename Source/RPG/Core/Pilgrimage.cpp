@@ -60,7 +60,7 @@ void Game::spawn(){
     }
 }
 void Game::reset(bool newRun){
-    pet={};houseboat={};
+    pet={};houseboat={};borrow={};
     exchange={};
     if(newRun){
         const bool unlocked=save.unlocked;
@@ -97,6 +97,7 @@ int Game::rows()const{
     if(bellMenuOpen())return bellRows();
     switch(mode){
     case Mode::Title:return hasSave?4:3;
+    case Mode::Faces:return 9;
     case Mode::Arsenal:return 5;
     case Mode::Journal:return 1;
     case Mode::Offering:return 2;
@@ -121,6 +122,7 @@ int Game::hover(float x,float y)const{
     if(bellMenuOpen())return bellHit(x,y);
     if(navigating())return chartHover(x,y);
     if(mode==Mode::Journal)return x>=600&&x<=1000&&y>=795&&y<=855?0:-1;
+    if(mode==Mode::Faces)return shapeHit(x,y);
     if(mode==Mode::Arsenal)return armoryHit(x,y);
     if(mode==Mode::Ferry||mode==Mode::Offering){
         float top=492.f;
@@ -152,6 +154,7 @@ void Game::menu(Input in){
         slotRequest=(slot+((in.left||(in.click&&in.x<326))?2:1))%3;cue("click");return;
     }
     if(navigating()){chartMenu(in);return;}
+    if(mode==Mode::Faces){shapeMenu(in);return;}
     if(mode==Mode::Arsenal){armoryMenu(in);return;}
     if(mode==Mode::Journal&&(in.left||in.right)){enter(Mode::Log);cursor=0;return;}
     if(mode==Mode::Journal||mode==Mode::Ferry||mode==Mode::Offering){specialMenu(in);return;}
@@ -283,6 +286,7 @@ void Game::update(float dt,Input in){
         return;
     }
     if(in.armory){
+        if(borrow.on()){message(bindLabel(8)+L"  收回借相后可使用武库",1.4f);return;}
         if(hero.state!=Act::Idle){message(L"请先收招，再切换武器",1.3f);return;}
         enter(Mode::Arsenal);cursor=save.weapon;cue("click");return;
     }

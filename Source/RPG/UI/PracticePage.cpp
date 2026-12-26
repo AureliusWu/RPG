@@ -57,7 +57,7 @@ void outcome(Canvas& d,const Game& g){
     const bool pause=g.mode==Mode::Interlude;
     const Color hue=pause?brass:p.passed?green:rose;
     d.rect(0,0,1600,900,dusk,.80f);d.rect(370,91,860,718,dusk,.86f);
-    d.text(800,157,W(L"试 剑 场    /    ")+drillNames[int(p.lesson)]+L"      ·      "+weapons[p.weapon],22,brass);
+    d.text(800,157,W(L"试 剑 场    /    ")+drillNames[int(p.lesson)]+L"      ·      "+(p.aspect?shapeName(p.aspect):weapons[p.weapon]),22,brass);
     rule(d,481,1119,203);
     d.text(800,260,pause?L"暂   歇":p.passed?L"灯   火   长   明":L"再   试   一   剑",49,hue,0,true);
     d.text(800,337,L"用时  "+duration(p.elapsed)+L"       弹反  "+n(p.parries)+L"       踏浪  "+n(p.sidesteps)+L"       受击  "+n(p.hits),22,white);
@@ -70,6 +70,11 @@ void outcome(Canvas& d,const Game& g){
     d.text(800,398,note,21,fog);
     const wchar_t* options[]={pause?L"继续试剑":p.passed?L"选择下一式":L"重新挑战",
         pause||p.passed?L"重试本式":L"换一把武器",L"选择练习",L"离开试剑场"};
+    if(p.aspect){
+        options[0]=pause?L"继续借相":L"重新挑战";
+        options[1]=pause?L"重新挑战":L"下一个海主";
+        options[2]=L"上一个海主";options[3]=L"返回借相谱";
+    }
     for(int i=0;i<4;i++){
         float y=465+68.f*i;bool focus=i==g.cursor;
         strip(d,481,y,638,60,focus,brass);
@@ -113,9 +118,16 @@ void drawSchool(Canvas& d,const Game& g){
     d.text(1171,64,W(L"试剑场    /    ")+drillNames[int(p.lesson)],24,white,-1,true);
     d.text(1528,64,n(p.result())+L" / "+n(p.goal()),24,brass,1);
     d.text(1171,113,duration(p.elapsed)+L"     受击   "+n(p.hits),18,green,-1);
-    d.text(1528,113,weapons[g.save.weapon],19,brass,1);
+    d.text(1528,113,p.aspect?shapeName(p.aspect):weapons[g.save.weapon],19,brass,1);
     d.rect(358,163,884,52,dusk,.86f);
-    d.text(800,189,p.flash>0?p.feedback:g.drillHint(int(p.lesson)),22,p.flash>0?brass:white);
+    if(p.aspect){
+        const auto& a=aspectOf(p.aspect);
+        d.text(800,189,a.gift,22,white);
+        d.rect(425,709,750,59,dusk,.91f);
+        W promptText=g.borrow.on()?g.bindLabel(4)+L"    "+a.light+L"        "+g.bindLabel(5)+L"    "+a.heavy+
+            L"        "+g.bindLabel(8)+L"    收势":g.spirit>=g.skillCost()?g.bindLabel(8)+L"    借相    /    "+a.title:W(L"打倒这批对手，下阵会重新蓄满潮息");
+        d.text(800,738,promptText,23,brass);
+    }else d.text(800,189,p.flash>0?p.feedback:g.drillHint(int(p.lesson)),22,p.flash>0?brass:white);
     auto upcoming=impact(g);
     if(upcoming.time<=1.3f&&p.lesson!=Drill::Gauntlet&&p.lesson!=Drill::Lock){
         const float active=upcoming.dodge?.24f:.255f;

@@ -17,6 +17,9 @@ void Game::openWatch(){
     auto coast=std::make_shared<const Game>(*this);
     watch={};exchange={};watch.home=std::move(coast);
     watch.weapon=save.weapon;
+    // Ashore Q is replaceable. Watch Q must always command the shadow.
+    // The immutable coast still carries the original form and its clock.
+    save.aspect=0;borrow={};
     echo={};run={};boat={};delve={};resonance={};arena=false;
     shots.clear();mobs.clear();effects.clear();locked=-1;
     hero=Fighter{};eye={};freeze=shake=bleed=0;

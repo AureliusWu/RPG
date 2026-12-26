@@ -49,7 +49,7 @@ W Game::directionKeys()const{
 }
 W Game::footGuide()const{
     return directionKeys()+L"  移动     "+bindLabel(4)+L"  轻斩     "+bindLabel(5)+L"  重击     "+
-        bindLabel(7)+L"  翻滚     "+bindLabel(6)+L"  弹反     "+bindLabel(11)+L"  锁定     "+bindLabel(8)+L"  归潮";
+        bindLabel(7)+L"  翻滚     "+bindLabel(6)+L"  弹反     "+bindLabel(11)+L"  锁定     "+bindLabel(8)+(borrow.on()?L"  收势":save.aspect?L"  借相":L"  归潮");
 }
 int Game::controlsHit(float x,float y)const{
     if(y>=174&&y<262&&x>=178&&x<=1422)return x<800?0:1;

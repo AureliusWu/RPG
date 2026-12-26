@@ -1,4 +1,5 @@
 #include "Hud.h"
+#include "../Core/Impact.h"
 namespace tide {
 namespace {
 using W=std::wstring;
@@ -145,6 +146,7 @@ void menuLayer(Canvas& d,const Game& g){
 }
 void drawHud(Canvas& d,const Game& g){
     if(g.aboard()){drawHouse(d,g);return;}
+    if(g.mode==Mode::Faces){drawFaces(d,g);return;}
     if(g.practicing()&&!g.playing()){drawSchool(d,g);return;}
     if(g.watching()&&!g.playing()){drawWatch(d,g);return;}
     if(g.vaultMenuOpen()){drawVaultMenu(d,g);return;}
@@ -182,6 +184,22 @@ void drawHud(Canvas& d,const Game& g){
             if(e.shield>0)label(v.x,v.y-22,L"重击破盾",17,teal);
             if(!e.structure())bar(d,v.x-w/2,v.y+10,w,3,e.stagger/e.resist,0xe1b66c);
         }
+        if(g.borrow.on()&&e.alert&&length(e.p-g.hero.p)<5.8f){
+            overlap=true;
+            if(e.state==Act::Windup&&e.health>0){
+                // A short clock at the top of a covered threat, separate from
+                // the reactive "parry now" diamond which stays at our feet.
+                float x=v.x,y=v.y-16;
+                const float f=std::clamp(1.f-impactIn(e)/(e.duration+contactDelay(e)),0.f,1.f);
+                const bool block=reachOf(e).blockable();
+                if(reachOf(e).form!=Footprint::NoContact){
+                    d.rect(x-39,y-6,78,12,black,.93f);
+                    d.rect(x-36,y-2,72*f,4,block?gold:red);
+                    if(block)diamond(d,x+38,y,4,gold,2);
+                    else {d.line(x+34,y+4,x+38,y-4,red,2);d.line(x+38,y-4,x+42,y+4,red,2);}
+                }
+            }
+        }
         if(int(i)==g.locked)diamond(d,v.x,v.y+43,8,paper,2.4f);
         if(e.broken)label(v.x,v.y-46,L"破防  /  重击",20,teal);
     }
@@ -208,9 +226,10 @@ void drawHud(Canvas& d,const Game& g){
         if(end>start)d.rect(128+311*start,52,311*(end-start),15,0xffc27d,.77f);
     }
     bar(d,128,76,258,9,g.stamina/g.maxStamina(),0x78c7a0);
-    bar(d,128,95,206,6,g.spirit/g.skillCost(),g.spirit>=g.skillCost()?gold:teal);
+    bar(d,128,95,206,6,g.borrow.on()?g.borrow.left/borrowTime:g.spirit/g.skillCost(),g.borrow.on()?aspectOf(g.borrow.active).color:g.spirit>=g.skillCost()?gold:teal);
     label(452,59,num(int(std::ceil(g.hero.health)))+L" / "+num(int(g.hero.cap)),18,paper,-1);
-    label(129,124,g.spirit>=g.skillCost()?g.bindLabel(8)+L"   "+runeName(g.save.scraps.rune)+L"就绪":L"潮息   "+num(int(g.spirit))+L" / "+num(g.skillCost()),17,g.spirit>=g.skillCost()?gold:muted,-1);
+    if(g.borrow.on())label(129,124,W(shapeName(g.borrow.active))+L"     "+num(int(std::ceil(g.borrow.left)))+L" 秒",18,aspectOf(g.borrow.active).color,-1);
+    else label(129,124,g.spirit>=g.skillCost()?g.bindLabel(8)+L"   "+(g.save.aspect?shapeName(g.save.aspect):runeName(g.save.scraps.rune))+L"就绪":L"潮息   "+num(int(g.spirit))+L" / "+num(g.skillCost()),17,g.spirit>=g.skillCost()?gold:muted,-1);
     if(g.practicing()){drawSchool(d,g);return;}
     if(g.watching()){drawWatch(d,g);return;}
     label(1539,55,(g.save.vow?W(L"燃命   ·   "):W())+L"余烬   "+num(g.save.purse),26,gold,1);
@@ -251,7 +270,8 @@ void drawHud(Canvas& d,const Game& g){
         V3 ferry=proj(boatman+V3{0,2.8f,0});
         label(ferry.x,ferry.y,L"摆渡人",19,teal);
     }
-    if(g.paired()){
+    if(g.borrow.on())aspectKeys(d,g);
+    else if(g.paired()){
         const auto& exchange=g.exchange;
         bool ready=exchange.primed>0,link=exchange.offer>0;
         const bool lightOnly=g.save.weapon==2||g.save.weapon==4;
@@ -264,7 +284,7 @@ void drawHud(Canvas& d,const Game& g){
         }
         label(54,697,name,18,ready?teal:link?gold:muted,-1);
     }
-    label(54,806,g.bindLabel(13)+L"   "+weapons[g.save.weapon],19,g.weaponFlow>0?teal:gold,-1);
+    if(!g.borrow.on())label(54,806,g.bindLabel(13)+L"   "+weapons[g.save.weapon],19,g.weaponFlow>0?teal:gold,-1);
     if(g.save.bells.craft)label(54,743,W(L"船印   ")+cargo(g.save.bells.craft).token,17,teal,-1);
     if(g.save.trip.charm)label(54,774,W(L"护符   ")+legend(g.save.trip.charm).charm,17,teal,-1);
     if(g.ashHere()&&!g.cryptActive){

@@ -130,7 +130,7 @@ void Game::complete(){
     stamina=maxStamina();rally=rallyLeft=0;
     cue(i==Throne?"win":"seal");
     if(i==Throne){
-        message(std::wstring(legend(land()).name)+L"灯芯归位   ·   在场中换乘或返回灯台",5);
+        message(std::wstring(L"收复灯芯    /    ")+shapeName(land())+L"    ·    "+bindLabel(13)+L" 武库向左借相    ·    场中可换乘",5.2f);
         book.camp=Summit;book.seen|=mark(Summit);
     }else if(!early&&book.opens(0))message(L"通往深湾的桥已亮起   ·   前往中庭灯台",3.8f);
     else if(!late&&book.opens(1))message(L"走过海门灯台   ·   挑战此地海主",3.8f);

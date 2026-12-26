@@ -2,13 +2,14 @@
 #include "Lanterns.h"
 #include "Practice.h"
 #include "Home.h"
+#include "Aspects.h"
 #include "TideScore.h"
 #include <string>
 #include <array>
 
 namespace tide {
 enum class LampPath { None, Here, Busy, Bridge, Blocked, Clear };
-enum class Mode { Title, Run, Rest, Choose, Pause, Guide, Fallen, Victory, Confirm, Journal, Ferry, Offering, Arsenal, Atlas, Request, Riddle, Relics, Log, Cycle, Wake, Waybill, Passage, Letter, Coda, Dusk, Station, Ledger, Postcard, Controls, Charter, Wreck, Refit, Landfall, Pilot, VaultDoor, Survey, Reward, Runes, School, Interlude, Report, NightChart, NightRest, NightResult, NightChoice, NightHelp, Deck, Cabinet, Order, Manifest };
+enum class Mode { Title, Run, Rest, Choose, Pause, Guide, Fallen, Victory, Confirm, Journal, Ferry, Offering, Arsenal, Atlas, Request, Riddle, Relics, Log, Cycle, Wake, Waybill, Passage, Letter, Coda, Dusk, Station, Ledger, Postcard, Controls, Charter, Wreck, Refit, Landfall, Pilot, VaultDoor, Survey, Reward, Runes, School, Interlude, Report, NightChart, NightRest, NightResult, NightChoice, NightHelp, Deck, Cabinet, Order, Manifest, Faces };
 struct Input {
     V3 move{};
     bool attack=false, heavy=false, roll=false, parry=false, skill=false, heal=false;
@@ -53,6 +54,10 @@ struct Profile {
     Scraps scraps{};
     Keepsake vigil{};
     House house{};
+    int aspect=0;
+    bool ownsAspect(int id)const{
+        return id==0||(id>=1&&id<=SeaCount&&trip.islands[id-1].won());
+    }
     bool won=false,vow=false,unlocked=false,ivory=false;
     int quest=0,weapon=0,reserve=-1;
     bool ownsArm(int id)const{
@@ -66,6 +71,16 @@ struct Game {
     NightWatch watch{};
     Aboard houseboat{};
     Companion pet{};
+    Borrow borrow{};
+    int shapeHit(float x,float y)const;
+    void shapeMenu(Input in);
+    void tryShape(int id);
+    void become(int id);
+    void shed();
+    void wearTick(float dt);
+    void imprint(const Impression& hit);
+    void shapeSwing();
+    V3 aimAt(float range)const;
     bool aboard()const{return mode>=Mode::Deck&&mode<=Mode::Manifest;}
     int shoreScene()const{return below()?SeaCount+1+save.bells.place:land();}
     void boardHome();

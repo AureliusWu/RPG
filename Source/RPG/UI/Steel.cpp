@@ -191,7 +191,8 @@ void drawArmory(Canvas& d,const Game& g){
         d.line(left,755,left+width,755,tone,1.3f,.54f);
         d.text(left+width*.5f,720,name,21,tone);
     };
-    tile(110,540,W(L"‹     护符     ›         ")+(g.save.trip.charm?legend(g.save.trip.charm).charm:L"未佩戴"),pearl);
+    tile(110,257,W(L"‹   借相    /    ")+shapeName(g.save.aspect),g.save.aspect?teal:pearl);
+    tile(381,269,W(L"护符    /    ")+(g.save.trip.charm?legend(g.save.trip.charm).charm:L"未佩戴")+L"   ›",pearl);
     tile(702,242,primary?L"已装备":W(g.gamepad?L"A":L"Enter")+L"   装备",unlocked?brass:steel);
     tile(962,249,index==backup?L"已设为副武器":W(g.gamepad?L"View":L"M")+L"   设为副武器",unlocked&&!primary?teal:steel);
     tile(1229,261,g.gamepad?L"RT   试剑场":L"K   试剑场",salt);

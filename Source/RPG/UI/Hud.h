@@ -35,6 +35,8 @@ void drawFieldBook(Canvas& draw,const Game& g);
 void drawSchool(Canvas& draw,const Game& g);
 void drawWatch(Canvas& draw,const Game& g);
 void drawHouse(Canvas& draw,const Game& g);
+void drawFaces(Canvas& draw,const Game& g);
+void aspectKeys(Canvas& draw,const Game& g);
 void drawInvitation(Canvas& draw,const Game& g);
 void drawPet(Canvas& draw,const Game& g);
 void drawBellCards(Canvas& d,const Game& g);

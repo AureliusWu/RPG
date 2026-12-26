@@ -19,6 +19,11 @@ struct Frame {
                     uint32_t(game.exchange.offer>0)*719u+uint32_t(game.exchange.primed>0)*6217u+
                     uint32_t(game.exchange.special)*173u;
         }
+        if(game.mode==Mode::Faces||game.save.aspect||game.borrow.on()||!game.borrow.traces.empty()){
+            result^=uint32_t(game.mode)*13877u+uint32_t(game.save.aspect)*21127u+
+                    uint32_t(game.borrow.active)*42937u+uint32_t(game.borrow.heat)*5051u+
+                    uint32_t(game.borrow.traces.size())*10267u+uint32_t(game.borrow.paired)*1579u;
+        }
         if(game.aboard()||game.save.house.berths){
             auto& h=game.save.house;
             result^=h.berths*9749u+h.brass*5783u+uint32_t(h.friendId)*7319u+

@@ -49,7 +49,7 @@ void inlay(Mesh& m,int sea,int site,V3 p,float radius);
 void landmark(Mesh& m,int land,V3 p,float scale,float side,Stream& rnd);
 void dockOrnament(Mesh& m,int sea,int site,V3 p,float s);
 void foliage(Mesh& m,int land,V3 p,float s,Stream& rnd);
-void portrait(Mesh& m,const Fighter& f,float time);
+void portrait(Mesh& m,const Fighter& f,float time,float fold=0.f);
 void spellIndicators(const Game& g,Mesh& m);
 void skyDisk(Mesh& m,V3 p,float r,float time,Color c);
 }
