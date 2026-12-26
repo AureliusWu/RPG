@@ -170,6 +170,14 @@ int fileChecks(const std::filesystem::path& root){
     };
     VERIFY(old==read(root/"eight-seas.sav"));
     std::string fresh=read(target);
+    const std::string previous=read(root/"bell-01.sav.prev");
+    tick(player,{.help=true});tick(player,{.heavy=true});choose(player,int(Drill::Lock));
+    VERIFY(player.practicing());wait(player,45);
+    player.dirty=true;player.hasSave=true;
+    desk.sync(player,1,true);
+    VERIFY(read(target)==fresh&&read(root/"bell-01.sav.prev")==previous);
+    tick(player,{.back=true});choose(player,3);
+    VERIFY(!player.practicing()&&player.serialize()==fresh);
     std::ofstream(root/"bell-01.sav.part")<<"partial";
     desk.open(player,root);VERIFY(player.below()&&player.hasSave&&read(target)==fresh);
     std::ofstream(target)<<"invalid";

@@ -33,7 +33,8 @@ void Game::step(float dt,Input in){
     saveClock+=dt;if(saveClock>=40.f){saveClock=0;dirty=true;}
     decay(charmTime,dt);decay(dodgeGlow,dt);
     decay(rallyLeft,dt);if(rallyLeft<=0)rally=0;
-    cryptStep(dt);if(!playing())return;
+    if(!practicing())cryptStep(dt);
+    if(!playing())return;
     decay(weaponFlow,dt);
     runeStep(dt);if(!playing())return;
     decay(areaTime,dt);decay(shake,dt*2);decay(bleed,dt*1.8f);decay(parryGlow,dt);
@@ -146,6 +147,10 @@ void Game::control(float dt,Input in){
                 float angle=dot(unit(toward),unit(in.move))-.015f*length(toward);
                 if(angle>score){next=j;score=angle;}
             }
+        }
+        if(practicing()&&locked>=0&&next>=0){
+            ++school.retargets;
+            school.report(L"移锋成功    ·    已换到另一名敌人");
         }
         locked=next;cue("click");
     }
@@ -281,6 +286,10 @@ void Game::swing(){
 }
 void Game::strike(Fighter& f,float damage,float poise,V3 dir){
     bool critical=f.broken&&f.state==Act::Stun;
+    if(practicing()&&critical&&hero.state==Act::Heavy){
+        ++school.finishes;
+        school.report(L"破势重击    ·    伤害提高 85%");
+    }
     if(below()&&!f.structure()&&!critical){
         for(const auto& ally:mobs)if(ally.role==Role::Anchor&&ally.health>0){damage*=.43f;break;}
     }
@@ -301,6 +310,7 @@ void Game::strike(Fighter& f,float damage,float poise,V3 dir){
     if(f.health<=0){
         f.act(Act::Dead,1);particles(f.p,0xffff8844,38,4.5f);cue("kill");
         if(locked>=0 && &mobs[locked]==&f)locked=-1;
+        if(practicing()){++school.defeats;return;}
         if(frontier()||below()){
             if(!f.structure()){
                 save.kills=std::min(100000000,save.kills+1);
@@ -328,6 +338,10 @@ void Game::hurt(Fighter* source,int damage,V3 from,bool blockable){
     if(inv>0){
         if(hero.state==Act::Dodge&&!hero.hit&&hero.elapsed<.24f){
             if(save.bells.craft==5)hero.health=std::min(hero.cap,hero.health+10);
+            if(practicing()){
+                ++school.sidesteps;
+                school.report(L"踏浪    ·    在命中前 "+std::to_wstring(int(hero.elapsed*1000+.5f))+L" 毫秒翻滚");
+            }
             hero.hit=true;dodgeGlow=.61f;if(save.weapon==4||save.weapon==0)weaponFlow=1.32f;
             stamina=std::min(maxStamina(),stamina+18);spirit=std::min(100.f,spirit+((save.bells.gifts&mark(9))?24.f:14.f));
             wave(hero.p,0xff87edfe,1.77f,.34f);cue("pickup");
@@ -340,6 +354,12 @@ void Game::hurt(Fighter* source,int damage,V3 from,bool blockable){
         message(L"无名港的船替你挡下了这一击。",2.f);return;
     }
     if(blockable&&hero.state==Act::Parry&&hero.elapsed<.255f){
+        if(practicing()){
+            ++school.parries;
+            if(!source)++school.rebounds;
+            school.report(std::wstring(source?L"弹反":L"还箭")+L"    ·    在命中前 "+
+                          std::to_wstring(int(hero.elapsed*1000+.5f))+L" 毫秒出手");
+        }
         if(source){source->act(Act::Stun,1.72f);source->broken=true;source->stagger=0;}
         hero.act(Act::Idle,1);inv=.4f;parryGlow=.52f;
         if(save.weapon==0||save.weapon==3)weaponFlow=1.65f;
@@ -365,6 +385,15 @@ void Game::hurt(Fighter* source,int damage,V3 from,bool blockable){
     if(run.carrying){
         run.carrying=false;run.parcel=hero.p;message(L"灯火掉落   ·   靠近重新拾取",2.1f);
     }
+    if(practicing()){
+        ++school.hits;
+        if(!blockable)school.report(L"浪头无法弹反。等红圈快合拢时再翻滚");
+        else if(hero.state==Act::Parry&&hero.elapsed>=.255f)
+            school.report(L"弹反早了约 "+std::to_wstring(int((hero.elapsed-.255f)*1000+.5f))+L" 毫秒，下一次再等一点");
+        else if(hero.state==Act::Heavy||hero.state==Act::Heal)
+            school.report(L"重击和喝药时不能弹反。等敌人收招再行动");
+        else school.report(source?L"剑锋就要落下时，脚边会出现菱形的「反」":L"看中间那支箭。它快要碰到你时再弹反");
+    }
     float prior=hero.health;
     hero.health=std::max(0.f,hero.health-damage*scale*(1+.14f*(save.cycle-1))*(save.vow?1.5f:1.f));
     rally=(prior-hero.health)*.32f;rallyLeft=2.55f;
@@ -372,6 +401,7 @@ void Game::hurt(Fighter* source,int damage,V3 from,bool blockable){
     cue("hurt");shake=.46f;bleed=.85f;chain=0;freeze=.052f;
     particles(hero.p+V3{0,1,0},0xffff432b,14,3);move(hero,unit(hero.p-from)*.45f);
     if(hero.health<=0){
+        if(practicing()){endDrill(false);return;}
         lesson=!source&&blockable?L"飞矢快触身时弹反，可将它原路送回。":
             !blockable?L"红色预警无法弹反。躲出范围，或在亮起时翻滚。":
             source&&source->pattern==Pattern::Charge?L"冲刺方向在蓄力中途锁定。横向翻滚可以避开矛头。":

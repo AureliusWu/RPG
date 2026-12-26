@@ -99,7 +99,7 @@ public:
         select(g,selected);
     }
     void sync(Game& g,float dt,bool closing=false){
-        if(folder.empty())return;
+        if(folder.empty()||g.practicing())return;
         retry=std::max(0.f,retry-dt);
         if(g.hasSave&&(g.dirty||(closing&&g.playing()))){
             if(retry>0&&!closing){g.slotRequest=-1;return;}

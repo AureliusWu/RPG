@@ -4,6 +4,7 @@
 
 namespace tide {
 std::string Game::serialize()const{
+    if(practicing())return school.bookmark->serialize();
     std::ostringstream s;
     s<<std::setprecision(12)<<"ASH8 "<<save.cycle<<' '<<save.seals<<' '<<save.choice<<' '<<save.checkpoint<<' '<<save.purse<<' '<<save.lost
       <<' '<<save.deaths<<' '<<save.loot<<' '<<save.kills<<' '<<save.stats[0]<<' '<<save.stats[1]<<' '<<save.stats[2]

@@ -33,6 +33,7 @@ int Game::nearby()const{
     return -1;
 }
 void Game::enter(Mode next){
+    if(practicing()&&next==Mode::Pause)next=Mode::Interlude;
     mode=next;cursor=0;modeTime=0;buffer=0;
 }
 void Game::message(const std::wstring& s,float duration){msg=s;msgTime=duration;}
@@ -82,6 +83,8 @@ void Game::reset(bool newRun){
     else if(((save.seals&1)&&!(save.choice&3))||((save.seals&2)&&!(save.choice&12)))enter(Mode::Choose);
 }
 int Game::rows()const{
+    if(mode==Mode::School)return drillCount;
+    if(mode==Mode::Interlude||mode==Mode::Report)return 4;
     if(vaultMenuOpen())return vaultRows();
     if(boatMenuOpen())return boatRows();
     if(mode==Mode::Controls)return ControlsRows;
@@ -102,6 +105,8 @@ int Game::rows()const{
     }
 }
 int Game::hover(float x,float y)const{
+    if(practicing())return drillHit(x,y);
+    if(mode==Mode::Guide)return x>=290&&x<750&&y>=747&&y<=815?0:-1;
     if(vaultMenuOpen())return vaultHit(x,y);
     if(boatMenuOpen())return boatHit(x,y);
     if(mode==Mode::Controls)return controlsHit(x,y);
@@ -116,13 +121,16 @@ int Game::hover(float x,float y)const{
     }
     bool title=mode==Mode::Title;
     float dx=x-(title?126.f:600.f);
-    float top=title?397.f:mode==Mode::Guide?748.f:mode==Mode::Fallen?581.f:mode==Mode::Victory?540.f:mode==Mode::Choose?423.f:(mode==Mode::Confirm||mode==Mode::Cycle)?460.f:336.f;
+    float top=title?397.f:mode==Mode::Fallen?581.f:mode==Mode::Victory?540.f:mode==Mode::Choose?423.f:(mode==Mode::Confirm||mode==Mode::Cycle)?460.f:336.f;
     float stride=mode==Mode::Choose?100.f:65.f;
     if(mode==Mode::Pause){top=pauseRow(0);stride=pauseRow(1)-top;}
     if(dx<0||dx>menuWidth||y<top||y>=top+rows()*stride)return -1;
     return int((y-top)/stride);
 }
 void Game::menu(Input in){
+    if(practicing()){drillMenu(in);return;}
+    if(mode==Mode::Guide){readBook(in);return;}
+    if(mode==Mode::Title&&in.help){previous=mode;enter(Mode::Guide);return;}
     if(vaultMenuOpen()){vaultMenu(in);return;}
     if(boatMenuOpen()){boatMenu(in);return;}
     if(mode==Mode::Controls){controlsMenu(in);return;}
@@ -144,7 +152,6 @@ void Game::menu(Input in){
     bool choose=in.accept||in.use||(in.click&&h>=0);
     if(in.back&&mode==Mode::Pause){enter(Mode::Run);return;}
     if(in.back&&mode==Mode::Rest){enter(Mode::Run);return;}
-    if(mode==Mode::Guide&&(in.back||choose||in.help)){enter(previous);return;}
     if(in.back&&mode==Mode::Confirm){enter(Mode::Title);return;}
     if(in.back&&mode==Mode::Cycle){enter(below()?Mode::Dusk:Mode::Victory);return;}
     if(mode==Mode::Pause&&cursor==2&&(choose||in.left||in.right)){
@@ -232,6 +239,7 @@ void Game::update(float dt,Input in){
     dt=std::clamp(dt,0.f,.1f);clock+=dt;modeTime+=dt;msgTime-=dt;
     if(!playing()){menu(in);return;}
     if(in.back){enter(Mode::Pause);return;}
+    if(practicing()){drillTick(dt,in);return;}
     if(afloat()){
         if(in.journal||in.armory||in.help){enter(Mode::Pilot);cue("click");return;}
         int substeps=std::max(1,int(std::ceil(dt*100)));

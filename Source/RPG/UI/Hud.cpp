@@ -47,7 +47,7 @@ void menuLayer(Canvas& d,const Game& g){
         button(d,g,0,397,g.hasSave?L"继续旅途":L"踏入沉城");
         int i=1;
         if(g.hasSave){button(d,g,1,462,L"新的旅途");i=2;}
-        button(d,g,i,397+65.f*i,L"战斗手册");
+        button(d,g,i,397+65.f*i,L"手册  /  试剑场");
         button(d,g,i+1,462+65.f*i,L"退出游戏");
         d.text(131,670,L"‹     存档   0"+num(g.slot+1)+L"  /  03       ›",20,teal,-1);
         if(!g.slotNote.empty())d.text(345,670,g.slotNote,17,gold,-1);
@@ -59,28 +59,11 @@ void menuLayer(Canvas& d,const Game& g){
         return;
     }
     d.rect(0,0,1600,900,black,g.mode==Mode::Guide?.94f:.79f);
-    if(g.mode==Mode::Guide){
-        d.text(800,105,L"守  灯  人  手  册",48,paper,0,true);rule(d,800,167,385,gold);
-        constexpr int ids[]={0,4,5,7,6,8,9,10,11,-1};
-        const wchar_t* help[]={L"移动  ·  靠近目标自动朝向",L"轻斩  ·  连按三次收尾",L"重击  ·  破防后处决",
-            L"翻滚  ·  静止时后撤",L"弹反  ·  迎击可反攻击",L"归潮  ·  爆发并清除附近飞箭",L"饮药  ·  受击会中断",
-            L"交谈  /  休整  /  登船",L"锁定  ·  再按切换敌人",L"暂停  /  手册"};
-        for(int i=0;i<10;i++){
-            float x=i<5?209.f:859.f,y=239.f+64*(i%5);
-            W label=i==0?g.directionKeys():i==9?(g.gamepad?W(L"菜单键"):W(L"Esc  /  F1")):g.bindLabel(ids[i]);
-            if(!g.gamepad&&i==1)label=L"左键 / "+label;
-            if(!g.gamepad&&i==2)label=L"右键 / "+label;
-            d.text(x,y,label,label.size()>10?17.f:22.f,gold,-1);d.text(x+181,y,help[i],22,paper,-1);
-        }
-        d.text(800,581,L"取回东西两枚潮印，在北桥搭船。每湾点亮五处，击败守门人与海主，取回八枚灯芯。",21,gold);
-        d.text(800,626,L"金色预警快合拢时弹反，红色热区用翻滚躲开。受击后立刻反击，可夺回浅色生命。",20,muted);
-        d.text(800,667,L"绘卷可标记路线，非交战时可传送至亮起的灯台。再次阵亡会丢失上次的遗烬。",20,muted);
-        d.text(800,710,g.bindLabel(13)+L"   武库       "+g.bindLabel(12)+L"   绘卷    "+(g.gamepad?L"       A   确认       B   返回":L"       Enter   确认       Esc   返回"),19,gold);
-        button(d,g,0,748,L"返回");return;
-    }
+    if(g.mode==Mode::Guide){drawFieldBook(d,g);return;}
     if(g.mode==Mode::Fallen){
         d.text(800,335,L"潮  水  没  顶",88,red,0,true);rule(d,800,427,277,red);
-        d.text(800,485,L"遗落 "+num(g.save.lost)+L" 余烬    ·    返回倒下之处即可寻回",24,paper);
+        const W find=g.inVault()?L"在井下灯火旁找回":g.cryptActive?L"在摆渡人身旁找回":L"返回倒下之处即可寻回";
+        d.text(800,485,g.save.lost?L"遗落 "+num(g.save.lost)+L" 余烬    ·    "+find:L"灯火尚明    ·    此次没有遗落余烬",24,paper);
         d.text(800,534,g.lesson,21,gold);
         if(g.modeTime>1){
             button(d,g,0,581,L"在灯火旁苏醒");
@@ -137,7 +120,7 @@ void menuLayer(Canvas& d,const Game& g){
         d.text(800,851,L"燃命誓约使承受伤害与余烬收益各提高 50%。立誓击败溺冠王，可解锁月白披风。",19,gold);
     }else{
         auto option=[&](int i,const W& text){button(d,g,i,pauseRow(i),text);};
-        option(0,L"继续旅途");option(1,L"战斗手册");
+        option(0,L"继续旅途");option(1,L"手册  /  试剑场");
         option(2,L"音量    ‹    "+num(int(g.volume*100+.5f))+L"%    ›");
         option(3,L"保存并返回标题");
         option(4,g.save.trip.gentle?L"护航    ·    减伤 42%":L"护航    ·    关闭");
@@ -160,6 +143,7 @@ void menuLayer(Canvas& d,const Game& g){
 }
 }
 void drawHud(Canvas& d,const Game& g){
+    if(g.practicing()&&!g.playing()){drawSchool(d,g);return;}
     if(g.vaultMenuOpen()){drawVaultMenu(d,g);return;}
     if(g.boatMenuOpen()||(g.afloat()&&g.playing())){drawHelm(d,g);return;}
     if(g.bellMenuOpen()){drawBellMenu(d,g);return;}
@@ -224,6 +208,7 @@ void drawHud(Canvas& d,const Game& g){
     bar(d,128,95,206,6,g.spirit/g.skillCost(),g.spirit>=g.skillCost()?gold:teal);
     label(452,59,num(int(std::ceil(g.hero.health)))+L" / "+num(int(g.hero.cap)),18,paper,-1);
     label(129,124,g.spirit>=g.skillCost()?g.bindLabel(8)+L"   "+runeName(g.save.scraps.rune)+L"就绪":L"潮息   "+num(int(g.spirit))+L" / "+num(g.skillCost()),17,g.spirit>=g.skillCost()?gold:muted,-1);
+    if(g.practicing()){drawSchool(d,g);return;}
     label(1539,55,(g.save.vow?W(L"燃命   ·   "):W())+L"余烬   "+num(g.save.purse),26,gold,1);
     if(!g.inVault())label(1539,99,g.task(),21,paper,1);
     if(g.save.trip.gentle)label(292,124,L"护航",17,teal,-1);

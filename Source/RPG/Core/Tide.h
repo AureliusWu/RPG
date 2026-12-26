@@ -1,11 +1,12 @@
 #pragma once
 #include "Lanterns.h"
+#include "Practice.h"
 #include <string>
 #include <array>
 
 namespace tide {
 enum class LampPath { None, Here, Busy, Bridge, Blocked, Clear };
-enum class Mode { Title, Run, Rest, Choose, Pause, Guide, Fallen, Victory, Confirm, Journal, Ferry, Offering, Arsenal, Atlas, Request, Riddle, Relics, Log, Cycle, Wake, Waybill, Passage, Letter, Coda, Dusk, Station, Ledger, Postcard, Controls, Charter, Wreck, Refit, Landfall, Pilot, VaultDoor, Survey, Reward, Runes };
+enum class Mode { Title, Run, Rest, Choose, Pause, Guide, Fallen, Victory, Confirm, Journal, Ferry, Offering, Arsenal, Atlas, Request, Riddle, Relics, Log, Cycle, Wake, Waybill, Passage, Letter, Coda, Dusk, Station, Ledger, Postcard, Controls, Charter, Wreck, Refit, Landfall, Pilot, VaultDoor, Survey, Reward, Runes, School, Interlude, Report };
 struct Input {
     V3 move{};
     bool attack=false, heavy=false, roll=false, parry=false, skill=false, heal=false;
@@ -54,6 +55,19 @@ struct Profile {
 struct Game {
     Mode mode=Mode::Title,previous=Mode::Title;
     Profile save{};
+    Practice school{};
+    int bookPage=0;
+    bool practicing()const{return bool(school.bookmark);}
+    void openSchool();
+    void closeSchool();
+    void beginDrill(int index);
+    void drillWave();
+    void endDrill(bool win);
+    void drillTick(float dt,Input in);
+    void drillMenu(Input in);
+    int drillHit(float x,float y)const;
+    std::wstring drillHint(int index)const;
+    void readBook(Input in);
     Fighter hero;
     std::vector<Fighter> mobs;
     std::vector<Shot> shots;

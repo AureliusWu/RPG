@@ -2,6 +2,25 @@
 // Reproducible rendering fixtures. --capture exits before loading any profile.
 namespace preview {
 template<class SaveImage> void gallery(Game& g,SaveImage take){
+    g.reset(true);g.previous=Mode::Pause;g.enter(Mode::Guide);
+    for(int page=0;page<bookSheets;page++){
+        g.bookPage=page;
+        take((std::wstring(L"handbook")+std::to_wstring(page)+L".png").c_str());
+    }
+    g.openSchool();g.school.weapon=3;take(L"school.png");
+    g.beginDrill(0);
+    for(int k=0;k<78;k++)g.update(1.f/60.f,{});
+    take(L"timing.png");
+    g.update(1.f/60.f,{.parry=true});
+    for(int k=0;k<39;k++)g.update(1.f/60.f,{});
+    take(L"parried.png");
+    g.enter(Mode::Pause);take(L"interval.png");
+    g.school.parries=3;g.endDrill(true);take(L"marks.png");
+    g.beginDrill(3);
+    for(int k=0;k<75;k++)g.update(1.f/60.f,{});
+    take(L"breaker.png");
+    g.beginDrill(4);g.update(.05f,{.lock=true});take(L"retarget.png");
+    g.closeSchool();g.bookPage=0;
     g.reset(true);
     g.save.seals=3;g.save.choice=9;g.save.checkpoint=1;g.save.purse=413;g.save.loot=7;
     g.save.stats={3,3,1};g.save.quest=4;g.save.weapon=2;g.save.unlocked=true;

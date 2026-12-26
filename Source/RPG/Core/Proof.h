@@ -14,6 +14,12 @@ struct Frame {
         const uint32_t site=uint32_t((game.below()?game.echo.active:game.run.site)+1);
         uint32_t result=(uint32_t(game.mode)&31u)|(scene<<5)|(site<<10)|
                       (uint32_t(game.save.trip.lamps())<<15)|(uint32_t(game.save.kills&4095)<<19);
+        if(game.practicing()){
+            const auto& p=game.school;
+            result^=uint32_t(game.mode)*941u+uint32_t(p.lesson)*3119u+uint32_t(p.weapon)*47u+
+                    uint32_t(p.result())*40127u+uint32_t(p.round)*8191u+uint32_t(p.hits)*17u+
+                    uint32_t(p.defeats)*23u+uint32_t(p.passed);
+        }
         if(game.below()){
             const auto& page=game.sheet();
             result^=page.done*1783u+page.seen*37u+uint32_t(page.high)*73u+

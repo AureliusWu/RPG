@@ -449,6 +449,7 @@ struct Pilot : Route {
 };
 }
 #include "BellRun.inl"
+#include "Drills.inl"
 // Inspect a recording without changing inputs. Index 1 is the frame just
 // after the first control sample, matching editor captures in -ProofCuts.
 int inspectTrack(const char* file){
@@ -498,10 +499,11 @@ int campaign(int argc,char** argv){
     if(rate<10||rate>360)return 2;
     Pilot pilot(rate,std::string(argv[1])=="all");
     std::string filename;
-    bool bells=false;
+    bool bells=false,school=false;
     int weaponPlan=-1;
     for(int i=3;i<argc;i++){
         if(std::string(argv[i])=="bells")bells=true;
+        if(std::string(argv[i])=="school")school=true;
         if(std::string(argv[i])=="arm"&&i+1<argc)weaponPlan=std::clamp(std::atoi(argv[++i]),0,4);
         if(std::string(argv[i])=="verbose")pilot.verbose=true;
         if(std::string(argv[i])=="jitter")pilot.jitter=true;
@@ -521,6 +523,7 @@ int campaign(int argc,char** argv){
         return 2;
     }
     pilot.exploreVaults=bells&&pilot.completionist;
+    if(school)drills(pilot);
     pilot.play();
     if(pilot.exploreVaults){VERIFY(pilot.g.save.scraps.total()==SeaCount);std::printf("VAULTS 8 time %.1f ropes %d\n",pilot.underground,pilot.ropes);}
     if(bells){BellRun route(pilot,weaponPlan);route.run();}

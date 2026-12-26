@@ -148,6 +148,16 @@ void buildFrame(const Game& g,Mesh& m,Mesh* foreground){
                 altar(m,p,t,(g.log().seen&mark(i))?0xffff8c34:0xff78dfeb);
         }
     }else if(g.cryptActive){
+        if(g.practicing()){
+            const auto& p=g.school;
+            for(int i=0;i<p.goal();++i){
+                V3 pos=V3{0,.35f,56}+polar(turn*(i+.5f)/p.goal())*9.42f;
+                Color ink=i<p.result()?0xff77ffce:0xff896d4e;
+                ring(m,pos,.41f,.041f,ink,t);
+                m.ball(pos+V3{0,.20f+.07f*std::sin(t*3+i),0},{.13f,.29f,.13f},ink,5,2);
+                if(i<p.result())ring(m,pos,.62f,.043f,ink,t,turn*.65f);
+            }
+        }
         for(int i=0;i<100;i++){
             float a=i*2.39996f+t*.14f,k=std::fmod(i*.3215f+t*.23f,1.f);
             V3 p=V3{0,4.6f*k,56}+polar(a)*(2+9.8f*std::abs(std::sin(i*12.47f)));
