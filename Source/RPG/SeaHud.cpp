@@ -83,10 +83,8 @@ namespace SeaPresentation
               Measure(FSlateApplication::Get().GetRenderer()->GetFontMeasureService())
         {
             // The allocated geometry is already in DPI-adjusted Slate units.
-            // Scale positions per axis to match simulation and mouse coordinates.
             const auto Extent = Geometry.GetLocalSize();
-            SX = static_cast<float>(Extent.X) / DesignWidth;
-            SY = static_cast<float>(Extent.Y) / DesignHeight;
+            Page = tide::HudViewport(float(Extent.X),float(Extent.Y));
         }
 
         int32 LastLayer() const { return Layer; }
@@ -94,8 +92,9 @@ namespace SeaPresentation
         void rect(float X, float Y, float W, float H, tide::Color Color, float Alpha) override
         {
             if (W <= 0 || H <= 0 || Alpha <= 0) return;
+            Page.bleed(X,Y,W,H);
             const FPaintGeometry Box = Geometry.ToPaintGeometry(
-                FVector2f(W * SX, H * SY), FSlateLayoutTransform(FVector2f(X * SX, Y * SY)));
+                FVector2f(W * Page.scale,H * Page.scale), FSlateLayoutTransform(FVector2f(Page.x(X),Page.y(Y))));
             FSlateDrawElement::MakeBox(Elements, Next(EBatch::Rect), Box, White,
                 ESlateDrawEffect::None, Ink(Color, Alpha));
         }
@@ -105,11 +104,11 @@ namespace SeaPresentation
             if (Alpha <= 0 || Width <= 0) return;
             TArray<FVector2f> Points;
             Points.Reserve(2);
-            Points.Emplace(X * SX, Y * SY);
-            Points.Emplace(X2 * SX, Y2 * SY);
+            Points.Emplace(Page.x(X),Page.y(Y));
+            Points.Emplace(Page.x(X2),Page.y(Y2));
             FSlateDrawElement::MakeLines(Elements, Next(EBatch::Line), Geometry.ToPaintGeometry(),
                 MoveTemp(Points), ESlateDrawEffect::None, Ink(Color, Alpha), true,
-                Width * FMath::Min(SX, SY));
+                Width * Page.scale);
         }
 
         void text(float X, float Y, const std::wstring& Value, float Size, tide::Color Color,
@@ -122,9 +121,9 @@ namespace SeaPresentation
             Font.Size = Size * (72.f / 96.f);
             const auto Bounds = Measure->Measure(FStringView(Label), Font, 1.f);
             const FVector2f Extent(static_cast<float>(Bounds.X), static_cast<float>(Bounds.Y));
-            const float Scale = FMath::Min(SX, SY);
+            const float Scale = Page.scale;
             const float Pivot = (static_cast<float>(Align) + 1.f) * .5f;
-            const FVector2f Origin(X * SX - Extent.X * Pivot * Scale, Y * SY - Extent.Y * .5f * Scale);
+            const FVector2f Origin(Page.x(X) - Extent.X * Pivot * Scale, Page.y(Y) - Extent.Y * .5f * Scale);
             const FPaintGeometry Box = Geometry.ToPaintGeometry(Extent, FSlateLayoutTransform(Scale, Origin));
             FSlateDrawElement::MakeText(Elements, Next(EBatch::Text), Box, Label, Font,
                 ESlateDrawEffect::None, Ink(Color, Alpha));
@@ -140,7 +139,8 @@ namespace SeaPresentation
             }
             const auto& Brush=Plates[Index];
             const auto Dims=Brush.GetImageSize();
-            auto Area=tide::fitPlate(Id,X*SX,Y*SY,W*SX,H*SY,float(Dims.X),float(Dims.Y));
+            Page.bleed(X,Y,W,H);
+            auto Area=tide::fitPlate(Id,Page.x(X),Page.y(Y),W*Page.scale,H*Page.scale,float(Dims.X),float(Dims.Y));
             const auto Box=Geometry.ToPaintGeometry(
                 FVector2f(Area.w,Area.h),FSlateLayoutTransform(FVector2f(Area.x,Area.y)));
             FSlateDrawElement::MakeBox(Elements,Next(EBatch::Artwork),Box,
@@ -171,8 +171,7 @@ namespace SeaPresentation
         const FSlateBrush* White;
         TSharedRef<FSlateFontMeasure> Measure;
         EBatch CurrentBatch = EBatch::Empty;
-        float SX = 1.f;
-        float SY = 1.f;
+        tide::HudViewport Page;
     };
 
     class SSeaOverlay final : public SLeafWidget

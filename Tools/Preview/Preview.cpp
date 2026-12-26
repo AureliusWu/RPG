@@ -55,7 +55,7 @@ LRESULT CALLBACK procedure(HWND wnd,UINT msg,WPARAM k,LPARAM l){
     }
     return DefWindowProc(wnd,msg,k,l);
 }
-int run(HINSTANCE inst,bool test,bool compactShots){
+int run(HINSTANCE inst,bool test,int captureSize){
     SetProcessDPIAware();
     wchar_t path[MAX_PATH]={};GetModuleFileNameW(nullptr,path,MAX_PATH);
     fs::path root=fs::path(path).parent_path();
@@ -65,7 +65,9 @@ int run(HINSTANCE inst,bool test,bool compactShots){
     WNDCLASS wc={};wc.hInstance=inst;wc.lpfnWndProc=procedure;wc.lpszClassName=L"LastBellPreview";
     wc.hCursor=LoadCursor(nullptr,IDC_ARROW);wc.hIcon=LoadIcon(nullptr,IDI_APPLICATION);RegisterClass(&wc);
     int width=1600,height=900;
-    if(test&&compactShots){width=960;height=540;}
+    if(test&&captureSize==1){width=960;height=540;}
+    if(test&&captureSize==2){width=1024;height=768;}
+    if(test&&captureSize==3){width=2560;height=1080;}
     RECT work{};SystemParametersInfoW(SPI_GETWORKAREA,0,&work,0);
     if(!test){
         int scale=std::min({100L,(work.right-work.left-45)/16,(work.bottom-work.top-82)/9});
@@ -121,7 +123,8 @@ int run(HINSTANCE inst,bool test,bool compactShots){
         draw.resize(client.right,client.bottom);
         auto now=Clock::now();float dt=std::chrono::duration<float>(now-last).count();last=now;
         POINT p;GetCursorPos(&p);ScreenToClient(wnd,&p);
-        input.x=p.x*1600.f/draw.w;input.y=p.y*900.f/draw.h;
+        const HudViewport area{float(draw.w),float(draw.h)};
+        input.x=area.pageX(float(p.x));input.y=area.pageY(float(p.y));
         auto held=[](int v){return (GetAsyncKeyState(v)&0x8000)?1.f:0.f;};
         auto moveKey=[&](int index){return held(virtualKey(game.keys[index]));};
         if(game.playing())input.move={moveKey(3)-moveKey(2),0,moveKey(1)-moveKey(0)};
@@ -139,7 +142,7 @@ int WINAPI wWinMain(HINSTANCE instance,HINSTANCE,LPWSTR args,int){
     bool test=wcsstr(args,L"--capture")!=nullptr;
     int result=1;
     CoInitializeEx(nullptr,COINIT_MULTITHREADED);
-    try{result=run(instance,test,wcsstr(args,L"--small")!=nullptr);}
+    try{result=run(instance,test,wcsstr(args,L"--small")?1:wcsstr(args,L"--box")?2:wcsstr(args,L"--wide")?3:0);}
     catch(const std::exception& e){
         if(test)std::ofstream("capture-error.txt")<<e.what();
         else MessageBoxA(nullptr,e.what(),"ASHTIDE",MB_ICONERROR|MB_OK);

@@ -1,5 +1,6 @@
 #pragma once
 #include "../Core/Tide.h"
+#include "HudViewport.h"
 
 namespace tide {
 enum class Plate { Title, Apprentice, Gatekeeper, Bellkeeper, EmptyHull, Homecoming, Watchlights, Count };

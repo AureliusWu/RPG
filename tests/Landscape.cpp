@@ -37,7 +37,29 @@ struct Slate:Canvas{
         REQUIRE(id>=Plate::Title&&id<Plate::Count&&finite({x,y,w})&&w>0&&h>0);
     }
 };
+void viewports(){
+    for(auto page:{HudViewport(),HudViewport(1024,768),HudViewport(2560,1080),HudViewport(3440,1440),
+                   HudViewport(1366,768),HudViewport(960,540),HudViewport(1280,800)}){
+        REQUIRE(std::abs(page.x(800)-page.width/2)<.001f);
+        REQUIRE(std::abs(page.y(450)-page.height/2)<.001f);
+        REQUIRE(page.left>-.001f&&page.top>-.001f);
+        for(float u:{0.f,127.f,440.f,783.f,1502.f})REQUIRE(std::abs(page.pageX(page.x(u))-u)<.001f);
+        for(float v:{0.f,200.f,416.f,810.f,900.f})REQUIRE(std::abs(page.pageY(page.y(v))-v)<.001f);
+        float u=0,v=0,w=1600,h=900;
+        page.bleed(u,v,w,h);
+        REQUIRE(std::abs(page.x(u))<.001f&&std::abs(page.y(v))<.001f);
+        REQUIRE(std::abs(page.x(u+w)-page.width)<.001f&&std::abs(page.y(v+h)-page.height)<.001f);
+        for(float p:{-6.f,-1.7f,3.2f,5.5f}){
+            float x=page.width*(.5f+p/(34*std::tan(page.horizontalFov()*.5f)));
+            float y=page.height*(.5f+p/(34*std::tan(page.verticalFov()*.5f)));
+            REQUIRE(std::abs(page.x(800+HudViewport::focal*p/17)-x)<.002f);
+            REQUIRE(std::abs(page.y(450+HudViewport::focal*p/17)-y)<.002f);
+        }
+    }
+    std::puts("7 window sizes: lens, markers, pointer and full-screen pictures agree.");
+}
 void pieces(){
+    viewports();
     std::set<Color> used;
     for(int island=1;island<=SeaCount;++island)used.insert(basalt::colours(island).lamp);
     REQUIRE(int(used.size())==SeaCount);

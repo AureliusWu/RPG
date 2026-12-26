@@ -2,6 +2,7 @@
 
 #include "SeaAudio.h"
 #include "SeaHud.h"
+#include "UI/HudViewport.h"
 #include "Camera/CameraActor.h"
 #include "Camera/PlayerCameraManager.h"
 #include "Camera/CameraComponent.h"
@@ -147,7 +148,8 @@ void ASeaGameMode::BuildStage()
     View = World->SpawnActor<ACameraActor>();
     UCameraComponent* Camera = View->GetCameraComponent();
     Camera->SetConstraintAspectRatio(false);
-    Camera->SetFieldOfView(65.8104f);
+    Camera->bOverrideAspectRatioAxisConstraint = true;
+    Camera->SetAspectRatioAxisConstraint(EAspectRatioAxisConstraint::AspectRatio_MaintainXFOV);
     Camera->PostProcessSettings.bOverride_BloomIntensity = true;
     Camera->PostProcessSettings.BloomIntensity = .41f;
     Camera->PostProcessSettings.bOverride_AutoExposureBias = true;
@@ -170,6 +172,12 @@ void ASeaGameMode::RefreshStage()
 
 void ASeaGameMode::UpdateCamera()
 {
+    int32 Width = 0, Height = 0;
+    if (APlayerController* PC = GetWorld()->GetFirstPlayerController())
+        PC->GetViewportSize(Width, Height);
+    const tide::HudViewport Area = Width > 0 && Height > 0 ?
+        tide::HudViewport(float(Width),float(Height)) : tide::HudViewport();
+    View->GetCameraComponent()->SetFieldOfView(FMath::RadiansToDegrees(Area.horizontalFov()));
     const FVector Focus = SeaStage::Point(tide::cameraTarget(Simulation));
     const FVector Offset = FVector(-1500, 0, 1400)*tide::cameraScale(Simulation);
     View->SetActorLocationAndRotation(Focus+Offset, (-Offset).Rotation());
@@ -207,8 +215,9 @@ tide::Input ASeaGameMode::ReadKeys(APlayerController& PC, float DeltaSeconds)
     PC.GetViewportSize(Width, Height);
     if (Width > 0 && Height > 0 && PC.GetMousePosition(In.x, In.y))
     {
-        In.x *= 1600.f/Width;
-        In.y *= 900.f/Height;
+        const tide::HudViewport Area{float(Width),float(Height)};
+        In.x = Area.pageX(In.x);
+        In.y = Area.pageY(In.y);
         const FVector2D Here(In.x, In.y);
         In.mouseMoved = !Here.Equals(LastMouse, .1);
         LastMouse = Here;

@@ -174,7 +174,7 @@ void drawHud(Canvas& d,const Game& g){
     V3 target=cameraTarget(g),cam=target+V3{0,14,15}*cameraScale(g);
     V3 fw=unit(target-cam),up=cross(V3{1,0,0},fw);
     auto proj=[&](V3 p){
-        V3 q=p-cam;float z=dot(q,fw),k=1236.36f/std::max(1.f,z);
+        V3 q=p-cam;float z=dot(q,fw),k=HudViewport::focal/std::max(1.f,z);
         return V3{800+q.x*k,450-dot(q,up)*k,z};
     };
     bool overlap=false;

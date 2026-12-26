@@ -219,7 +219,8 @@ struct Renderer:Canvas {
             auto at=XMVectorSet(p.x,p.y,p.z,1),y=XMVectorSet(0,1,0,0);
             auto view=XMMatrixLookAtRH(at+XMVectorSet(0,14*k,15*k,0),at,y);
             auto sun=XMMatrixLookAtRH(at+XMVectorSet(-18,30,-13,0),at,y);
-            Uniform u={view*XMMatrixPerspectiveFovRH(XMConvertToRadians(40),16.f/9,.5f,110),sun*XMMatrixOrthographicRH(38,38,1,78),{p.x,p.y,p.z,g.worldTime}};
+            const HudViewport viewport{float(w),float(h)};
+            Uniform u={view*XMMatrixPerspectiveFovRH(viewport.verticalFov(),float(w)/float(h),.5f,110),sun*XMMatrixOrthographicRH(38,38,1,78),{p.x,p.y,p.z,g.worldTime}};
             ctx->UpdateSubresource(cb.Get(),0,nullptr,&u,0,0);
             ctx->VSSetConstantBuffers(0,1,cb.GetAddressOf());ctx->PSSetConstantBuffers(0,1,cb.GetAddressOf());
             ctx->IASetInputLayout(layout.Get());ctx->IASetPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST);ctx->RSSetState(raster.Get());
@@ -241,10 +242,15 @@ struct Renderer:Canvas {
             ctx->PSSetShaderResources(1,1,lit.GetAddressOf());ctx->VSSetShader(screen.Get(),nullptr,0);ctx->PSSetShader(post.Get(),nullptr,0);
             ctx->IASetInputLayout(nullptr);ctx->Draw(3,0);ctx->OMSetRenderTargets(0,nullptr,nullptr);
         }else ctx->ClearRenderTargetView(target.Get(),clear);
-        canvas->BeginDraw();canvas->SetTransform(D2D1::Matrix3x2F::Scale(w/1600.f,h/900.f));
+        paper=HudViewport(float(w),float(h));
+        canvas->BeginDraw();
+        canvas->SetTransform(D2D1::Matrix3x2F::Scale(paper.scale,paper.scale)*
+                             D2D1::Matrix3x2F::Translation(paper.left,paper.top));
         drawHud(*this,g);check(canvas->EndDraw());
     }
+    HudViewport paper;
     void rect(float x,float y,float a,float b,Color c,float alpha)override{
+        paper.bleed(x,y,a,b);
         brush->SetColor(D2D1::ColorF(c,alpha));canvas->FillRectangle(D2D1::RectF(x,y,x+a,y+b),brush.Get());
     }
     void line(float x,float y,float xx,float yy,Color c,float width,float alpha)override{
@@ -264,9 +270,9 @@ struct Renderer:Canvas {
     void picture(Plate id,float x,float y,float width,float height)override{
         auto* page=plates[int(id)].Get();
         D2D1_SIZE_F source=page->GetSize();
-        float sx=w/1600.f,sy=h/900.f;
-        auto b=fitPlate(id,x*sx,y*sy,width*sx,height*sy,source.width,source.height);
-        canvas->DrawBitmap(page,D2D1::RectF(b.x/sx,b.y/sy,(b.x+b.w)/sx,(b.y+b.h)/sy));
+        paper.bleed(x,y,width,height);
+        auto b=fitPlate(id,x,y,width,height,source.width,source.height);
+        canvas->DrawBitmap(page,D2D1::RectF(b.x,b.y,b.x+b.w,b.y+b.h));
     }
     void capture(const std::wstring& path){
         ComPtr<ID3D11Texture2D> bb,tmp;check(swap->GetBuffer(0,IID_PPV_ARGS(bb.GetAddressOf())));
