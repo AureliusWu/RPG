@@ -98,6 +98,7 @@ void ASeaGameMode::BeginPlay()
     Audio = NewObject<USeaAudio>(this);
     Audio->Volume(Simulation.volume);
     Audio->Init();
+    Proof.AudioReady(GetWorld(),Audio->SampleCount());
     PC->bAutoManageActiveCameraTarget = false;
     PC->SetViewTarget(View);
     PC->bShowMouseCursor = true;
@@ -308,5 +309,6 @@ void ASeaGameMode::Tick(float DeltaSeconds)
 void ASeaGameMode::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
     if (!Proof.Active()) Profiles.sync(Simulation, 0.f, true);
+    Proof.AudioStop(GetWorld());
     Super::EndPlay(EndPlayReason);
 }

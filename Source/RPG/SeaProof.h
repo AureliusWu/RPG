@@ -3,6 +3,9 @@
 #include "CoreMinimal.h"
 #include "Core/Proof.h"
 
+class UWorld;
+class FSeaMixMeter;
+
 // Opt-in, offline check of actual packaged gameplay. Requires an explicit
 // isolated user directory. It cannot import or save a player's progress.
 struct FSeaProof
@@ -10,9 +13,25 @@ struct FSeaProof
     bool Start();
     bool Advance(tide::Game& Game);
     void Photograph(const tide::Game& Game);
+    void AudioReady(UWorld* World, int32 SampleCount);
+    void AudioStop(UWorld* World);
     bool Active() const { return bActive; }
 private:
     void Log(const FString& Message) const;
+    void Measure(const tide::Game& Game,double Step);
+    void WriteMetrics();
+    TSharedPtr<FSeaMixMeter, ESPMode::ThreadSafe> Meter;
+    struct Segment {
+        float Ms;
+        uint8 Stage;
+        uint8 Flags;
+        int32 Input;
+    };
+    TArray<Segment> Segments;
+    int32 Rate = 60, SpotStart = -1, SpotEnd = -1;
+    double SpotClock = -1, SpotAt = 0;
+    int32 LastStage = -1;
+    bool bMeasureAudio = false;
     FString Folder;
     tide::proof::Playback Replay;
     double Started = 0, LastLog = 0, NearSince = 0;
@@ -23,8 +42,6 @@ private:
     uint32 Landings = 0, Battles = 0;
     bool bActive = false, bQuick = false, bFinished = false, bSuccess = false;
     bool bSnapshots = false, bTitleTaken = false;
-#if WITH_EDITOR
     TArray<int32> SelectedInputs;
     int32 NextInput = 0;
-#endif
 };

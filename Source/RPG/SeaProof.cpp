@@ -47,7 +47,6 @@ bool FSeaProof::Start()
         bFinished = true;
         return true;
     }
-#if WITH_EDITOR
     if (bQuick && FParse::Param(Cmd, TEXT("ProofCuts")))
     {
         const FString List = Folder / TEXT("frames.txt");
@@ -73,9 +72,23 @@ bool FSeaProof::Start()
             return true;
         }
     }
-#endif
+    bMeasureAudio = FParse::Param(Cmd,TEXT("ProofSound")) &&
+        (FParse::Param(Cmd,TEXT("NonRealtimeAudio")) || FParse::Param(Cmd,TEXT("DeterministicAudio")));
+    FParse::Value(Cmd,TEXT("ProofFPS="),Rate);
+    Rate = FMath::Clamp(Rate,30,240);
+    if(bQuick&&FParse::Value(Cmd,TEXT("ProofFocus="),SpotStart))
+    {
+        int32 Span=0;
+        if(SpotStart<0 || SpotStart>=int32(Replay.frames.size()) || !SelectedInputs.IsEmpty() ||
+            !FParse::Value(Cmd,TEXT("ProofSpan="),Span) || Span<1 || Span>int32(Replay.frames.size())-SpotStart)
+        {
+            Log(TEXT("FAILED invalid real-time sample range"));bFinished=true;return true;
+        }
+        SpotEnd=SpotStart+Span;
+    }
     Log(FString::Printf(TEXT("START %s inputs=%d"), bQuick ? TEXT("accelerated") : TEXT("real-time"), int32(Replay.frames.size())));
-    if (GEngine && !bQuick) GEngine->SetMaxFPS(30.f);
+    Log(FString::Printf(TEXT("SETUP rate=%d start=%d end=%d"),Rate,SpotStart,SpotEnd));
+    if (GEngine && !bQuick) GEngine->SetMaxFPS(float(Rate));
     return true;
 }
 
@@ -88,9 +101,7 @@ bool FSeaProof::Advance(tide::Game& Game)
         Started = LastFrame = Now;
         return true;
     }
-#if WITH_EDITOR
     if (!SelectedInputs.IsEmpty() && FScreenshotRequest::IsScreenshotRequested()) return true;
-#endif
     double Step = Now - LastFrame;
     ++RenderCount;
     if (Step > .08) ++Slow;
@@ -99,8 +110,20 @@ bool FSeaProof::Advance(tide::Game& Game)
     const double Wall = Now - Started;
     // Quick checks coalesce rendering, never simulation steps. In timed mode
     // use the monotonic system clock, including loading and presentation.
+    const bool bSpot = SpotStart >= 0 && int32(Replay.index) >= SpotStart && int32(Replay.index) < SpotEnd;
+    if(bSpot && SpotClock < 0.)
+    {
+        SpotClock=Now;SpotAt=Replay.elapsed;
+        Log(FString::Printf(TEXT("FOCUS wall=%.3f input=%d"),Wall,int32(Replay.index)));
+        if(GEngine)GEngine->SetMaxFPS(float(Rate));
+    }
+    else if(!bQuick || bSpot) Measure(Game,Step);
+    const bool bBatch = bQuick&&!bSpot;
+    const double Target = bSpot ? Now-SpotClock+SpotAt : Wall;
     int32 Inputs = 0;
-    while (!Replay.done() && (bQuick || Replay.elapsed + Replay.frames[Replay.index].dt <= Wall) && Inputs < 90)
+    Game.sounds.clear();
+    std::vector<std::string> Played;
+    while (!Replay.done() && (bBatch || Replay.elapsed + Replay.frames[Replay.index].dt <= Target) && Inputs < 90)
     {
         ++Inputs;
         if (!Replay.step(Game))
@@ -111,9 +134,9 @@ bool FSeaProof::Advance(tide::Game& Game)
             bFinished = true;
             return false;
         }
-#if WITH_EDITOR
+        if(!bBatch) Played.insert(Played.end(),Game.sounds.begin(),Game.sounds.end());
         if (SelectedInputs.IsValidIndex(NextInput) && int32(Replay.index) == SelectedInputs[NextInput]) break;
-#endif
+        if (int32(Replay.index)==SpotStart||int32(Replay.index)==SpotEnd) break;
         if (Game.stage() != PreviousSea || Game.save.trip.lamps() != PreviousLights)
         {
             PreviousSea = Game.stage();
@@ -123,17 +146,24 @@ bool FSeaProof::Advance(tide::Game& Game)
             break;
         }
     }
+    if(!bBatch)Game.sounds.swap(Played);
+    if(bSpot&&int32(Replay.index)==SpotEnd)
+    {
+        Log(FString::Printf(TEXT("END_FOCUS input=%d seconds=%.3f wall=%.3f"),SpotEnd,Replay.elapsed-SpotAt,Now-SpotClock));
+        if(GEngine)GEngine->SetMaxFPS(0.f);
+    }
     if (Wall - LastLog >= 60.)
     {
         LastLog = Wall;
-        Log(FString::Printf(TEXT("STATUS wall=%.1f input=%.2f site=%d frame=%d"), Wall, Replay.elapsed, Game.run.site, RenderCount));
+        Log(FString::Printf(TEXT("STATUS wall=%.1f input=%.2f stage=%d site=%d frame=%d"), Wall, Replay.elapsed, Game.stage(),Game.below()?Game.echo.active:Game.run.site, RenderCount));
     }
     if (Replay.done())
     {
         const bool Crown = Game.mode == tide::Mode::Victory && Game.save.won;
-        const bool Quay = Game.below() && Game.save.bells.place == tide::maxDistrict &&
-            Game.playing() && Game.canDepart() && Game.pier() == Game.reachMap().find(tide::Job::Ferry);
-        bSuccess = Game.seaComplete() && (Crown || Quay);
+        const bool Farewell = Game.below() && Game.save.bells.place == tide::Zenith &&
+            Game.mode == tide::Mode::Dusk && Game.save.bells.finish > 0 && Game.canDepart();
+        bSuccess = Game.seaComplete() && (Crown || Farewell);
+        WriteMetrics();
         Log(FString::Printf(TEXT("BELLS place=%d stories=%d ending=%d weapon=%d"),
             Game.save.bells.place,Game.save.bells.stories(),Game.save.bells.finish,Game.save.weapon));
         Log(FString::Printf(TEXT("%s seconds=%.3f wall=%.3f active=%.3f frames=%d slow=%d longest_ms=%.2f kills=%d deaths=%d quests=%d stars=%d"),
@@ -146,7 +176,6 @@ bool FSeaProof::Advance(tide::Game& Game)
 
 void FSeaProof::Photograph(const tide::Game& Game)
 {
-#if WITH_EDITOR
     if (!SelectedInputs.IsEmpty())
     {
         if (SelectedInputs.IsValidIndex(NextInput) && SelectedInputs[NextInput] == int32(Replay.index)
@@ -157,7 +186,6 @@ void FSeaProof::Photograph(const tide::Game& Game)
         }
         return;
     }
-#endif
     if (!bSnapshots || FScreenshotRequest::IsScreenshotRequested()) return;
     auto Capture = [&](const FString& Name)
     {
@@ -167,6 +195,11 @@ void FSeaProof::Photograph(const tide::Game& Game)
     {
         bTitleTaken = true;
         Capture(TEXT("title"));
+    }
+    if (Game.mode == tide::Mode::Dusk)
+    {
+        Capture(TEXT("farewell"));
+        return;
     }
     if (Game.mode == tide::Mode::Victory)
     {

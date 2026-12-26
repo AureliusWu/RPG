@@ -5,7 +5,11 @@ param(
     [Parameter(Mandatory)][string]$Replay,
     [switch]$Quick,
     [switch]$Screens,
-    [int]$Width=1280,
+    [ValidateRange(640,7680)][int]$Width=1280,
+    [ValidateRange(30,240)][int]$Fps=60,
+    [switch]$WithAudio,
+    [int]$Focus=-1,
+    [int]$Span=0,
     [string]$Work,
     [string]$FrameList
 )
@@ -21,10 +25,19 @@ $Output = New-Item -ItemType Directory -Path (Join-Path $UserDir 'Saved\VoyagePr
 $Report = Join-Path $Output.FullName 'proof.log'
 Copy-Item -LiteralPath $Source -Destination (Join-Path $Output.FullName 'controls.replay')
 $Height = [int]($Width * 9 / 16)
-$Options = @('-VoyageProof', '-unattended', '-RenderOffscreen', '-windowed', '-NoSplash', '-NoSound',
+$Options = @('-VoyageProof', '-unattended', '-RenderOffscreen', '-windowed', '-NoSplash', "-ProofFPS=$Fps",
     '-NoVSync', '-NoCrashDialog', '-NoScreenMessages', '-ForceRes', "-ResX=$Width", "-ResY=$Height", ('-UserDir="{0}"' -f $UserDir))
+if ($WithAudio) { $Options += '-NonRealtimeAudio','-ProofSound' }
+else { $Options += '-NoSound' }
+if ([IO.Path]::GetFileNameWithoutExtension($Binary) -eq 'UnrealEditor') {
+    $Options = @(('"{0}\RPG.uproject"' -f $Root),'-game','-NoLiveCoding','-NoP4') + $Options
+}
+if ($Focus -ge 0 -or $Span) {
+    if ($FrameList -or $Focus -lt 0 -or $Span -lt 1) { throw 'Select one real-time range using -Focus and -Span without -FrameList.' }
+    $Options += "-ProofFocus=$Focus", "-ProofSpan=$Span"
+    $Quick = $true
+}
 if ($FrameList) {
-    if ([IO.Path]::GetFileNameWithoutExtension($Binary) -ne 'UnrealEditor') { throw 'Frame lists require the UE editor in standalone mode.' }
     $Requested = @(Get-Content -LiteralPath $FrameList -Encoding ascii)
     if ($Requested.Count -lt 1 -or $Requested.Count -gt 2400) { throw 'Select between 1 and 2400 frames.' }
     $Last = -1
@@ -33,14 +46,16 @@ if ($FrameList) {
         $Last = [int]$Line
     }
     $Requested | Set-Content -LiteralPath (Join-Path $Output.FullName 'frames.txt') -Encoding ascii
-    $Options = @(('"{0}\RPG.uproject"' -f $Root),'-game','-NoLiveCoding','-NoP4','-ProofCuts') + $Options
+    $Options += '-ProofCuts'
     $Quick = $true
 }
 if ($Quick) { $Options += '-ProofQuick' }
 if ($Screens) { $Options += '-ProofScreens' }
 Write-Host "Verification report $Report"
+$Launch = [Diagnostics.Stopwatch]::StartNew()
 $Game = Start-Process -FilePath $Binary -ArgumentList $Options -WorkingDirectory (Split-Path $Binary -Parent) -WindowStyle Hidden -PassThru -Wait
 if (!(Test-Path -LiteralPath $Report)) { throw "No verification report. Process result $($Game.ExitCode)" }
+$Launch.Stop()
 $Lines = Get-Content -LiteralPath $Report -Encoding UTF8
 $Lines | Select-Object -Last 6
 if ($Game.ExitCode -ne 0 -or $Lines[-1] -notmatch '^PASS seconds=([0-9.]+) wall=([0-9.]+)') {
@@ -51,6 +66,21 @@ if (!$Quick) {
     $Wall = [double]$Matches[2]
     if ([Math]::Abs($Duration - $Wall) -gt 2) { throw "Clock divergence of $($Duration - $Wall) seconds" }
 }
+if ($Focus -ge 0) {
+    $Line = $Lines | Where-Object { $_ -match '^END_FOCUS ' } | Select-Object -First 1
+    if ($Line -notmatch 'seconds=([0-9.]+) wall=([0-9.]+)' -or [Math]::Abs([double]$Matches[1]-[double]$Matches[2]) -gt 1.0) {
+        throw 'Invalid clock in real-time sample.'
+    }
+}
+if ($WithAudio) {
+    $Meter = $Lines | Where-Object { $_ -match '^AUDIO ' } | Select-Object -First 1
+    if ($Meter -notmatch 'audible=([1-9][0-9]*) .*rms=([0-9.]+)' -or [double]$Matches[2] -le 0) {
+        throw 'No signal reached the game master submix.'
+    }
+    Write-Host $Meter
+}
+$Lines | Where-Object { $_ -match '^FRAMES group=(overall|crowd|tide|boss) ' }
+Write-Host ('Process duration {0:F3} seconds' -f $Launch.Elapsed.TotalSeconds)
 if ($FrameList) {
     $Taken = @(Get-ChildItem -LiteralPath $Output.FullName -Filter 'take-*.png' -File)
     if ($Taken.Count -ne $Requested.Count) { throw "Captured $($Taken.Count) of $($Requested.Count) frames." }
@@ -61,4 +91,7 @@ if ($FrameList) {
     }
     Write-Host "Captured $($Taken.Count) frames."
 }
-if (Test-Path -LiteralPath (Join-Path $UserDir 'Saved\SaveGames\eight-seas.sav')) { throw 'Validation must not create a profile.' }
+$Saves = Join-Path $UserDir 'Saved\SaveGames'
+if ((Test-Path -LiteralPath $Saves) -and (Get-ChildItem -LiteralPath $Saves -File -Filter '*.sav*')) {
+    throw 'Validation must not create a profile.'
+}
