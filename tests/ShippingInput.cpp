@@ -37,10 +37,10 @@ void send(const Session& own,UINT msg,WPARAM key=0,LPARAM event=0){
     check(own.window&&id==own.pid,"Unexpected handle");
     check(PostMessageW(own.window,msg,key,event)!=FALSE,"Window message failed");
 }
-void press(const Session& own,int key){
+void press(const Session& own,int key,DWORD duration=96){
     LPARAM scan=1|(MapVirtualKeyW(key,MAPVK_VK_TO_VSC)<<16);
     if(key>=VK_LEFT&&key<=VK_DOWN)scan|=1U<<24;
-    send(own,WM_KEYDOWN,key,scan);Sleep(96);
+    send(own,WM_KEYDOWN,key,scan);Sleep(duration);
     send(own,WM_KEYUP,key,scan|(3U<<30));Sleep(206);
 }
 void focus(const Session& own){
@@ -66,16 +66,27 @@ void current(const fs::path& root,int mode,int row,int slot){
     std::fprintf(stderr,"Expected %s but saw %s\n",expected.c_str(),last.c_str());
     check(false,"Window state did not follow input");
 }
+bool sameExceptTime(const std::string& a,const std::string& b){
+    std::istringstream x(a),y(b);
+    std::string first,second;
+    int i=0;
+    while(x>>first){
+        if(!(y>>second))return false;
+        if(first!=second&&i!=15)return false;
+        ++i;
+    }
+    return i>70&&!(y>>second);
+}
 void run(const Session& own,int pass,const fs::path& base,bool extended){
     const auto dir=base/L"Saved"/L"SaveGames",first=dir/L"bell-01.sav",second=dir/L"bell-02.sav";
     RECT r={};GetClientRect(own.window,&r);
     std::printf("Startup pass=%d width=%ld height=%ld private pid=%lu\n",pass,r.right,r.bottom,own.pid);std::fflush(stdout);
     check((pass==1&&r.right==1280&&r.bottom==720)||(pass==2&&r.right==1024&&r.bottom==768)||
-          (pass==3&&r.right==2560&&r.bottom==1080),"Window ignored requested resolution");
+          (pass==3&&r.right==2560&&r.bottom==1080)||(pass==4&&r.right==1920&&r.bottom==1080),"Window ignored requested resolution");
     if(!IsWindowVisible(own.window))ShowWindowAsync(own.window,SW_SHOW);
     focus(own);
     auto button=[&](int key){press(own,key);};
-    current(base,0,0,pass==1?1:2);
+    current(base,0,0,pass==4?3:pass==1?1:2);
     if(pass==1){
         check(!fs::exists(first),"Title wrote progress");
         button(VK_RETURN);Sleep(1100); // ASH5 victory
@@ -114,7 +125,7 @@ void run(const Session& own,int pass,const fs::path& base,bool extended){
         if(extended)check(text.find(" KEYS 25 ")!=std::string::npos,"Key binding was not saved");
         check(untouched==read(first),"Unexpected edit to slot one");
         std::puts("PASS reload, inactive and active messages, slot isolation.");
-    }else{
+    }else if(pass==3){
         const auto a=read(first),b=read(second);
         check(b.find(" KEYS 25 ")!=std::string::npos&&b.find(" AUDIO 0.699")!=std::string::npos&&
               b.find(" 0.900")!=std::string::npos,"Reloaded controls or gains differ");
@@ -126,12 +137,24 @@ void run(const Session& own,int pass,const fs::path& base,bool extended){
         check(read(first)==a&&read(second)==b,"Returning from training changed an existing slot");
         button(VK_F1);button('K');button(VK_RETURN);current(base,1,0,2);
         std::puts("PASS ultrawide, persistent controls and gains, school entry, pause and return.");
+    }else{
+        button(VK_RETURN);Sleep(1140);current(base,1,0,3);
+        press(own,'A',587);button('E');current(base,21,14,3);
+        for(int k=0;k<3;k++)button(VK_DOWN);
+        button(VK_RETURN);current(base,41,5,3);
+        button('M');button(VK_RIGHT);button(VK_RETURN);current(base,1,0,3);
+        button('E');button('J');button('M');current(base,45,0,3);
+        button(VK_ESCAPE);button(VK_ESCAPE);current(base,42,0,3);
+        button(VK_UP);button(VK_RETURN);current(base,41,5,3);
+        button(VK_ESCAPE);current(base,21,17,3);
+        button(VK_RETURN);button(VK_RETURN);current(base,1,0,3);
+        std::puts("PASS 1080p, walk to ferry, choose watch six, summon, pause, book, back and re-enter.");
     }
     check(!fs::exists(dir/L"bell-01.sav.part")&&!fs::exists(dir/L"bell-02.sav.part"),"Staged file left behind");
 }
 }
 int wmain(int argc,wchar_t** argv){
-    if(argc<4){std::puts("InputCheck Shipping.exe victory.test new-folder [extended]");return 2;}
+    if(argc<4){std::puts("InputCheck Shipping.exe victory.test new-folder [extended [night-6.test]]");return 2;}
     const fs::path exe=fs::absolute(argv[1]),area=fs::absolute(argv[3]);
     const fs::path dir=area/L"Saved"/L"SaveGames",profile=dir/L"eight-seas.sav";
     const auto old=read(argv[2]);
@@ -144,9 +167,14 @@ int wmain(int argc,wchar_t** argv){
         DESKTOP_CREATEWINDOW|DESKTOP_CREATEMENU|DESKTOP_READOBJECTS|DESKTOP_WRITEOBJECTS|DESKTOP_ENUMERATE,nullptr);
     if(!isolated||!SetThreadDesktop(isolated))return 2;
     int status=0;
-    for(int pass=1;pass<=(argc>4?3:2)&&!status;++pass){
+    for(int pass=1;pass<=(argc>5?4:argc>4?3:2)&&!status;++pass){
         const auto first=dir/L"bell-01.sav",second=dir/L"bell-02.sav";
         const std::string priorA=read(first),priorB=read(second);
+        const auto third=dir/L"bell-03.sav";
+        if(pass==4){
+            if(fs::exists(third)||!fs::copy_file(argv[5],third))return 2;
+            fs::last_write_time(third,fs::file_time_type::clock::now());
+        }
         Session own;
         try{
             STARTUPINFOW si{};si.cb=sizeof(si);si.lpDesktop=name.data();
@@ -154,7 +182,8 @@ int wmain(int argc,wchar_t** argv){
             PROCESS_INFORMATION pi{};
             std::wstring command=L"\""+exe.wstring()+L"\" -UserDir=\""+area.wstring()+
                 L"\" -windowed -nosound -unattended -VoyageWindowTest -NoSplash -NoCrashDialog -NoScreenMessages -ForceRes -VSync "+
-                (pass==1?L"-ResX=1280 -ResY=720":pass==2?L"-ResX=1024 -ResY=768":L"-ResX=2560 -ResY=1080");
+                (pass==1?L"-ResX=1280 -ResY=720":pass==2?L"-ResX=1024 -ResY=768":
+                    pass==3?L"-ResX=2560 -ResY=1080":L"-ResX=1920 -ResY=1080");
             check(CreateProcessW(exe.c_str(),command.data(),nullptr,nullptr,FALSE,0,nullptr,exe.parent_path().c_str(),&si,&pi)!=FALSE,"Launch failed");
             CloseHandle(pi.hThread);own.pid=pi.dwProcessId;own.process=pi.hProcess;
             for(int i=0;i<450&&!own.window;i++){
@@ -180,6 +209,11 @@ int wmain(int argc,wchar_t** argv){
         if(pass==3){
             if(read(first)!=priorA||read(second)!=priorB){std::fputs("Closing in training changed saves.\n",stderr);status=1;}
             else if(!status)std::puts("PASS both profiles unchanged after closing the game in a lesson.");
+        }
+        if(pass==4){
+            if(read(first)!=priorA||read(second)!=priorB||!sameExceptTime(read(argv[5]),read(third))){
+                std::fputs("Closing mid-watch changed a protected value.\n",stderr);status=1;
+            }else if(!status)std::puts("PASS all three save records intact after closing mid-watch, except for elapsed time.");
         }
         if(read(profile)!=old){std::fprintf(stderr,"Legacy file altered\n");status=1;}
     }

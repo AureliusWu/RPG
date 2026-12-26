@@ -14,6 +14,8 @@ def classify(row, previous):
         return '阵亡重试'
     if mode != 1:
         return '菜单和阅读'
+    if stage == 27 and int(row.get('watch', -1)) >= 0:
+        return '交战和机关'
     if stage == 25:
         return '交战和机关' if int(row['task']) in (3,5,7,12,13,14,15) else '移动探索'
     if int(row['arena']) or int(row['site']) >= 0 or row.get('alert')=='1' or row.get('inTrial')=='1':
@@ -42,6 +44,11 @@ def summarise(source):
             if stage==25 or mode==29:
                 route = int(r['course'])
                 key = f'夜航 {1+route}' if route<6 else f'远航 {route-5}'
+            elif stage==27:
+                night=int(r['watch'])
+                if not 0 <= night <= 5:
+                    raise ValueError(f'Bad night at frame {count}')
+                key=f'借影灯塔 {night+1}'
             elif stage==26:
                 key = '灯下遗迹 ' + r.get('vault','')
             elif stage < 9:

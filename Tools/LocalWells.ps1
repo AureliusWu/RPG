@@ -1,24 +1,26 @@
 # Extract optional local practice slots from an ordinary full-route input
 # recording, never from a player's profile or an edited state.
 [CmdletBinding()]
-param([Parameter(Mandatory)][string]$Package,[Parameter(Mandatory)][string]$Replay)
+param([Parameter(Mandatory)][string]$Package,[Parameter(Mandatory)][string]$Replay,[switch]$Watch)
 $ErrorActionPreference='Stop'
 $Root=(Resolve-Path -LiteralPath $Package).Path
 $Source=(Resolve-Path -LiteralPath $Replay).Path
 $Checker=Join-Path (Split-Path $PSScriptRoot -Parent) 'Intermediate\Voyage\routecheck.exe'
 $Binary=Join-Path $Root 'AshTide-UE59\RPG\Binaries\Win64\RPG-Win64-Shipping.exe'
-$Saves=Join-Path $Root 'LocalWells\Saved\SaveGames'
-$Shortcut=Join-Path $Root '从灯下遗迹开始.cmd'
+$Folder=if ($Watch) {'LocalNight'} else {'LocalWells'}
+$Entry=if ($Watch) {'从借影灯塔开始.cmd'} else {'从灯下遗迹开始.cmd'}
+$Saves=Join-Path $Root ($Folder+'\Saved\SaveGames')
+$Shortcut=Join-Path $Root $Entry
 if (!(Test-Path -LiteralPath $Binary -PathType Leaf)) {throw 'No Shipping executable'}
 if ((Test-Path -LiteralPath $Saves) -or (Test-Path -LiteralPath $Shortcut)) {throw 'Already prepared. Preserve this profile.'}
-$TestSlots=@(1,4,8)
+$TestSlots=if ($Watch) {'dusk','night-3','night-6'} else {'well-1','well-4','well-8'}
 $Work=(New-Item -ItemType Directory -Path (Join-Path (Split-Path $Checker -Parent) ('Wells-'+[guid]::NewGuid().ToString('N')))).FullName
 for($i=0;$i -lt 3;$i++){
     $Name='bell-0'+($i+1)+'.sav'
     Push-Location -LiteralPath $Work
     try {
-        & $Checker waypoint $Source ('well-'+$TestSlots[$i]) $Name
-        if ($LASTEXITCODE -ne 0) { throw 'Route did not reach the requested vault.' }
+        & $Checker waypoint $Source $TestSlots[$i] $Name
+        if ($LASTEXITCODE -ne 0) { throw 'Route did not reach the requested checkpoint.' }
     } finally {
         Pop-Location
     }
@@ -46,6 +48,7 @@ $Command=@'
 cd /d "%~dp0"
 start "" "%~dp0AshTide-UE59\RPG\Binaries\Win64\RPG-Win64-Shipping.exe" -UserDir="%~dp0LocalWells"
 '@
+$Command=$Command.Replace('LocalWells',$Folder)
 [IO.File]::WriteAllText($Shortcut,$Command.Replace([string][char]13,'').Replace([string][char]10,[Environment]::NewLine)+[Environment]::NewLine,[Text.Encoding]::ASCII)
 $Note=@'
 双击“从灯下遗迹开始.cmd”，在标题页用左右键选择存档，再按回车继续。
@@ -59,4 +62,28 @@ $Note=@'
 这个入口独立保存到 LocalWells\Saved\SaveGames。下次从这里启动可继续，不会覆盖日常存档。
 本地体验入口和示例档仅供内测，不在两个 ZIP 内。
 '@
-[IO.File]::WriteAllText((Join-Path $Root '遗迹入口说明.txt'),$Note,[Text.UTF8Encoding]::new($true))
+$Name='遗迹入口说明.txt'
+if($Watch){
+    $Name='守夜入口说明.txt'
+    $Note=@'
+《烬潮 · 归钟》    借影灯塔
+
+双击“从借影灯塔开始.cmd”，标题页用左右键选择示例档，按回车继续旅途。
+靠近灯台左手边的青灯，按 E 换乘，在右列最下方选“借影灯塔 / 守夜”。
+三个存档都来自一条从头开始的输入记录，已经打完钟庭终战。
+
+一号位    第一夜    借火堤。先站进一枚灯印，按 E，把影子留在这里。
+                    自己跑进另一枚灯印，等灯线变成金色，按 J 一起出刀。
+二号位    第三夜    潮线织坊。让灯线穿过红结，再挥刀。先前两夜已解锁风暴。
+三号位    第六夜    鲸背上的灯塔。钟声响起时远离红线，鲸腹上锁后先解赤索。
+
+守夜航图可用左右键试不同的武器，用 M 更换灯芯，已通过的夜晚可用 K 开启风暴。
+进入关卡后用 M 查看手册。普通难度失手可从本更重试，风暴从初更重新开始。
+只保存已完成的夜晚、最佳时间和灯的选择。离开时装备、余烬和药剂都会还原。
+结尾选灯后回到航图，按 Esc 离开，再退出换乘菜单，走到安静的地方看它跟着你。
+
+本入口独立保存在 LocalNight\Saved\SaveGames。再次从这里启动可继续，不会覆盖日常存档。
+本地体验入口和示例档仅供内测，不在两个 ZIP 内。
+'@
+}
+[IO.File]::WriteAllText((Join-Path $Root $Name),$Note,[Text.UTF8Encoding]::new($true))

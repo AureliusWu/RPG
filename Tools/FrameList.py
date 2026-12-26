@@ -49,6 +49,17 @@ def frames(trace):
                 keep(f'letter-{stage}')
             if mode == 1 and not early:
                 keep(f'landing-{stage}', 35)
+            if stage == 27 and mode == 1:
+                night = int(row['watch'])
+                keep(f"watch-{night}-{row['round']}", 62)
+                if int(row['chain']) > 0:
+                    keep('watch-chain', 12)
+                if int(row['shade']) and int(row['duty']) == 0:
+                    keep('watch-twins', 10)
+                if int(row['embers']) > 1:
+                    keep('watch-meteor', 42)
+                if int(row['arena']) and phase > 0:
+                    keep(f'watch-whale-{phase}', 80)
             if stage == 26:
                 room = int(row['vault'])
                 keep(f'delve-{room}', 35)
@@ -93,8 +104,9 @@ def write(trace):
     shape = {'title', 'landing-0', 'letter-9', 'cross-1', 'menu35', 'viceroy-4-2',
              'menu19', 'sail-0-1', 'menu31', 'boss-boat-3', 'boss-22-2',
              'light-island', 'light-city', 'menu38', 'drill-0', 'book-1', 'book-2',
-             'result-5', 'conclusion'}
-    essential = ('blocked-', 'warning-', 'menu', 'landing-', 'letter-', 'delve-', 'cross-', 'vault-danger-', 'viceroy-',
+             'result-5', 'menu41', 'menu42', 'menu43', 'menu44', 'menu45', 'watch-2-0',
+             'watch-chain', 'watch-meteor', 'watch-whale-3', 'conclusion'}
+    essential = ('watch-', 'blocked-', 'warning-', 'menu', 'landing-', 'letter-', 'delve-', 'cross-', 'vault-danger-', 'viceroy-',
                  'boss-', 'light-', 'parry-', 'arrival-', 'book-', 'drill-', 'result-', 'parried-')
     extras = {'signal-0-1', 'signal-1-2', 'signal-13-1', 'signal-22-2', 'title', 'conclusion', 'sail-0-0', 'sail-0-1', 'sail-0-3', 'sail-1-2', 'sail-1-3',
               'sail-3-4', 'sail-4-2', 'sail-4-3', 'sail-6-1', 'sail-7-2', 'sail-8-1', 'sail-10-1',

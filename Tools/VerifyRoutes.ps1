@@ -12,8 +12,10 @@ if (Test-Path -LiteralPath $Results) { throw 'Choose a fresh results directory.'
 $Results = (New-Item -ItemType Directory -Path $Results).FullName
 $Steps = [ordered]@{
     'main' = 'main 60 bells'
-    'all' = 'all 60 bells lights'
-    'alt' = 'all 60 bells alternate lights'
+    'all' = 'all 60 bells lights vigil'
+    'alt' = 'all 60 bells alternate lights vigil'
+    'short' = 'all 60 bells lights'
+    'storm' = 'all 60 bells lights nightplus'
     'long' = 'all 60 bells'
     'school' = 'main 60 bells lights school'
     'legacy' = 'all 60 bells legacy'
@@ -31,6 +33,8 @@ $Steps = [ordered]@{
 foreach ($i in 0..4) { $Steps["arm$i"] = "main 60 bells arm $i" }
 if ($Extra) {
     foreach ($hz in 30,60,144) {
+        $Steps["vigil-$hz"] = "main $hz bells lights vigil"
+        $Steps["storm-$hz"] = "all $hz bells lights jitter nightplus"
         $Steps["school-$hz"] = "main $hz bells school jitter"
         $Steps["all-$hz"] = "all $hz bells lights jitter"
         $Steps["alt-$hz"] = "all $hz bells lights alternate"
@@ -46,7 +50,7 @@ function Invoke-RouteCheck {
     $Code = $LASTEXITCODE
     if ($Code) { Get-Content -LiteralPath $Output -Tail 15; throw "$Name failed with exit $Code" }
     $Lines = Get-Content -LiteralPath $Output
-    $Notes = $Lines | Where-Object {$_ -match '^(?: *ENDING|BELLS total|SHIPS |VAULTS |LAMPS |Verified .+ frames)'}
+    $Notes = $Lines | Where-Object {$_ -match '^(?: *ENDING|BELLS total|SHIPS |VAULTS |LAMPS |VIGIL |Verified .+ frames)'}
     $Summary.Add([pscustomobject]@{Case=$Name; Controls=$Options -join ' '; Exit=$Code; Result=$Notes -join ' | '})
     $Summary | ConvertTo-Csv | Where-Object {$_ -notlike '#TYPE *'} | Set-Content -LiteralPath (Join-Path $Results 'checks.csv') -Encoding UTF8
     Write-Output ("PASS {0,-13} {1}" -f $Name, ($Notes | Where-Object {$_ -like 'BELLS total*'}))
@@ -58,7 +62,7 @@ $Fights = Import-Csv -LiteralPath (Join-Path $Results 'balance.csv')
 if ($Fights.Count -ne 980) { throw 'Incomplete comparison set' }
 foreach ($Name in $Steps.Keys) {
     $Options = $Steps[$Name].Split(' ')
-    if ($Record -and $Name -in 'main','all','long','alt','school') {
+    if ($Record -and $Name -in 'main','all','long','alt','school','short','storm') {
         $Options += @('record', (Join-Path $Results "$Name.replay"))
     }
     Invoke-RouteCheck -Name $Name -Options $Options
