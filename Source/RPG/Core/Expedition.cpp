@@ -175,6 +175,7 @@ void Game::atSea(float dt,Input in){
 
     if(in.use&&hero.state==Act::Idle){
         int near=nearby();
+        if(near==14){enter(Mode::Wake);cue("seal");return;}
         if(near==7){enter(Mode::Atlas);cursor=land();dockChoice=chartSelection(cursor);cue("click");return;}
         if(near==8){
             atHarbour(here);enter(Mode::Rest);return;

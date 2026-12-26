@@ -5,7 +5,7 @@
 namespace tide {
 std::string Game::serialize()const{
     std::ostringstream s;
-    s<<std::setprecision(12)<<"ASH5 "<<save.cycle<<' '<<save.seals<<' '<<save.choice<<' '<<save.checkpoint<<' '<<save.purse<<' '<<save.lost
+    s<<std::setprecision(12)<<"ASH6 "<<save.cycle<<' '<<save.seals<<' '<<save.choice<<' '<<save.checkpoint<<' '<<save.purse<<' '<<save.lost
       <<' '<<save.deaths<<' '<<save.loot<<' '<<save.kills<<' '<<save.stats[0]<<' '<<save.stats[1]<<' '<<save.stats[2]
       <<' '<<save.grave.x<<' '<<save.grave.z<<' '<<save.seconds<<' '<<save.won<<' '<<volume
       <<' '<<save.vow<<' '<<save.unlocked<<' '<<save.ivory<<' '<<save.quest<<' '<<save.weapon;
@@ -13,17 +13,28 @@ std::string Game::serialize()const{
     s<<' '<<trip.sea<<' '<<trip.graveSea<<' '<<trip.charm<<' '<<trip.gentle<<' '<<trip.tracker<<' '<<trip.music<<' '<<trip.aftermath;
     for(const auto& book:trip.islands)s<<' '<<book.cleared<<' '<<book.seen<<' '<<book.camp<<' '<<book.request;
     if(trip.steady)s<<" STEADY";
+    const auto& b=save.bells;
+    s<<" BELLS "<<b.place<<' '<<b.last<<' '<<b.ashes<<' '<<b.discovered<<' '<<b.gifts<<' '<<b.post<<' '<<b.finish<<' '<<b.craft;
+    for(int v:b.vows)s<<' '<<v;
+    for(const auto& page:b.maps)s<<' '<<page.done<<' '<<page.seen<<' '<<page.rest<<' '<<page.high;
+    s<<" AUDIO "<<musicVolume<<' '<<effectsVolume<<" KEYS";
+    for(int key:keys)s<<' '<<key;
+    for(int pad:pads)s<<' '<<pad;
     s<<" END";
     return s.str();
 }
 bool Game::restore(const std::string& data){
+    float music=.75f,sfx=1.f;
+    Game defaults;
+    auto buttons=defaults.keys;
+    auto controller=defaults.pads;
     std::istringstream s(data);std::string tag;Profile p;float vol=0;
     if(!(s>>tag>>p.cycle>>p.seals>>p.choice>>p.checkpoint>>p.purse>>p.lost>>p.deaths>>p.loot>>p.kills
-        >>p.stats[0]>>p.stats[1]>>p.stats[2]>>p.grave.x>>p.grave.z>>p.seconds>>p.won>>vol)||(tag!="ASH3"&&tag!="ASH4"&&tag!="ASH5"))return false;
+        >>p.stats[0]>>p.stats[1]>>p.stats[2]>>p.grave.x>>p.grave.z>>p.seconds>>p.won>>vol)||(tag!="ASH3"&&tag!="ASH4"&&tag!="ASH5"&&tag!="ASH6"))return false;
     if(!(s>>p.vow>>p.unlocked>>p.ivory))return false;
     if(tag!="ASH3"&&!(s>>p.quest>>p.weapon))return false;
     auto& trip=p.trip;
-    if(tag=="ASH5"){
+    if(tag=="ASH5"||tag=="ASH6"){
         if(!(s>>trip.sea>>trip.graveSea>>trip.charm>>trip.gentle>>trip.tracker>>trip.music>>trip.aftermath))return false;
         for(auto& book:trip.islands){
             if(!(s>>book.cleared>>book.seen>>book.camp>>book.request))return false;
@@ -40,6 +51,39 @@ bool Game::restore(const std::string& data){
             trip.steady=true;
             if(!(s>>end))return false;
         }
+        if(tag=="ASH6"){
+            auto& b=p.bells;
+            if(end!="BELLS"||!(s>>b.place>>b.last>>b.ashes>>b.discovered>>b.gifts>>b.post>>b.finish>>b.craft))return false;
+            if(b.place< -1||b.place>maxDistrict||b.last<0||b.last>maxDistrict||b.ashes< -1||b.ashes>maxDistrict||
+               b.discovered>=mark(maxDistrict+1)||b.gifts>=mark(20)||b.post>=mark(8)||b.finish<0||b.finish>2||
+               b.craft<0||b.craft>8)return false;
+            if(b.place>=0&&(!b.opened(b.place)||trip.sea||p.won))return false;
+            if(b.ashes>=0&&(!b.opened(b.ashes)||trip.graveSea))return false;
+            if(b.discovered&&(!b.opened(0)||!b.opened(b.last)||!trip.aftermath))return false;
+            for(int& v:b.vows)if(!(s>>v)||v<0||v>3)return false;
+            for(int i=0;i<ReachCount;++i){
+                auto& page=b.maps[i];
+                if(!(s>>page.done>>page.seen>>page.rest>>page.high))return false;
+                if(!b.opened(i)){
+                    if(page.done||page.seen!=1||page.rest!=0)return false;
+                    continue;
+                }
+                const auto& ports=reach(i).ports;
+                if(page.seen>=mark(int(ports.size()))||page.done&~page.seen||!(page.seen&1)||
+                   page.rest<0||page.rest>=int(ports.size())||!ports[page.rest].refuge()||!(page.seen&mark(page.rest)))return false;
+            }
+            if(!(s>>end>>music>>sfx)||end!="AUDIO"||!std::isfinite(music)||!std::isfinite(sfx)||music<0||music>1||sfx<0||sfx>1)return false;
+            if(!(s>>end)||end!="KEYS")return false;
+            auto bindings=[&](auto& list,int limit){
+                unsigned assigned=0;
+                for(auto& k:list){
+                    if(!(s>>k)||k<0||k>=limit||(assigned&mark(k)))return false;
+                    assigned|=mark(k);
+                }
+                return true;
+            };
+            if(!bindings(buttons,29)||!bindings(controller,10)||!(s>>end))return false;
+        }
         if(end!="END"||(s>>end))return false;
         if(!trip.unlocked(trip.sea)||!trip.unlocked(trip.graveSea)||!trip.owns(trip.charm))return false;
         if((trip.sea||trip.graveSea||trip.lamps())&&p.seals!=3)return false;
@@ -54,10 +98,13 @@ bool Game::restore(const std::string& data){
         p.won=false;p.checkpoint=1;
     }
     if(!std::isfinite(p.seconds)||!std::isfinite(p.grave.x)||!std::isfinite(p.grave.z)||!std::isfinite(vol))return false;
-    if(trip.graveSea){
+    if(p.bells.ashes>=0){
+        if(reach(p.bells.ashes).locate(p.grave)<0)return false;
+    }else if(trip.graveSea){
         if(!chart(trip.graveSea).walkable(p.grave,trip.islands[trip.graveSea-1]))return false;
     }else if(std::abs(p.grave.x)>32||std::abs(p.grave.z)>40)return false;
-    if(p.weapon<0||p.weapon>2||(p.weapon&&!(p.weapon&p.seals))||
+    if(p.weapon<0||p.weapon>4||(p.weapon>0&&p.weapon<=2&&!(p.weapon&p.seals))||
+        (p.weapon>=3&&!(p.bells.gifts&mark(p.weapon-3)))||
         p.quest<0||p.quest>4||(p.quest>1&&p.seals==0))return false;
     if(p.cycle<1||p.cycle>10000||p.seals<0||p.seals>3||p.checkpoint<0||p.checkpoint>1||
         (p.checkpoint&&p.seals!=3)||p.purse<0||p.lost<0||p.seconds<0||vol<0||vol>1)return false;
@@ -66,6 +113,7 @@ bool Game::restore(const std::string& data){
         p.deaths<0||p.kills<0||p.deaths>100000000||p.kills>100000000||p.seconds>1.e9||(p.won&&p.seals!=3)||(p.ivory&&!p.unlocked)||
         p.purse>100000000||p.lost>100000000)return false;
     for(int v:p.stats)if(v<0||v>8)return false;
-    save=p;volume=vol;hasSave=true;return true;
+    save=p;volume=vol;musicVolume=music;effectsVolume=sfx;keys=buttons;pads=controller;
+    hasSave=true;return true;
 }
 }

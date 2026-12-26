@@ -26,7 +26,7 @@ enum class Trial {
 };
 enum class Role {
     Normal, Lancer, Fencer, Bulwark, Seer, Bellkeeper, Cannoneer, Anchor, Gun,
-    Warden, Beast, Regent
+    Warden, Beast, Regent, Chainhand, Sapper, Harrier, Scribe, Widow, Drummer, WardenBell, Mariner, Double, Cantor
 };
 enum class Pattern {
     Slash, Sweep, Charge, Volley, Rupture, Cones, Wheel, Barrage, Dive, Sickle,

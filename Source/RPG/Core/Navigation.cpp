@@ -3,6 +3,7 @@
 namespace tide {
 int Game::seaSite()const{return frontier()?chart(land()).inside(hero.p):-1;}
 V3 Game::homePoint()const{
+    if(below())return reachMap().ports[sheet().rest].pos()+V3{0,0,1.8f};
     return (frontier()?chart(land()).sites[log().camp]:beacons[save.checkpoint])+V3{0,0,-1.45f};
 }
 bool Game::inBounds(const Fighter& f,V3 p)const{
@@ -59,6 +60,7 @@ int Game::guideStep(int goal)const{
 }
 bool Game::bearing(V3& target)const{
     if(!save.trip.tracker||arena||cryptActive)return false;
+    if(below()){target=routeMark();return length(target-hero.p)>1.4f;}
     if(!frontier()){
         if(save.seals==3){
             target=seaComplete()?crownStone:chartStone;
@@ -95,6 +97,8 @@ void Game::refreshPin(){
     if(run.pin>=0&&(log().done(run.pin)||(sanctuary(run.pin)&&seaSite()==run.pin)))run.pin=-1;
 }
 std::wstring Game::task()const{
+    if(below())return objective();
+    if(save.trip.aftermath&&land()==1&&zone==Harbour)return L"第十七声钟    ·    南侧的空船";
     using W=std::wstring;
     if(!frontier()){
         if(cryptActive)return L"潮骨地窖    /    第 "+std::to_wstring(std::max(1,encounter))+L" 波，共 3 波";
@@ -119,6 +123,7 @@ void Game::embark(int sea,int camp){
         const auto& book=save.trip.islands[sea-1];
         if(!sanctuary(camp)||!(book.seen&mark(camp))||!book.allows(camp))return;
     }
+    save.bells.place=-1;
     save.trip.sea=sea;save.checkpoint=1;
     if(sea)log().camp=camp;
     reset(false);cue("start");

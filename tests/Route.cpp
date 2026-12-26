@@ -394,13 +394,16 @@ void equipment()
 
 #include "Crossing.inl"
 #include "Harbour.inl"
+#include "BellSpec.inl"
 
 int main(int argc, char** argv)
 {
+    if(argc==3&&std::string(argv[1])=="disk")return fileChecks(argv[2]);
     if(argc==3&&std::string(argv[1])=="inspect")return inspectTrack(argv[2]);
     if(argc==3&&std::string(argv[1])=="profile")return checkOldSave(argv[2]);
     if(argc>1)return campaign(argc,argv);
     harbourChecks();
+    bellChecks();
     menus();
     recovery();
     defense();

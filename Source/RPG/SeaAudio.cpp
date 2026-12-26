@@ -40,9 +40,9 @@ void USeaAudio::Init()
         }
     }
 
-    // Reserve channels 0 and 1 for the coast and the orchestral loop. The actor unregisters all channels on teardown.
-    VoiceGains.SetNumZeroed(SeaSound::EffectVoices + 2);
-    for (int32 Index = 0; Index < SeaSound::EffectVoices + 2; ++Index)
+    // Reserve one voice for each continuous layer, then a pool of one-shots.
+    VoiceGains.SetNumZeroed(SeaSound::EffectVoices + SeaSound::Layers);
+    for (int32 Index = 0; Index < SeaSound::EffectVoices + SeaSound::Layers; ++Index)
     {
         UAudioComponent* Voice = NewObject<UAudioComponent>(Owner);
         Voice->SetAutoActivate(false);
@@ -64,32 +64,36 @@ void USeaAudio::Play(const FString& Id)
     USoundWavePCMBuffer* Wave = Samples.FindRef(Key).Get();
     if (!IsValid(Wave)) return;
 
-    const int32 Begin = Clip.Name == "coast" ? 0 : Clip.Name == "duel" ? 1 : 2;
-    const int32 EndIndex = Begin < 2 ? FMath::Min(Begin + 1, Voices.Num()) : Voices.Num();
+    const int32 Begin = SeaSound::Layer(Clip.Name);
+    const int32 EndIndex = Begin < SeaSound::Layers ? FMath::Min(Begin + 1, Voices.Num()) : Voices.Num();
     for (int32 Index = Begin; Index < EndIndex; ++Index)
     {
         UAudioComponent* Voice = Voices[Index].Get();
         if (!IsValid(Voice) || Voice->IsPlaying()) continue;
         VoiceGains[Index] = Clip.Gain;
         Voice->SetSound(Wave);
-        Voice->SetVolumeMultiplier(MasterGain * Clip.Gain * (Index == 1 ? Score.Step(false, 0.f) : 1.f));
+        Voice->SetVolumeMultiplier(MasterGain * Clip.Gain * Balance.Gain(Index));
         Voice->Play();
         return;
     }
 }
 
-void USeaAudio::Volume(float Gain, bool bDuel, float Delta)
+void USeaAudio::Volume(float Gain, int Track, float Delta, float Music, float FX)
 {
-    const float Mix = Score.Step(bDuel, Delta);
+    Balance.Step(Track, Delta, Music, FX);
     MasterGain = FMath::Clamp(Gain, 0.0f, 1.0f);
     for (int32 Index = 0; Index < Voices.Num(); ++Index)
     {
         UAudioComponent* Voice = Voices[Index].Get();
         if (IsValid(Voice))
-            Voice->SetVolumeMultiplier(MasterGain * VoiceGains[Index] * (Index == 1 ? Mix : 1.f));
+            Voice->SetVolumeMultiplier(MasterGain * VoiceGains[Index] * Balance.Gain(Index));
     }
-    if (MasterGain > 0 && !Voices.IsEmpty() && IsValid(Voices[0].Get()) && !Voices[0]->IsPlaying())
-        Play(TEXT("coast"));
-    if (MasterGain > 0 && Voices.Num() > 1 && IsValid(Voices[1].Get()) && Mix > 0 && !Voices[1]->IsPlaying())
-        Play(TEXT("duel"));
+    for (int32 I=0; I<SeaSound::Layers && I<Voices.Num(); ++I)
+    {
+        if (!IsValid(Voices[I].Get())) continue;
+        if (MasterGain > 0 && Balance.Gain(I) > 0 && !Voices[I]->IsPlaying())
+            Play(UTF8_TO_TCHAR(SeaSound::Loops[I]));
+        else if (I != 0 && Balance.Gain(I) == 0.f && Voices[I]->IsPlaying())
+            Voices[I]->Stop();
+    }
 }

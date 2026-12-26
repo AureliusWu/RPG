@@ -1,10 +1,10 @@
 #pragma once
-#include "Seas.h"
+#include "Bells.h"
 #include <string>
 #include <array>
 
 namespace tide {
-enum class Mode { Title, Run, Rest, Choose, Pause, Guide, Fallen, Victory, Confirm, Journal, Ferry, Offering, Arsenal, Atlas, Request, Riddle, Relics, Log, Cycle };
+enum class Mode { Title, Run, Rest, Choose, Pause, Guide, Fallen, Victory, Confirm, Journal, Ferry, Offering, Arsenal, Atlas, Request, Riddle, Relics, Log, Cycle, Wake, Waybill, Passage, Letter, Coda, Dusk, Controls, Profiles };
 struct Input {
     V3 move{};
     bool attack=false, heavy=false, roll=false, parry=false, skill=false, heal=false;
@@ -25,8 +25,8 @@ struct Fighter {
     int aspect=0,number=0;
     V3 aim{};
     float shield=0,shift=0;
-    bool lord()const{return role==Role::Regent||role==Role::Beast;}
-    bool major()const{return lord()||role==Role::Warden;}
+    bool lord()const{return role==Role::Regent||role==Role::Beast||role==Role::Mariner||role==Role::Double||role==Role::Cantor;}
+    bool major()const{return lord()||role==Role::Warden||role==Role::WardenBell;}
     bool structure()const{return role==Role::Gun||role==Role::Anchor;}
     float pct()const{return std::min(1.f,elapsed/duration);}
     void act(Act a,float d){state=a;elapsed=0;duration=d;hit=false;moving=0;}
@@ -39,6 +39,7 @@ struct Profile {
     V3 grave{};
     double seconds=0;
     Journey trip{};
+    BellBook bells{};
     bool won=false,vow=false,unlocked=false,ivory=false;
     int quest=0,weapon=0;
 };
@@ -60,7 +61,56 @@ struct Game {
     bool hasSave=false,dirty=false,quit=false,arena=false,gamepad=false;
     int zone=0;
     Expedition run{};
+    Resonance echo{};
+    float musicVolume=.75f,effectsVolume=1.f;
+    std::array<int,14> keys{22,18,0,3,9,10,28,26,16,17,4,27,12,1};
+    std::array<int,10> pads{0,1,2,3,4,5,6,7,8,9};
+    bool below()const{return save.bells.place>=0;}
+    int stage()const{return below()?SeaCount+1+save.bells.place:land();}
+    int saltChoice()const{return save.trip.islands[0].request;}
+    const Reach& reachMap()const{return reach(save.bells.place);}
+    PierRecord& sheet(){return save.bells.maps[std::max(save.bells.place,0)];}
+    const PierRecord& sheet()const{return save.bells.maps[std::max(save.bells.place,0)];}
+    int pier()const{return reachMap().locate(hero.p);}
+    V3 center()const{return reachMap().ports[std::max(0,echo.active)].pos();}
+    bool ashHere()const{return save.lost>0&&save.bells.ashes==save.bells.place&&land()==save.trip.graveSea;}
+    bool canDepart()const{return (sheet().done&reachMap().required)==reachMap().required;}
+    bool bellMenuOpen()const{return mode>=Mode::Wake&&mode<=Mode::Dusk;}
+    void sailTo(int area);
+    void meetShip();
+    void belowStep(float dt,Input in);
+    bool wharfOpen(const Fighter& f,V3 p)const;
+    void bellMenu(Input in);
+    int bellRows()const;
+    int bellHit(float x,float y)const;
+    void ringBell();
+    int bellGoal()const;
+    int nextPier(int start,int goal)const;
+    bool changeNeeded(int start,int to)const;
+    V3 routeMark()const;
+    std::wstring objective()const;
+    std::wstring bellPrompt()const;
+    void pierClear(int id);
+    void castOff();
+    void bellFight(int i,bool again=false);
+    void deploy();
+    void bellTrial(float dt,Input in);
+    void finishFight();
+    void bellAI(Fighter& e,float dt);
+    void bellBlow(Fighter& e);
+    void bellBait(Fighter& e);
+    void bellFoe(Role role,int line,int pos);
+    void note(const std::wstring& t);
+    bool sideDial(int id)const;
+    bool wantTide()const;
+    V3 bellTarget()const;
+    bool tryStation(int port);
+    void ledgerOffer(int passenger);
+    void chooseLetter(int choice);
+    void openPassage();
     int dockChoice=0;
+    int slot=0,slotRequest=-1;
+    std::wstring slotNote;
     float charmTime=0,saveClock=0,dodgeGlow=0,rally=0,rallyLeft=0;
     bool veil=false;
     int land()const{return save.trip.sea;}
@@ -113,7 +163,7 @@ struct Game {
     int encounter=0;
     float intermission=0,weaponFlow=0;
     int maxFlasks()const{return 3+((save.loot&1)?1:0)+(save.quest==3?1:0);}
-    bool armed(int index)const{return index==0||(save.seals&index)!=0;}
+    bool armed(int index)const{return index==0||(index>0&&index<=2&&(save.seals&index)!=0)||(index>=3&&index<=4&&(save.bells.gifts&mark(index-3)));}
     void ferry();
     void challenge();
     void leaveCrypt();
@@ -127,7 +177,13 @@ struct Game {
     int hover(float x,float y)const;
     bool perk(int bit)const{return (save.choice&bit)!=0;}
     bool playing()const{return mode==Mode::Run;}
-    bool duelMusic()const{return save.trip.music&&playing()&&(arena||captain(run.site)||run.site==Secret);}
+    int soundtrack()const{
+        if(!save.trip.music||mode==Mode::Title)return 0;
+        if(!below())return duelMusic()?1:0;
+        if(arena&&save.bells.place==Breakwater)return 1;
+        return save.bells.place<Belfry?2:3;
+    }
+    bool duelMusic()const{return save.trip.music&&playing()&&(arena||echo.active>=0||captain(run.site)||run.site==Secret);}
     void enter(Mode next);
     void message(const std::wstring& s,float duration=2.5f);
     void cue(const char* id){sounds.emplace_back(id);}
@@ -150,7 +206,7 @@ struct Game {
 constexpr V3 relics[]={{-29,0,-5},{29,0,5},{5,0,-7}};
 constexpr V3 beacons[]={{0,0,8},{0,0,-16}};
 constexpr V3 boatman={-5,0,6},landing={0,0,64};
-constexpr const wchar_t* weapons[]={L"归钟长剑",L"霜墓重锤",L"烬羽双刀"};
+constexpr const wchar_t* weapons[]={L"归钟长剑",L"霜墓重锤",L"烬羽双刀",L"引潮枪",L"折帆刃"};
 constexpr float menuWidth=400.f;
 constexpr float pauseRow(int i){return 322.f+58.f*i;}
 V3 cameraTarget(const Game& g);
@@ -162,5 +218,5 @@ void seaEffects(const Game& g,Mesh& m);
 void marineModel(Mesh& m,const Fighter& f,const Game& g);
 void attackSign(Mesh& m,const Fighter& f);
 bool hazardCovers(const Hazard& h,V3 p);
-constexpr const wchar_t* voyageFile=L"eight-seas.sav";
+constexpr const wchar_t* voyageFile=L"bell-01.sav";
 }

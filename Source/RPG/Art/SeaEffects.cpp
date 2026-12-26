@@ -1,4 +1,4 @@
-#include "ArchArt.h"
+#include "Shipyard.h"
 
 namespace tide {
 namespace arch {
@@ -145,13 +145,18 @@ void seaEffects(const Game& g,Mesh& m){
     const auto& map=chart(g.land());
     const auto& log=g.log();
     ambient(m,g);
-    if(g.save.lost>0&&g.save.trip.graveSea==g.land()&&length(g.save.grave-g.hero.p)<22)
+    if(g.ashHere()&&length(g.save.grave-g.hero.p)<22)
         caster(m,g.save.grave,t,0xffff5936,true);
     for(int i=0;i<SiteCount;i++){
         V3 p=map.sites[i];
         if(length(p-g.hero.p)>32||!log.allows(i))continue;
         if(i==Harbour){
             crossing(m,p+mooring,g);pilgrim(m,p+passenger,g);
+            if(g.land()==1&&g.save.trip.aftermath){
+                disk(m,p+seventeenth+Y*.118f,1.48f,.082f,fire,34,.08f);
+                yard::greatBell(m,p+seventeenth+Y*1.83f,.91f,fire,.12f*std::sin(t*2));
+                yard::ship(m,p+seventeenth+X*9.f+Z*5.f-Y*.27f,.84f,.97f,yard::pigment(0),true);
+            }
         }else if(i==Throne&&log.won()&&!g.run.rematch)crossing(m,p,g);
         else if(!sanctuary(i)){
             if(log.done(i)){

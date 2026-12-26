@@ -426,6 +426,7 @@ struct Pilot : Route {
     }
 };
 }
+#include "BellRun.inl"
 // Inspect a recording without changing inputs. Index 1 is the frame just
 // after the first control sample, matching editor captures in -ProofCuts.
 int inspectTrack(const char* file){
@@ -442,12 +443,12 @@ int inspectTrack(const char* file){
         for(const auto& f:g.mobs)if(f.major()&&f.health>0&&f.alert){lord=&f;break;}
         const int trial=g.frontier()&&g.run.site>=0?int(chart(g.land()).trials[g.run.site]):-1;
         std::printf("%zu,%.5f,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%zu,%zu,",track.index,track.elapsed,
-            g.land(),g.zone,g.run.site,trial,int(g.mode),g.cursor,int(g.hero.state),int(g.hero.health),int(g.arena),
+            g.stage(),g.zone,g.below()?g.echo.active:g.run.site,trial,int(g.mode),g.cursor,int(g.hero.state),int(g.hero.health),int(g.arena),
             lord?lord->phase:0,lord?int(lord->pattern):-1,lord?int(lord->state):-1,g.run.dangers.size(),g.shots.size());
         for(const auto& cue:g.sounds)std::printf("%s ",cue.c_str());
         std::putchar('\n');
     }
-    VERIFY(g.mode==Mode::Victory);
+    VERIFY(g.mode==Mode::Victory||g.below());
     return 0;
 }
 
@@ -457,7 +458,11 @@ int campaign(int argc,char** argv){
     if(rate<10||rate>360)return 2;
     Pilot pilot(rate,std::string(argv[1])=="all");
     std::string filename;
+    bool bells=false;
+    int weaponPlan=-1;
     for(int i=3;i<argc;i++){
+        if(std::string(argv[i])=="bells")bells=true;
+        if(std::string(argv[i])=="arm"&&i+1<argc)weaponPlan=std::clamp(std::atoi(argv[++i]),0,4);
         if(std::string(argv[i])=="verbose")pilot.verbose=true;
         if(std::string(argv[i])=="jitter")pilot.jitter=true;
         if(std::string(argv[i])=="alternate")pilot.alternate=true;
@@ -475,6 +480,7 @@ int campaign(int argc,char** argv){
         return 2;
     }
     pilot.play();
+    if(bells){BellRun route(pilot,weaponPlan);route.run();}
     if(!filename.empty()){
         recorded=nullptr;
         std::ofstream out(filename,std::ios::binary);
@@ -487,7 +493,7 @@ int campaign(int argc,char** argv){
         VERIFY(track.read(blob.data(),blob.size()));
         Game playback;
         while(!track.done())VERIFY(track.step(playback));
-        VERIFY(playback.serialize()==pilot.g.serialize()&&playback.mode==Mode::Victory);
+        VERIFY(playback.serialize()==pilot.g.serialize()&&playback.mode==pilot.g.mode);
         std::printf("Verified %zu frames replayed through Game::update in %.3f game seconds.\n",track.index,track.elapsed);
     }
     return 0;

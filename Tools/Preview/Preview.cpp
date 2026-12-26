@@ -1,6 +1,7 @@
 #define NOMINMAX
 #define WIN32_LEAN_AND_MEAN
 #include "Render.h"
+#include "../../Source/RPG/Core/SaveDesk.h"
 #include "Gallery.h"
 #include "Mixer.h"
 #include "Pad.h"
@@ -59,21 +60,13 @@ LRESULT CALLBACK procedure(HWND wnd,UINT msg,WPARAM k,LPARAM l){
     }
     return DefWindowProc(wnd,msg,k,l);
 }
-void storeSave(const fs::path& path){
-    auto tmp=path;tmp+=L".tmp";
-    std::ofstream stream(tmp);stream<<game.serialize();stream.close();
-    if(!stream||!MoveFileExW(tmp.c_str(),path.c_str(),MOVEFILE_REPLACE_EXISTING|MOVEFILE_WRITE_THROUGH)){
-        game.message(L"存档写入失败，请检查文件夹权限。",5.f);
-    }
-    game.dirty=false;
-}
 int run(HINSTANCE inst,bool test,bool compactShots){
     SetProcessDPIAware();
     wchar_t path[MAX_PATH]={};GetModuleFileNameW(nullptr,path,MAX_PATH);
     fs::path root=fs::path(path).parent_path();
     if(!fs::exists(root/L"Content"))root=fs::current_path();
     auto content=root/L"Content";
-    auto save=root/L"Save"/voyageFile;
+    SaveDesk profiles;
     WNDCLASS wc={};wc.hInstance=inst;wc.lpfnWndProc=procedure;wc.lpszClassName=L"LastBellPreview";
     wc.hCursor=LoadCursor(nullptr,IDC_ARROW);wc.hIcon=LoadIcon(nullptr,IDI_APPLICATION);RegisterClass(&wc);
     int width=1600,height=900;
@@ -84,7 +77,7 @@ int run(HINSTANCE inst,bool test,bool compactShots){
         width=scale*16;height=scale*9;
     }
     RECT r={0,0,width,height};AdjustWindowRect(&r,WS_OVERLAPPEDWINDOW,FALSE);
-    HWND wnd=CreateWindow(wc.lpszClassName,L"烬潮 · 归钟    /    八海长明    ·    ASHTIDE    v0.3.0",WS_OVERLAPPEDWINDOW,
+    HWND wnd=CreateWindow(wc.lpszClassName,L"烬潮 · 归钟    /    第十七声钟    ·    ASHTIDE    v1.0.0",WS_OVERLAPPEDWINDOW,
         (work.right+work.left-r.right+r.left)/2,(work.bottom+work.top-r.bottom+r.top)/2,r.right-r.left,r.bottom-r.top,nullptr,nullptr,inst,nullptr);
     if(!wnd)throw std::runtime_error("Window creation failed.");
     Renderer draw;
@@ -115,13 +108,7 @@ int run(HINSTANCE inst,bool test,bool compactShots){
         gallery(game,shot);
         return 0;
     }
-    fs::create_directories(save.parent_path());
-    {
-        bool current=fs::exists(save);
-        std::ifstream file(current?save:save.parent_path()/L"voyage.sav");std::string data;
-        if(file.is_open()&&(!std::getline(file,data)||!game.restore(data))&&current)
-            fs::copy_file(save,save.wstring()+L".bad",fs::copy_options::overwrite_existing);
-    }
+    profiles.open(game,root/L"Save");
     PreviewMixer mixer;mixer.volume(game.volume);mixer.init((content/L"Audio"/L"samples").wstring());
     PreviewPad pad;
     ShowWindow(wnd,SW_SHOW);UpdateWindow(wnd);
@@ -144,11 +131,11 @@ int run(HINSTANCE inst,bool test,bool compactShots){
         input.move={held('D')-held('A'),0,held('S')-held('W')};
         pad.poll(input,game.playing(),dt);
         game.update(dt,input);input={};
-        if(game.dirty)storeSave(save);
-        mixer.volume(game.volume,game.duelMusic(),dt);for(auto& s:game.sounds)mixer.play(s);
+        profiles.sync(game,dt);
+        mixer.volume(game.volume,game.soundtrack(),dt,game.musicVolume,game.effectsVolume);for(auto& s:game.sounds)mixer.play(s);
         draw.paint(game);check(draw.swap->Present(1,0));
     }
-    if(game.hasSave&&(game.dirty||game.playing()))storeSave(save);
+    profiles.sync(game,0,true);
     return 0;
 }
 }

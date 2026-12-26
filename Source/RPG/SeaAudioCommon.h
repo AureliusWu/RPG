@@ -16,7 +16,14 @@ namespace SeaSound
     inline constexpr int EffectVoices = 16;
     inline constexpr int SampleRate = 44100;
     inline constexpr int HeaderSize = 44;
-    constexpr bool StereoLoop(std::string_view Id) { return Id == "coast" || Id == "duel"; }
+    inline constexpr int Layers = 4;
+    inline constexpr std::array<const char*, Layers> Loops = {"coast", "duel", "harbor", "spire"};
+    constexpr int Layer(std::string_view Id)
+    {
+        for(int i = 0; i < Layers; ++i) if(Id == Loops[i]) return i;
+        return Layers;
+    }
+    constexpr bool StereoLoop(std::string_view Id) { return Layer(Id) < Layers; }
 
     struct Envelope
     {
@@ -28,6 +35,22 @@ namespace SeaSound
             Level = std::clamp(Level + Seconds * (Active ? .63f : -.93f), 0.f, 1.f);
             return Level * Level * (3.f - 2.f * Level);
         }
+    };
+
+    // These four continuous stems share one set of gain rules across engines.
+    struct Balances
+    {
+        std::array<Envelope, Layers> Fade{};
+        std::array<float, Layers> Level{1.f, 0.f, 0.f, 0.f};
+        float Effects = 1.f;
+        void Step(int Track, float Delta, float Music, float FX)
+        {
+            Effects = std::clamp(FX, 0.f, 1.f);
+            Level[0] = Effects * (Track > 0 ? .66f : 1.f);
+            for (int i=1; i<Layers; ++i)
+                Level[i] = std::clamp(Music, 0.f, 1.f) * Fade[i].Step(Track == i, Delta);
+        }
+        float Gain(int Index) const { return Index < Layers ? Level[Index] : Effects; }
     };
 
     struct Event
@@ -54,7 +77,10 @@ namespace SeaSound
         {"arrow", .34f}, {"step", .16f, 3, 85}, {"death", .47f},
         {"kill", .39f}, {"shrine", .42f}, {"seal", .45f}, {"roar", .53f},
         {"win", .52f}, {"pickup", .32f}, {"level", .45f},
-        {"warning", .34f}, {"wave", .46f}
+        {"warning", .34f}, {"wave", .46f},
+        {"harbor", .31f}, {"spire", .34f}, {"ebb", .34f}, {"flood", .34f},
+        {"drag", .37f}, {"reeve", .47f}, {"pawl", .34f}, {"glass", .34f},
+        {"peal", .47f}, {"fan", .35f}, {"lance", .39f}
     };
 
     struct Clip

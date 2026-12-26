@@ -18,10 +18,10 @@ class PreviewMixer
 {
     IXAudio2* engine = nullptr;
     IXAudio2MasteringVoice* master = nullptr;
-    IXAudio2SourceVoice* ambience = nullptr;
-    IXAudio2SourceVoice* music = nullptr;
-    SeaSound::Envelope score;
-    float scoreGain = 0.f;
+    std::array<IXAudio2SourceVoice*, SeaSound::Layers> loops{};
+    std::array<float, SeaSound::Layers> layerGains{};
+    std::array<float, SeaSound::EffectVoices> effectGains{};
+    SeaSound::Balances balance;
     std::array<IXAudio2SourceVoice*, SeaSound::EffectVoices> effects{};
     std::unordered_map<std::string, std::vector<std::uint8_t>> cache;
     SeaSound::Picker picker;
@@ -35,13 +35,15 @@ class PreviewMixer
             if (voice) voice->DestroyVoice();
             voice = nullptr;
         }
-        if (ambience) ambience->DestroyVoice();
-        if (music) music->DestroyVoice();
+        for (auto& voice : loops)
+        {
+            if (voice) voice->DestroyVoice();
+            voice = nullptr;
+        }
         if (master) master->DestroyVoice();
         if (engine) engine->Release();
         if (ownsCOM) CoUninitialize();
-        ambience = music = nullptr;
-        score = {}; scoreGain = 0;
+        balance = {}; layerGains = {}; effectGains = {};
         master = nullptr;
         engine = nullptr;
         ownsCOM = false;
@@ -74,17 +76,23 @@ public:
     PreviewMixer& operator=(const PreviewMixer&) = delete;
     ~PreviewMixer() { shutdown(); }
 
-    bool ready() const { return master && !idle(ambience); }
+    bool ready() const
+    {
+        return master && std::all_of(loops.begin(),loops.end(),[](auto* v){ return v && !idle(v); });
+    }
 
     void init(const std::wstring& samplesFolder)
     {
         shutdown();
         ownsCOM = SUCCEEDED(CoInitializeEx(nullptr, COINIT_MULTITHREADED));
-        if (FAILED(XAudio2Create(&engine)) || FAILED(engine->CreateMasteringVoice(&master)) ||
-            !createVoice(&ambience, 2) || !createVoice(&music, 2))
+        if (FAILED(XAudio2Create(&engine)) || FAILED(engine->CreateMasteringVoice(&master)))
         {
             shutdown();
             return; // A missing output device should not prevent gameplay.
+        }
+        for (auto& voice : loops)
+        {
+            if (!createVoice(&voice, 2)) { shutdown(); return; }
         }
         for (auto& voice : effects)
         {
@@ -112,8 +120,7 @@ public:
                     cache.emplace(key, std::move(bytes));
             }
         }
-        play("coast");
-        play("duel");
+        for (const auto* id : SeaSound::Loops) play(id);
     }
 
     void play(const std::string& id)
@@ -123,12 +130,13 @@ public:
         const auto found = cache.find(clip.Name);
         if (found == cache.end()) return;
         const bool loop = SeaSound::StereoLoop(id);
-        IXAudio2SourceVoice* voice = id == "duel" ? music : loop ? ambience : nullptr;
+        const int index = SeaSound::Layer(id);
+        IXAudio2SourceVoice* voice = loop ? loops[index] : nullptr;
         if (loop && !idle(voice)) return;
         if (!loop)
         {
-            for (auto* effect : effects)
-                if (idle(effect)) { voice = effect; break; }
+            for (size_t i=0; i<effects.size(); ++i)
+                if (idle(effects[i])) { voice = effects[i]; effectGains[i] = clip.Gain; break; }
         }
         if (!voice) return;
         const auto& bytes = found->second;
@@ -137,14 +145,19 @@ public:
         buffer.pAudioData = bytes.data() + SeaSound::HeaderSize;
         buffer.AudioBytes = static_cast<UINT32>(bytes.size() - SeaSound::HeaderSize);
         buffer.LoopCount = loop ? XAUDIO2_LOOP_INFINITE : 0;
-        if (voice == music) scoreGain = clip.Gain;
-        voice->SetVolume(voice == music ? 0.f : clip.Gain);
+        if (loop) layerGains[index] = clip.Gain;
+        voice->SetVolume(clip.Gain * balance.Gain(index));
         voice->SubmitSourceBuffer(&buffer);
     }
 
-    void volume(float value, bool duel=false, float dt=0.f)
+    void volume(float value, int track=0, float dt=0.f, float score=.75f, float fx=1.f)
     {
-        if (music) music->SetVolume(score.Step(duel, dt) * scoreGain);
+        const float previous = balance.Effects;
+        balance.Step(track, dt, score, fx);
+        for (int i=0; i<SeaSound::Layers; ++i)
+            if (loops[i]) loops[i]->SetVolume(balance.Gain(i)*layerGains[i]);
+        if (previous!=balance.Effects) for (size_t i=0; i<effects.size(); ++i)
+            if (effects[i]) effects[i]->SetVolume(balance.Effects*effectGains[i]);
         gain = value < 0.f ? 0.f : value > 1.f ? 1.f : value;
         if (master) master->SetVolume(gain);
     }

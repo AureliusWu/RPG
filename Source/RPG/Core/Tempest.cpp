@@ -32,6 +32,9 @@ void Game::hazards(float dt){
         pulse.life-=dt;
         if(pulse.life>0)continue;
         if(!pulse.fired){
+            if(below()&&echo.active>=0&&reachMap().ports[echo.active].job==Job::Kiln&&pulse.kind==HazardKind::Pool&&!sheet().high){
+                for(auto& foe:mobs)if(foe.health>0&&hazardCovers(pulse,foe.p))strike(foe,96,63,unit(foe.p-pulse.p));
+            }
             if(pulse.kind==HazardKind::Echo){
                 for(int k=-1;k<=1;k++)shots.push_back({pulse.p,arc(pulse.dir,k*.27f)*8.75f,2.4f,pulse.damage,false});
                 cue("arrow");

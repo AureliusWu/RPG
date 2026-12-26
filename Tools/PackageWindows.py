@@ -30,13 +30,12 @@ def game_file(path, root):
         raise ValueError(f'Missing or external game file {path}')
     if any(s.lower() in ('saved', 'save', 'intermediate', 'deriveddatacache') for s in parts):
         raise ValueError(f'Unexpected local data {path}')
-    if path.suffix.lower() in ('.sav', '.pdb', '.log', '.tmp', '.bak', '.bad', '.replay', '.dat', '.dmp'):
+    if '.sav.' in path.name.lower() or path.suffix.lower() in ('.sav', '.pdb', '.log', '.tmp', '.bak', '.bad', '.replay', '.dat', '.dmp', '.prev', '.part'):
         raise ValueError(f'Unexpected local file {path}')
     return path
 
 
-def gather(cooked):
-    native = ROOT / 'Preview'
+def gather(cooked, native):
     launchers = ['RPG.exe', 'RPG/Binaries/Win64/RPG-Win64-Shipping.exe', 'NOTICES.txt']
     for item in launchers:
         game_file(cooked / item, cooked)
@@ -46,7 +45,8 @@ def gather(cooked):
     ufs = (cooked / 'Manifest_UFSFiles_Win64.txt').read_text(encoding='utf-8-sig')
     manifest = {line.split('\t', 1)[0].replace('\\', '/') for line in ufs.splitlines()}
     assets = sorted((ROOT / 'Content/Audio/samples').glob('*.wav'))
-    if len(assets) != 34 or not any(a.name == 'duel.wav' for a in assets):
+    expected = {'duel', 'coast', 'spire', 'harbor', 'glass', 'ebb', 'flood', 'drag', 'pawl', 'peal', 'fan', 'lance', 'reeve'}
+    if len(assets) != 45 or not expected.issubset({a.stem for a in assets}):
         raise ValueError('Missing PCM source samples.')
     assets.append(ROOT / 'Content/Illustrations/LastBell.png')
     needed = {'Engine/Content/Maps/Entry.umap', 'RPG/Content/Foundry/M_Tide.uasset'}
@@ -71,7 +71,7 @@ def gather(cooked):
     return [(cooked, shipping, 'AshTide-UE59', '开始游戏.txt'), (native, preview, 'AshTide', 'Play.txt')]
 
 
-def package(root, files, name, guide, destination):
+def package(root, files, name, guide, destination, version, manual):
     folder = destination / name
     folder.mkdir()
     hashes = {}
@@ -81,11 +81,10 @@ def package(root, files, name, guide, destination):
         shutil.copyfile(source, target)
         hashes[target.relative_to(destination).as_posix()] = sha(source)
 
-    manual = ROOT / 'Docs/Play.txt'
     (folder / guide).write_text(manual.read_text(encoding='utf-8-sig'), encoding='utf-8-sig', newline='\r\n')
     hashes[name + '/' + guide] = sha(folder / guide)
 
-    path = destination / (name + '-Win64.zip')
+    path = destination / (name + '-' + version + '-Win64.zip')
     with zipfile.ZipFile(path, 'x', compression=zipfile.ZIP_DEFLATED, compresslevel=6) as archive:
         for item in sorted(hashes):
             archive.write(destination / item, arcname=item)
@@ -102,13 +101,18 @@ def package(root, files, name, guide, destination):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('destination', type=Path, help='New directory, e.g. ../deliveries/v0.3.0')
+    parser.add_argument('destination', type=Path, help='New directory, e.g. ../deliveries/v1.0.0')
     parser.add_argument('--cooked', type=Path, default=ROOT / 'Dist/Windows')
+    parser.add_argument('--preview', type=Path, default=ROOT / 'Preview')
+    parser.add_argument('--manual', type=Path, default=ROOT / 'Docs/Play.txt')
+    parser.add_argument('--version', default='v1.0.0')
     args = parser.parse_args()
-    packages = gather(args.cooked.resolve())
+    if not args.version or any(c not in '0123456789.-abcdefghijklmnopqrstuvwxyz' for c in args.version):
+        parser.error('Use a version tag such as v1.0.0-rc1')
+    packages = gather(args.cooked.resolve(), args.preview.resolve())
     destination = args.destination.resolve()
     destination.mkdir(parents=True, exist_ok=False)
-    checks = ''.join(package(*item, destination) for item in packages)
+    checks = ''.join(package(*item, destination, args.version, args.manual) for item in packages)
     (destination / 'SHA256SUMS.txt').write_text(checks, encoding='ascii', newline='\n')
     print(checks, end='')
 

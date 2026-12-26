@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "GameFramework/GameModeBase.h"
 #include "Core/Tide.h"
+#include "Core/SaveDesk.h"
 #include "Core/Pad.h"
 #include "SeaProof.h"
 #include "SeaGameMode.generated.h"
@@ -27,7 +28,7 @@ private:
     void RefreshStage();
     int32 ActiveSea = -1;
     void UpdateCamera();
-    void SaveProfile();
+    tide::SaveDesk Profiles;
     tide::Input ReadKeys(APlayerController& PC, float DeltaSeconds);
     FSeaProof Proof;
     tide::Pad Controller;

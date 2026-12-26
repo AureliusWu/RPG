@@ -3,11 +3,12 @@
 namespace tide {
 int Game::cost()const{int n=save.stats[0]+save.stats[1]+save.stats[2];return 45+25*n+5*std::max(0,n-4)*std::max(0,n-4);}
 int Game::nearby()const{
-    if(cryptActive)return -1;
+    if(cryptActive||below())return -1;
     if(frontier()){
         int i=seaSite();
         if(i<0)return -1;
         V3 p=hero.p-chart(land()).sites[i];
+        if(i==Harbour&&land()==1&&save.trip.aftermath&&length(p-seventeenth)<2.27f)return 14;
         if(i==Harbour&&length(p-passenger)<2.55f)return 9;
         if(i==Harbour&&length(p-mooring)<2.55f)return 7;
         if(sanctuary(i)&&length(p)<2.55f)return 8;
@@ -34,7 +35,7 @@ void Game::enter(Mode next){
 void Game::message(const std::wstring& s,float duration){msg=s;msgTime=duration;}
 void Game::spawn(){
     mobs.clear();shots.clear();effects.clear();locked=-1;
-    if(frontier())return;
+    if(frontier()||below())return;
     auto add=[&](Kind k,float x,float z,float hp,int mark=0){
         if(mark&&(save.seals&mark))return;
         Fighter e;
@@ -60,6 +61,7 @@ void Game::reset(bool newRun){
         save.trip.steady=steady;save.trip.tracker=tracker;save.trip.music=music;
     }
     cryptActive=false;encounter=0;intermission=weaponFlow=0;
+    echo={};if(below())echo.crest=sheet().high?1.f:0.f;
     run={};dodgeGlow=rally=rallyLeft=charmTime=saveClock=0;veil=charm(4);
     spawn();hasSave=true;hero=Fighter{};
     hero.cap=hero.health=float(maxHealth());
@@ -70,20 +72,22 @@ void Game::reset(bool newRun){
     hero.phase=save.ivory?2:1;
     enter(Mode::Run);
     if(frontier()){zone=log().camp;log().seen|=mark(zone);}
-    if(save.won) enter(Mode::Victory);
+    if(below())zone=sheet().rest;
+    if(save.won){enter(Mode::Victory);cursor=3;}
     else if(save.quest==2) enter(Mode::Offering);
     else if(((save.seals&1)&&!(save.choice&3))||((save.seals&2)&&!(save.choice&12)))enter(Mode::Choose);
 }
 int Game::rows()const{
+    if(bellMenuOpen())return bellRows();
     switch(mode){
     case Mode::Title:return hasSave?4:3;
-    case Mode::Arsenal:return 3;
+    case Mode::Arsenal:return 5;
     case Mode::Journal:return 1;
     case Mode::Offering:return 2;
     case Mode::Ferry:return save.seals&&save.quest==1?2:1;
     case Mode::Rest:return 5+(save.seals==3?1:0)+(save.unlocked?1:0);
     case Mode::Pause:return 8;
-    case Mode::Victory:return 3;
+    case Mode::Victory:return 4;
     case Mode::Choose:case Mode::Confirm:case Mode::Cycle:return 2;
     case Mode::Fallen:return save.deaths>=2&&!save.trip.gentle?2:1;
     case Mode::Guide:return 1;
@@ -91,11 +95,12 @@ int Game::rows()const{
     }
 }
 int Game::hover(float x,float y)const{
+    if(bellMenuOpen())return bellHit(x,y);
     if(navigating())return chartHover(x,y);
     if(mode==Mode::Journal)return x>=600&&x<=1000&&y>=795&&y<=855?0:-1;
     if(mode==Mode::Ferry||mode==Mode::Offering||mode==Mode::Arsenal){
-        float top=mode==Mode::Arsenal?295.f:492.f;
-        float jump=mode==Mode::Arsenal?135.f:94.f;
+        float top=mode==Mode::Arsenal?260.f:492.f;
+        float jump=mode==Mode::Arsenal?91.f:94.f;
         if(x<405||x>1195||y<top||y>=top+rows()*jump)return -1;
         return int((y-top)/jump);
     }
@@ -108,6 +113,10 @@ int Game::hover(float x,float y)const{
     return int((y-top)/stride);
 }
 void Game::menu(Input in){
+    if(bellMenuOpen()){bellMenu(in);return;}
+    if(mode==Mode::Title&&(in.left||in.right||(in.click&&in.y>=644&&in.y<694&&in.x>=126&&in.x<=526))){
+        slotRequest=(slot+((in.left||(in.click&&in.x<326))?2:1))%3;cue("click");return;
+    }
     if(navigating()){chartMenu(in);return;}
     if(mode==Mode::Arsenal&&(in.left||in.right)){enter(Mode::Relics);cursor=save.trip.charm;return;}
     if(mode==Mode::Journal&&(in.left||in.right)){enter(Mode::Log);cursor=0;return;}
@@ -155,6 +164,7 @@ void Game::menu(Input in){
             save.vow=!save.vow;dirty=true;cue("seal");
             message(save.vow?L"燃命誓约已生效":L"燃命誓约已解除");
         }
+        else if(cursor==5&&save.seals==3&&below())openPassage();
         else if(cursor==5&&save.seals==3){enter(Mode::Atlas);cursor=land();dockChoice=chartSelection(cursor);}
         else if(save.unlocked&&cursor>=5){
             save.ivory=!save.ivory;hero.phase=save.ivory?2:1;dirty=true;cue("level");
@@ -182,7 +192,8 @@ void Game::menu(Input in){
             save.won=false;save.trip.aftermath=true;save.checkpoint=1;
             reset(false);cue("shrine");
             message(L"可在星盘补完旅途   ·   北边钟殿可回看结局",4.8f);
-        }else if(cursor==1)enter(Mode::Cycle);
+        }else if(cursor==3)meetShip();
+        else if(cursor==1)enter(Mode::Cycle);
         else enter(Mode::Title);
         break;
     case Mode::Cycle:
@@ -208,6 +219,9 @@ void Game::update(float dt,Input in){
     if(!playing()){menu(in);return;}
     if(in.back){enter(Mode::Pause);return;}
     if(in.journal){
+        if(below()){
+            enter(Mode::Waybill);cursor=bellGoal();cue("click");return;
+        }
         enter(Mode::Journal);cue("click");
         if(frontier()){cursor=run.pin>=0?run.pin:recommend();if(cursor<0)cursor=chart(land()).nearest(hero.p);}
         return;

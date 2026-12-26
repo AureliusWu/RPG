@@ -63,10 +63,7 @@ namespace SeaStage
             EmptyUVs, EmptyUVs, EmptyUVs, Colors, EmptyTangents, false, false);
     }
 
-    FString SaveFile()
-    {
-        return FPaths::Combine(FPaths::ProjectSavedDir(), TEXT("SaveGames"), TEXT("eight-seas.sav"));
-    }
+
 }
 
 ASeaGameMode::ASeaGameMode()
@@ -85,14 +82,8 @@ void ASeaGameMode::BeginPlay()
     if (!PC) return;
     if (!Proof.Start())
     {
-        FString Data;
-        const FString Current = SeaStage::SaveFile();
-        const bool bCurrent = IFileManager::Get().FileExists(*Current);
-        const FString Source = bCurrent ? Current : FPaths::Combine(FPaths::GetPath(Current), TEXT("voyage.sav"));
-        if (FFileHelper::LoadFileToString(Data, *Source) && !Simulation.restore(TCHAR_TO_UTF8(*Data)) && bCurrent)
-        {
-            IFileManager::Get().Copy(*(Current + TEXT(".bad")), *Current);
-        }
+        const FString Home = FPaths::ConvertRelativePathToFull(FPaths::Combine(FPaths::ProjectSavedDir(), TEXT("SaveGames")));
+        Profiles.open(Simulation, *Home);
     }
     BuildStage();
     Audio = NewObject<USeaAudio>(this);
@@ -169,8 +160,8 @@ void ASeaGameMode::BuildStage()
 
 void ASeaGameMode::RefreshStage()
 {
-    if (ActiveSea == Simulation.land()) return;
-    ActiveSea = Simulation.land();
+    if (ActiveSea == Simulation.stage()) return;
+    ActiveSea = Simulation.stage();
     tide::Mesh StaticMesh;
     tide::buildStatic(ActiveSea, StaticMesh);
     SeaStage::Upload(Cathedral, StaticMesh);
@@ -265,13 +256,13 @@ void ASeaGameMode::Tick(float DeltaSeconds)
     }
     else Simulation.update(DeltaSeconds, ReadKeys(*PC, DeltaSeconds));
     RefreshStage();
-    if (Simulation.dirty && !Proof.Active()) SaveProfile();
+    if (!Proof.Active()) Profiles.sync(Simulation, DeltaSeconds);
     if (Simulation.quit)
     {
         UKismetSystemLibrary::QuitGame(this, PC, EQuitPreference::Quit, false);
         return;
     }
-    Audio->Volume(Simulation.volume, Simulation.duelMusic(), DeltaSeconds);
+    Audio->Volume(Simulation.volume, Simulation.soundtrack(), DeltaSeconds, Simulation.musicVolume, Simulation.effectsVolume);
     for (const std::string& Cue : Simulation.sounds)
         Audio->Play(UTF8_TO_TCHAR(Cue.c_str()));
     UpdateCamera();
@@ -285,21 +276,8 @@ void ASeaGameMode::Tick(float DeltaSeconds)
     if (Proof.Active()) Proof.Photograph(Simulation);
 }
 
-void ASeaGameMode::SaveProfile()
-{
-    const FString File = SeaStage::SaveFile();
-    IFileManager::Get().MakeDirectory(*FPaths::GetPath(File), true);
-    const FString Temp = File + TEXT(".tmp");
-    const FString Data(UTF8_TO_TCHAR(Simulation.serialize().c_str()));
-    if (FFileHelper::SaveStringToFile(Data, *Temp, FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM) &&
-        IFileManager::Get().Move(*File, *Temp, true, true))
-        Simulation.dirty = false;
-    else
-        Simulation.message(L"存档写入失败，请检查目录权限。");
-}
-
 void ASeaGameMode::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
-    if (!Proof.Active() && Simulation.hasSave && (Simulation.dirty || Simulation.playing())) SaveProfile();
+    if (!Proof.Active()) Profiles.sync(Simulation, 0.f, true);
     Super::EndPlay(EndPlayReason);
 }

@@ -5,14 +5,21 @@
 // Offline Windows validation. Data contains sampled controls and expectations,
 // never positions, timers or health to inject into the running game.
 namespace tide::proof {
-inline constexpr char signature[]="ASHTIDE_INPUT_01";
+inline constexpr char signature[]="ASHTIDE_INPUT_02";
 struct Frame {
     float dt=0,mx=0,mz=0,x=-1,y=-1;
     uint32_t buttons=0,expected=0;
     static uint32_t state(const Game& game){
-        return uint32_t(game.mode)|(uint32_t(game.land())<<5)|
-               (uint32_t(game.run.site+1)<<9)|(uint32_t(game.save.trip.lamps())<<14)|
-               (uint32_t(game.save.kills&4095)<<18);
+        const uint32_t scene=uint32_t(game.stage());
+        const uint32_t site=uint32_t((game.below()?game.echo.active:game.run.site)+1);
+        uint32_t result=uint32_t(game.mode)|(scene<<5)|(site<<10)|
+                      (uint32_t(game.save.trip.lamps())<<15)|(uint32_t(game.save.kills&4095)<<19);
+        if(game.below()){
+            const auto& page=game.sheet();
+            result^=page.done*1783u+page.seen*37u+uint32_t(page.high)*73u+
+                uint32_t(game.save.bells.finish)*139u+uint32_t(game.echo.step)*113u;
+        }
+        return result;
     }
     static constexpr bool Input::*bindings[]={
         &Input::attack,&Input::heavy,&Input::roll,&Input::parry,&Input::skill,&Input::heal,

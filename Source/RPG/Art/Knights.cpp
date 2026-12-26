@@ -170,6 +170,13 @@ struct Motion {
                 offBlade = blend(offBlade,aim(offSweep,offPitch),draw);
                 offArc = impact;
             }
+        } else if (hero && in.weapon == 3) {
+            const float stab=heavy?1.03f:.92f;
+            const float yaw=finisher||skill?sweep:(reverse?-.14f:.12f)*(1-2*cut);
+            V3 low=body.vector(aim(.94f+.06f*swing,.32f+.063f*breathing));
+            blade=unit(blend(low,aim(yaw,heavy?.22f-.38f*cut:.046f),draw));
+            grip=blend(grip,hips.p+V3{.31f,.24f,.18f-stab*impact},draw);
+            arc=impact;
         } else if (draw > 0 && nova) {
             // The king hoists the bell before striking the floor with its
             // pommel. This is the one attack that cannot be deflected.
@@ -218,6 +225,7 @@ struct Motion {
             offBlade = unit(blend(offBlade,body.vector({-.41f,-.11f,.91f}),dodge));
         }
         blade = unit(blade);
+        if(hero&&in.weapon==3)offHand=blend(offHand,grip+blade*.41f,ramp(0,.3f,draw)*(1.f-heal)*(1.f-dodge));
         if (brute || (king && !nova))
             offHand = blend(offHand,grip-blade*.27f,.66f);
     }
@@ -715,7 +723,45 @@ struct Artisan {
         wake(edge(1.f,0,0),side,left ? motion.offArc : motion.arc,false);
     }
 
+    void harpoon() {
+        const V3 wrist=motion.grip;
+        const Frame h=along(wrist,wrist+motion.blade,unit({.44f,.81f,.35f}));
+        constexpr Color jade=0xFF72FFE6;
+        auto at=[&](float t){return h({0,t,0});};
+        stick(at(-.72f),at(1.77f),.053f,.062f,0x2C5869,7);
+        jewel(at(-.74f),.085f,.17f,silver,h.y);
+        for(float t:{-.59f,.49f,1.36f,1.59f,1.72f})stick(at(t),at(t+.072f),.086f,.079f,gold,8);
+        stick(at(1.74f),at(2.08f),.064f,.196f,0x4DB9BC,6);
+        stick(at(2.08f),at(2.78f),.196f,0,silver,6);
+        for(float s:{1.f,-1.f}){
+            const V3 barb=h({s*.387f,1.79f,0});
+            stick(at(2.f),barb,.129f,.046f,paleGold,5);
+            stick(barb,h({s*.321f,1.52f,0}),.081f,0,jade,5);
+            stick(h({0,1.92f,s*.16f}),h({0,2.78f,0}),.048f,.017f,jade,4);
+        }
+        wake(at(2.68f),motion.direction,motion.arc,false);
+    }
+    void foldingBlade() {
+        const Frame h=along(motion.grip,motion.grip+motion.blade,unit({.4f,.66f,-.71f}));
+        stick(h({0,-.31f,0}),h({0,.24f,0}),.062f,.064f,midnight);
+        const float spread=.21f+.83f*motion.arc;
+        for(int i=-3;i<=3;++i){
+            float a=spread*i/3.f;
+            V3 u=h({0,.23f,0}),v=h({std::sin(a)*1.43f,.29f+std::cos(a)*1.48f,.041f*i});
+            stick(u,v,.055f,.02f,i%2?gold:0xD9DDF6,5);
+            if(i<3){
+                float next=spread*(i+1)/3.f;
+                V3 w=h({std::sin(next)*1.43f,.29f+std::cos(next)*1.48f,.041f*(i+1)});
+                m.tri(u,v,w,i%2?0x7536B4:0xAB518A);
+                stick(v,w,.043f,.028f,0xFFFFABED,4);
+            }
+            if(!i)wake(v,motion.direction,motion.arc,false);
+        }
+        jewel(h({0,.23f,.08f}),.134f,.125f,gold,h.z);
+    }
     void weapon() {
+        if(hero&&pose.weapon==3){harpoon();return;}
+        if(hero&&pose.weapon==4){foldingBlade();return;}
         if (hero && pose.weapon == 1) {
             greathammer();
             return;

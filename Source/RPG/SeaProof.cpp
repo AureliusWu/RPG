@@ -107,16 +107,16 @@ bool FSeaProof::Advance(tide::Game& Game)
         {
             Log(FString::Printf(TEXT("FAILED index=%d elapsed=%.3f expected=%u actual=%u sea=%d site=%d hp=%.1f"),
                 int32(Replay.index), Replay.elapsed, Replay.frames[Replay.index-1].expected,
-                tide::proof::Frame::state(Game), Game.land(), Game.run.site, Game.hero.health));
+                tide::proof::Frame::state(Game), Game.stage(), Game.run.site, Game.hero.health));
             bFinished = true;
             return false;
         }
 #if WITH_EDITOR
         if (SelectedInputs.IsValidIndex(NextInput) && int32(Replay.index) == SelectedInputs[NextInput]) break;
 #endif
-        if (Game.land() != PreviousSea || Game.save.trip.lamps() != PreviousLights)
+        if (Game.stage() != PreviousSea || Game.save.trip.lamps() != PreviousLights)
         {
-            PreviousSea = Game.land();
+            PreviousSea = Game.stage();
             PreviousLights = Game.save.trip.lamps();
             Log(FString::Printf(TEXT("ROUTE sea=%d lights=%d kills=%d deaths=%d wall=%.3f input=%.3f"),
                 PreviousSea, PreviousLights, Game.save.kills, Game.save.deaths, Wall, Replay.elapsed));
@@ -130,7 +130,12 @@ bool FSeaProof::Advance(tide::Game& Game)
     }
     if (Replay.done())
     {
-        bSuccess = Game.mode == tide::Mode::Victory && Game.save.won && Game.seaComplete();
+        const bool Crown = Game.mode == tide::Mode::Victory && Game.save.won;
+        const bool Quay = Game.below() && Game.save.bells.place == tide::maxDistrict &&
+            Game.playing() && Game.canDepart() && Game.pier() == Game.reachMap().find(tide::Job::Ferry);
+        bSuccess = Game.seaComplete() && (Crown || Quay);
+        Log(FString::Printf(TEXT("BELLS place=%d stories=%d ending=%d weapon=%d"),
+            Game.save.bells.place,Game.save.bells.stories(),Game.save.bells.finish,Game.save.weapon));
         Log(FString::Printf(TEXT("%s seconds=%.3f wall=%.3f active=%.3f frames=%d slow=%d longest_ms=%.2f kills=%d deaths=%d quests=%d stars=%d"),
             bSuccess ? TEXT("PASS") : TEXT("FAILED ending"), Replay.elapsed, Wall, Game.save.seconds, RenderCount,
             Slow, 1000*WorstFrame, Game.save.kills, Game.save.deaths, Game.save.trip.returned()+(Game.save.quest>=3), Game.save.trip.stars()));
@@ -169,14 +174,14 @@ void FSeaProof::Photograph(const tide::Game& Game)
         return;
     }
     if (!Game.playing()) return;
-    const uint32 Bit = tide::mark(Game.land());
+    const uint32 Bit = tide::mark(Game.stage());
     if (Game.arena)
     {
         if (NearSince == 0) NearSince = Replay.elapsed;
         if (!(Battles & Bit) && Replay.elapsed - NearSince > 6.)
         {
             Battles |= Bit;
-            Capture(FString::Printf(TEXT("duel-%d"), Game.land()));
+            Capture(FString::Printf(TEXT("duel-%d"), Game.stage()));
         }
     }
     else
@@ -185,7 +190,7 @@ void FSeaProof::Photograph(const tide::Game& Game)
         if (!(Landings & Bit) && Game.areaTime > .3f)
         {
             Landings |= Bit;
-            Capture(FString::Printf(TEXT("landing-%d"), Game.land()));
+            Capture(FString::Printf(TEXT("landing-%d"), Game.stage()));
         }
     }
 }

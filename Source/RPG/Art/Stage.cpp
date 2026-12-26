@@ -1,5 +1,5 @@
 #include "Scene.h"
-#include "ArchArt.h"
+#include "Shipyard.h"
 
 namespace tide {
 namespace {
@@ -19,10 +19,12 @@ void model(Mesh& m,const Game& g,const Fighter& f){
     float t=g.worldTime;
     float pct=f.state==Act::Dead&&hero?std::min(g.modeTime*1.6f,1.f):f.pct();
     size_t b=m.faces.size();
-    if(f.role!=Role::Normal)marineModel(m,f,g);
+    if(g.below()&&!hero)yard::belledKnight(m,g,f);
+    else if(f.role!=Role::Normal)marineModel(m,f,g);
     else knight(m,{f.kind,f.state,pct,f.moving,t,f.variant,f.phase,g.save.trip.steady?0.f:f.flash,hero?g.save.weapon:0});
     float s=-f.dir.x,c=-f.dir.z;
-    auto place=[&](V3 p){return V3{p.x*c+p.z*s,p.y,p.z*c-p.x*s}+f.p;};
+    float height=g.below()&&hero?pierHeight(g.reachMap(),g.sheet(),f.p):0.f;
+    auto place=[&](V3 p){return V3{p.x*c+p.z*s,p.y+height,p.z*c-p.x*s}+f.p;};
     for(size_t i=b;i<m.faces.size();i++){
         auto& fce=m.faces[i];fce.a=place(fce.a);fce.b=place(fce.b);fce.c=place(fce.c);
     }
@@ -74,6 +76,7 @@ V3 cameraTarget(const Game& g){
     return g.eye+V3{q*std::cos(g.clock*119),.38f+q*std::sin(g.clock*83),0};
 }
 float cameraScale(const Game& g){
+    if(g.below())return g.arena?1.33f:g.echo.active>=0?1.16f:1.13f+.27f*arch::ease(g.areaTime*.48f);
     if(g.frontier()){
         float reveal=sanctuary(g.zone)&&g.run.site<0?.29f*arch::ease((g.areaTime-.4f)/2.35f):0.f;
         return g.arena?1.22f:g.run.site>=0?1.09f:1.01f+reveal;
@@ -86,7 +89,7 @@ namespace {
 // triangles along their exact eye rays in a shadowless foreground pass.
 void showThrough(const Game& g,const Mesh& world,size_t begin,size_t end,Mesh& front){
     if(g.hero.health<=0)return;
-    bool masked=false;
+    bool masked=g.below()&&g.pier()>=0&&length(g.hero.p-g.reachMap().ports[g.pier()].pos())<2.8f;
     for(const Fighter& foe:g.mobs){
         if(foe.health<=0&&foe.elapsed>.78f)continue;
         const V3 gap=foe.p-g.hero.p;
@@ -111,11 +114,13 @@ void showThrough(const Game& g,const Mesh& world,size_t begin,size_t end,Mesh& f
 void buildFrame(const Game& g,Mesh& m,Mesh* foreground){
     if(foreground)foreground->faces.clear();
     m.faces.clear();
-    if(g.mode==Mode::Title||g.mode==Mode::Confirm||(!g.frontier()&&!g.cryptActive&&g.mobs.empty()))return;
+    if(g.mode==Mode::Title||g.mode==Mode::Confirm||(!g.frontier()&&!g.below()&&!g.cryptActive&&g.mobs.empty()))return;
     float t=g.worldTime;
-    seaEffects(g,m);
+    if(g.below())wharfLive(g,m);else seaEffects(g,m);
     arch::spellIndicators(g,m);
-    if(g.frontier()){
+    if(g.below()){
+        if(g.echo.aimTime>0)ring(m,g.hero.p,1.85f-g.echo.aimTime,.087f,0xff7affd6,t,4.3f);
+    }else if(g.frontier()){
         for(int i:{Harbour,Oasis,Summit}){
             V3 p=chart(g.land()).sites[i];
             if(g.log().allows(i)&&length(p-g.hero.p)<23)
@@ -145,7 +150,7 @@ void buildFrame(const Game& g,Mesh& m,Mesh* foreground){
         }
     }
     for(int i=0;i<4;i++){
-        if(i==3?(g.save.lost==0||g.save.trip.graveSea!=0):(g.save.loot&(1<<i))!=0)continue;
+        if(i==3?!g.ashHere():(g.save.loot&(1<<i))!=0)continue;
         V3 p=i==3?g.save.grave:relics[i];
         Color c=i==3?0xffff5e31:0xff88ffff;
         ring(m,p,.57f,.035f,c);
