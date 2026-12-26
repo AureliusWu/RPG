@@ -2,6 +2,7 @@
 #include "Lanterns.h"
 #include "Practice.h"
 #include "Vigil.h"
+#include "TideScore.h"
 #include <string>
 #include <array>
 
@@ -336,13 +337,18 @@ struct Game {
     bool perk(int bit)const{return (save.choice&bit)!=0;}
     bool playing()const{return mode==Mode::Run;}
     int soundtrack()const{
-        if(!save.trip.music||mode==Mode::Title)return 0;
-        if(afloat())return boat.now().lord()?1:boat.high?3:2;
-        if(inVault())return arena?1:land()%2?2:3;
-        if(watching())return !playing()?2:arena?3:1;
-        if(!below())return duelMusic()?1:0;
-        if(arena&&save.bells.place==Breakwater)return 1;
-        return save.bells.place<Belfry?2:3;
+        if(!save.trip.music||mode==Mode::Title)return score::Coast;
+        if(afloat())return boat.now().lord()?score::Duel:score::Swell;
+        if(inVault())return arena?score::Duel:land()%2?score::Harbor:score::Spire;
+        if(watching())return score::Watch;
+        if(!below()){
+            if(duelMusic())return score::Duel;
+            // Let wind, waves and footfalls carry the exposed stretches.
+            bool hearth=frontier()?sanctuary(seaSite()):hero.p.z>3.f&&std::abs(hero.p.x)<10.f;
+            return hearth&&!practicing()?score::Shore:score::Coast;
+        }
+        if(arena&&save.bells.place==Breakwater)return score::Duel;
+        return save.bells.place<Belfry?score::Harbor:score::Spire;
     }
     bool duelMusic()const{return save.trip.music&&playing()&&(arena||echo.active>=0||captain(run.site)||run.site==Secret);}
     void enter(Mode next);

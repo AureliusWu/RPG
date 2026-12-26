@@ -27,6 +27,8 @@ void watchChecks(){
     VERIFY(g.hover(223,764)==3);
     tick(g,{.click=true,.x=234,.y=765});
     VERIFY(g.watching()&&g.mode==Mode::NightChart&&g.watch.home->mode==Mode::Dusk);
+    VERIFY(g.soundtrack()==score::Watch);
+    g.save.trip.music=false;VERIFY(g.soundtrack()==score::Coast);g.save.trip.music=true;
     VERIFY(g.serialize()==now);
     choose(g,5);VERIFY(g.mode==Mode::NightChart&&!g.watch.harsh);
     tick(g,{.heavy=true});VERIFY(!g.watch.harsh);

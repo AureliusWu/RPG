@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Core/TideScore.h"
 #include <array>
 #include <algorithm>
 #include <chrono>
@@ -16,8 +17,10 @@ namespace SeaSound
     inline constexpr int EffectVoices = 16;
     inline constexpr int SampleRate = 44100;
     inline constexpr int HeaderSize = 44;
-    inline constexpr int Layers = 4;
-    inline constexpr std::array<const char*, Layers> Loops = {"coast", "duel", "harbor", "spire"};
+    inline constexpr int Layers = tide::score::Count;
+    // Two minutes per stereo cue, one minute per mono effect.
+    inline constexpr int Limit(bool Stereo) { return HeaderSize + SampleRate * (Stereo ? 120 * 4 : 60 * 2); }
+    inline constexpr auto Loops = tide::score::names;
     constexpr int Layer(std::string_view Id)
     {
         for(int i = 0; i < Layers; ++i) if(Id == Loops[i]) return i;
@@ -37,11 +40,11 @@ namespace SeaSound
         }
     };
 
-    // These four continuous stems share one set of gain rules across engines.
+    // The continuous stems share one set of gain rules across engines.
     struct Balances
     {
         std::array<Envelope, Layers> Fade{};
-        std::array<float, Layers> Level{1.f, 0.f, 0.f, 0.f};
+        std::array<float, Layers> Level{1.f};
         float Effects = 1.f;
         void Step(int Track, float Delta, float Music, float FX)
         {
@@ -80,7 +83,8 @@ namespace SeaSound
         {"warning", .34f}, {"wave", .46f},
         {"harbor", .31f}, {"spire", .34f}, {"ebb", .34f}, {"flood", .34f},
         {"drag", .37f}, {"reeve", .47f}, {"pawl", .34f}, {"glass", .34f},
-        {"peal", .47f}, {"fan", .35f}, {"lance", .39f}
+        {"peal", .47f}, {"fan", .35f}, {"lance", .39f},
+        {"watch", .27f}, {"shore", .28f}, {"swell", .30f}
     };
 
     struct Clip
@@ -115,7 +119,7 @@ namespace SeaSound
     // Only accept the generator's canonical little-endian PCM16 layout.
     inline bool Valid(const std::uint8_t* Data, std::size_t Size, bool Stereo)
     {
-        if (!Data || Size <= HeaderSize || Size > 16u * 1024 * 1024) return false;
+        if (!Data || Size <= HeaderSize || Size > static_cast<std::size_t>(Limit(Stereo))) return false;
         const auto Word = [Data](int i) -> std::uint32_t { return Data[i] | (Data[i+1] << 8); };
         const auto DWord = [&Word](int i) { return Word(i) | (Word(i+2) << 16); };
         const unsigned Channels = Stereo ? 2u : 1u;

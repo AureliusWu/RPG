@@ -49,6 +49,11 @@ void viewports(){
         page.bleed(u,v,w,h);
         REQUIRE(std::abs(page.x(u))<.001f&&std::abs(page.y(v))<.001f);
         REQUIRE(std::abs(page.x(u+w)-page.width)<.001f&&std::abs(page.y(v+h)-page.height)<.001f);
+        auto tower=fitPlate(Plate::Lightkeeper,u,v,w,h,1672,941);
+        REQUIRE(tower.x<=u+.01f&&tower.y<=v+.01f);
+        REQUIRE(tower.x+tower.w>=u+w-.01f&&tower.y+tower.h>=v+h-.01f);
+        REQUIRE(tower.y+tower.h*.05f>v+h*.015f); // pagoda roof stays clear of the bezel
+        REQUIRE(tower.y+tower.h*.59f<v+h);       // and the handheld light stays in frame
         for(float p:{-6.f,-1.7f,3.2f,5.5f}){
             float x=page.width*(.5f+p/(34*std::tan(page.horizontalFov()*.5f)));
             float y=page.height*(.5f+p/(34*std::tan(page.verticalFov()*.5f)));
@@ -58,8 +63,27 @@ void viewports(){
     }
     std::puts("7 window sizes: lens, markers, pointer and full-screen pictures agree.");
 }
+void soundtracks(){
+    Game g;
+    REQUIRE(g.soundtrack()==score::Coast);
+    g.reset(true);
+    REQUIRE(g.soundtrack()==score::Shore);
+    g.hero.p={0,0,0};REQUIRE(g.soundtrack()==score::Coast);
+    g.arena=true;REQUIRE(g.soundtrack()==score::Duel);
+    g.arena=false;
+    for(int i=1;i<=SeaCount;++i){
+        g.save.trip.sea=i;
+        for(int j=0;j<SiteCount;++j){
+            g.hero.p=chart(i).sites[j];
+            REQUIRE(g.soundtrack()==(sanctuary(j)?score::Shore:score::Coast));
+        }
+    }
+    g.save.trip.music=false;g.arena=true;
+    REQUIRE(g.soundtrack()==score::Coast);
+}
 void pieces(){
     viewports();
+    soundtracks();
     std::set<Color> used;
     for(int island=1;island<=SeaCount;++island)used.insert(basalt::colours(island).lamp);
     REQUIRE(int(used.size())==SeaCount);

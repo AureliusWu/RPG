@@ -12,7 +12,10 @@ inline ImageBox fitPlate(Plate subject,float x,float y,float w,float h,float sou
     bool spread=subject==Plate::Title||subject>=Plate::EmptyHull;
     float scale=spread?std::max(w/sourceW,h/sourceH):std::min(w/sourceW,h/sourceH);
     float u=scale*sourceW,v=scale*sourceH;
-    return {x+(w-u)*(spread?.76f:.5f),y+(h-v)*.5f,u,v};
+    // The roof of the lighthouse starts 5% down the painting. On an
+    // ultrawide display sacrifice the foreground planks before the lantern.
+    float offset=subject==Plate::Lightkeeper?std::max((h-v)*.5f,-v*.026f):(h-v)*.5f;
+    return {x+(w-u)*(spread?.76f:.5f),y+offset,u,v};
 }
 struct Canvas {
     virtual ~Canvas()=default;

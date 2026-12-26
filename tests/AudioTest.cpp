@@ -21,9 +21,12 @@ int main(int argc, char** argv)
             std::fprintf(stderr,"PCM format mismatch: %s\n",key.c_str());return 1;
         }
         if(key=="duel"&&pcm.size()!=HeaderSize+3386880*4)return 1;
+        if(key=="shore"&&pcm.size()!=HeaderSize+98*SampleRate*4)return 1;
+        if(key=="watch"&&pcm.size()!=HeaderSize+96*SampleRate*4)return 1;
+        if(key=="swell"&&pcm.size()!=HeaderSize+90*SampleRate*4)return 1;
         ++count;
     }
-    if(count!=45)return 1;
+    if(count!=48)return 1;
     Balances layers;
     for(int k=1;k<Layers;++k){
         for(int i=0;i<120;++i)layers.Step(k,1.f/60,.65f,0);
@@ -41,15 +44,15 @@ int main(int argc, char** argv)
         if((i==99&&now!=1)||(i==179&&now!=0))return 1;
         last=now;
     }
-    std::printf("Validated %zu PCM files and independent volumes, four looping voices and fades.\n",count);
+    std::printf("Validated %zu PCM files and independent volumes, %d looping voices and fades.\n",count,Layers);
     PreviewMixer mixer;
     mixer.volume(0);
     mixer.init(root.wstring());
     if(!mixer.ready()){
         std::puts("Cannot exercise live voices without an XAudio2 endpoint.");return 2;
     }
-    for(int i=0;i<200;++i){
-        mixer.volume(0,(i/50)%4,1.f/60,.74f,(i%27)/26.f);
+    for(int i=0;i<Layers*50;++i){
+        mixer.volume(0,(i/50)%Layers,1.f/60,.74f,(i%27)/26.f);
         if(i%7==0)mixer.play(std::string(Bank[(i/7)%std::size(Bank)].Id));
         Sleep(3);
     }

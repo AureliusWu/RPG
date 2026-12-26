@@ -112,7 +112,7 @@ public:
                                    std::ios::binary | std::ios::ate);
                 if (!file) continue;
                 const std::streamoff size = file.tellg();
-                if (size <= SeaSound::HeaderSize || size > 16 * 1024 * 1024) continue;
+                if (size <= SeaSound::HeaderSize || size > SeaSound::Limit(SeaSound::StereoLoop(key))) continue;
                 std::vector<std::uint8_t> bytes(static_cast<std::size_t>(size));
                 file.seekg(0);
                 if (file.read(reinterpret_cast<char*>(bytes.data()), size) &&

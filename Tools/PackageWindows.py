@@ -45,8 +45,8 @@ def gather(cooked, native):
     ufs = (cooked / 'Manifest_UFSFiles_Win64.txt').read_text(encoding='utf-8-sig')
     manifest = {line.split('\t', 1)[0].replace('\\', '/') for line in ufs.splitlines()}
     assets = sorted((ROOT / 'Content/Audio/samples').glob('*.wav'))
-    expected = {'duel', 'coast', 'spire', 'harbor', 'glass', 'ebb', 'flood', 'drag', 'pawl', 'peal', 'fan', 'lance', 'reeve'}
-    if len(assets) != 45 or not expected.issubset({a.stem for a in assets}):
+    expected = {'duel', 'coast', 'spire', 'harbor', 'swell', 'watch', 'shore', 'glass', 'ebb', 'flood', 'drag', 'pawl', 'peal', 'fan', 'lance', 'reeve'}
+    if len(assets) != 48 or not expected.issubset({a.stem for a in assets}):
         raise ValueError('Missing PCM source samples.')
     pages = {'LastBell','Apprentice','Gatekeeper','Bellkeeper','EmptyHull','Homecoming','Watchlights','Lightkeeper'}
     if {p.stem for p in (ROOT / 'Content/Illustrations').glob('*.png')} != pages:
