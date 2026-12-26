@@ -53,13 +53,29 @@ std::string read(const fs::path& p){
     std::ifstream f(p,std::ios::binary);
     return {std::istreambuf_iterator<char>(f),{}};
 }
+void current(const fs::path& root,int mode,int row,int slot){
+    const std::string expected="mode="+std::to_string(mode)+" row="+std::to_string(row)+" slot="+std::to_string(slot)+" ";
+    std::string last;
+    for(int i=0;i<40;++i){
+        const auto text=read(root/L"Saved"/L"window-test.log");
+        size_t at=text.rfind("mode=");
+        if(at!=std::string::npos)last=text.substr(at);
+        if(last.starts_with(expected))return;
+        Sleep(75);
+    }
+    std::fprintf(stderr,"Expected %s but saw %s\n",expected.c_str(),last.c_str());
+    check(false,"Window state did not follow input");
+}
 void run(const Session& own,int pass,const fs::path& base,bool extended){
     const auto dir=base/L"Saved"/L"SaveGames",first=dir/L"bell-01.sav",second=dir/L"bell-02.sav";
     RECT r={};GetClientRect(own.window,&r);
     std::printf("Startup pass=%d width=%ld height=%ld private pid=%lu\n",pass,r.right,r.bottom,own.pid);std::fflush(stdout);
+    check((pass==1&&r.right==1280&&r.bottom==720)||(pass==2&&r.right==1024&&r.bottom==768)||
+          (pass==3&&r.right==2560&&r.bottom==1080),"Window ignored requested resolution");
     if(!IsWindowVisible(own.window))ShowWindowAsync(own.window,SW_SHOW);
     focus(own);
     auto button=[&](int key){press(own,key);};
+    current(base,0,0,pass==1?1:2);
     if(pass==1){
         check(!fs::exists(first),"Title wrote progress");
         button(VK_RETURN);Sleep(1100); // ASH5 victory
@@ -68,7 +84,8 @@ void run(const Session& own,int pass,const fs::path& base,bool extended){
         button(VK_RETURN);Sleep(1200); // disembark
         check(read(first).find(" BELLS 0 0 -1 1 ")!=std::string::npos,"ASH5 did not sail into shipyard");
         button('E');Sleep(1290);
-        button('M');button(VK_ESCAPE);button('B');button(VK_ESCAPE);
+        button('M');current(base,20,1,1);button(VK_ESCAPE);
+        button('B');current(base,12,0,1);button(VK_ESCAPE);
         button(VK_ESCAPE);
         for(int k=0;k<3;k++)button(VK_DOWN);
         button(VK_RETURN);Sleep(300); // save and title
@@ -79,7 +96,7 @@ void run(const Session& own,int pass,const fs::path& base,bool extended){
         check(read(second).starts_with("ASH8 1 0 "),"Slot two did not start");
         check(read(first)==text,"Slot two overwrote slot one");
         std::puts("PASS first launch, real Continue, victory, ebb, map, arsenal and a separate slot.");
-    }else{
+    }else if(pass==2){
         std::string untouched=read(first);
         check(!untouched.empty(),"Missing slot one before reload");
         button(VK_RETURN);Sleep(740); // latest save must be second
@@ -91,11 +108,24 @@ void run(const Session& own,int pass,const fs::path& base,bool extended){
         }
         send(own,WM_KILLFOCUS);send(own,WM_ACTIVATE,WA_INACTIVE);send(own,WM_ACTIVATEAPP,FALSE);
         Sleep(520);focus(own); // auto-pause on focus loss
+        current(base,4,0,2);
         auto text=read(second);
         check(text.starts_with("ASH8 1 0 "),"Second slot was not kept");
         if(extended)check(text.find(" KEYS 25 ")!=std::string::npos,"Key binding was not saved");
         check(untouched==read(first),"Unexpected edit to slot one");
         std::puts("PASS reload, inactive and active messages, slot isolation.");
+    }else{
+        const auto a=read(first),b=read(second);
+        check(b.find(" KEYS 25 ")!=std::string::npos&&b.find(" AUDIO 0.699")!=std::string::npos&&
+              b.find(" 0.900")!=std::string::npos,"Reloaded controls or gains differ");
+        button(VK_F1);current(base,5,0,2);button(VK_RIGHT);button('K');current(base,38,0,2);
+        for(int i=0;i<3;++i)button(VK_DOWN);
+        button(VK_RIGHT);button(VK_RETURN);current(base,1,0,2);
+        Sleep(730);button(VK_ESCAPE);current(base,39,0,2);
+        button(VK_UP);button(VK_RETURN);current(base,0,0,2);
+        check(read(first)==a&&read(second)==b,"Returning from training changed an existing slot");
+        button(VK_F1);button('K');button(VK_RETURN);current(base,1,0,2);
+        std::puts("PASS ultrawide, persistent controls and gains, school entry, pause and return.");
     }
     check(!fs::exists(dir/L"bell-01.sav.part")&&!fs::exists(dir/L"bell-02.sav.part"),"Staged file left behind");
 }
@@ -114,7 +144,9 @@ int wmain(int argc,wchar_t** argv){
         DESKTOP_CREATEWINDOW|DESKTOP_CREATEMENU|DESKTOP_READOBJECTS|DESKTOP_WRITEOBJECTS|DESKTOP_ENUMERATE,nullptr);
     if(!isolated||!SetThreadDesktop(isolated))return 2;
     int status=0;
-    for(int pass=1;pass<=2&&!status;++pass){
+    for(int pass=1;pass<=(argc>4?3:2)&&!status;++pass){
+        const auto first=dir/L"bell-01.sav",second=dir/L"bell-02.sav";
+        const std::string priorA=read(first),priorB=read(second);
         Session own;
         try{
             STARTUPINFOW si{};si.cb=sizeof(si);si.lpDesktop=name.data();
@@ -122,7 +154,7 @@ int wmain(int argc,wchar_t** argv){
             PROCESS_INFORMATION pi{};
             std::wstring command=L"\""+exe.wstring()+L"\" -UserDir=\""+area.wstring()+
                 L"\" -windowed -nosound -unattended -VoyageWindowTest -NoSplash -NoCrashDialog -NoScreenMessages -ForceRes -VSync "+
-                (pass==1?L"-ResX=1280 -ResY=720":L"-ResX=1024 -ResY=768");
+                (pass==1?L"-ResX=1280 -ResY=720":pass==2?L"-ResX=1024 -ResY=768":L"-ResX=2560 -ResY=1080");
             check(CreateProcessW(exe.c_str(),command.data(),nullptr,nullptr,FALSE,0,nullptr,exe.parent_path().c_str(),&si,&pi)!=FALSE,"Launch failed");
             CloseHandle(pi.hThread);own.pid=pi.dwProcessId;own.process=pi.hProcess;
             for(int i=0;i<450&&!own.window;i++){
@@ -144,6 +176,10 @@ int wmain(int argc,wchar_t** argv){
             }
             DWORD code=1;GetExitCodeProcess(own.process,&code);CloseHandle(own.process);
             if(code)status=1;
+        }
+        if(pass==3){
+            if(read(first)!=priorA||read(second)!=priorB){std::fputs("Closing in training changed saves.\n",stderr);status=1;}
+            else if(!status)std::puts("PASS both profiles unchanged after closing the game in a lesson.");
         }
         if(read(profile)!=old){std::fprintf(stderr,"Legacy file altered\n");status=1;}
     }

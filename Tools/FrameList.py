@@ -1,0 +1,114 @@
+"""Find repeatable screenshots in a 60 Hz routecheck inspect trace.
+
+This never constructs game states. All screen captures still come from
+VerifyWindows.ps1 driving the executable with the matching input recording.
+"""
+import argparse
+import csv
+import json
+from pathlib import Path
+
+
+def frames(trace):
+    shots = {'title': 0}
+    prev = None
+    lesson = -1
+    early = False
+    with trace.open(encoding='utf-8-sig', newline='') as inp:
+        for row in csv.DictReader(inp):
+            i = int(row['frame'])
+            def keep(name, delay=0):
+                shots.setdefault(name, i + delay)
+
+            stage, mode, site, phase = (int(row[k]) for k in ('sea', 'mode', 'site', 'phase'))
+            cues = row['cues'].split()
+            if mode == 38:
+                early = True
+                keep('school')
+            if early:
+                if 'start' in cues and mode == 1:
+                    lesson += 1
+                    keep(f'drill-{lesson}', 68)
+                if 'parry' in cues:
+                    keep(f'parried-{lesson}', 9)
+                if mode == 40:
+                    keep(f'result-{lesson}')
+                if mode == 0:
+                    early = False
+            if mode == 5 and i <= 4:
+                keep(f'book-{i}')
+            if mode != 1 and mode != prev:
+                keep(f'menu{mode}')
+            if mode == 22:
+                keep(f'letter-{stage}')
+            if mode == 1 and not early:
+                keep(f'landing-{stage}', 35)
+            if stage == 26:
+                room = int(row['vault'])
+                keep(f'delve-{room}', 35)
+                if int(row['hook']):
+                    keep(f'cross-{room}', 40)
+                if int(row['arena']) and phase > 0:
+                    keep(f'viceroy-{room}-{phase}', 47)
+                    if int(row['tells']):
+                        keep(f'vault-danger-{room}', 16)
+                if 34 <= mode <= 37:
+                    keep(f'menu{mode}-{room}')
+            if stage == 25 and mode == 1:
+                route, leg = int(row['course']), int(row['leg'])
+                keep(f'sail-{route}-{leg}', 108)
+                if int(row['task']) >= 12:
+                    keep(f'boss-boat-{route}', 304)
+                for cue in ('parry', 'fan', 'peal', 'wave', 'heal', 'drag'):
+                    if cue in cues:
+                        keep(f'sea-{cue}-{route}', 6)
+            if int(row['arena']):
+                keep(f'boss-{stage}-{phase}', 52)
+                if 'parry' in cues:
+                    keep(f'parry-{stage}', 2)
+            if 9 <= stage < 25 and site >= 0:
+                keep(f'site-{stage}-{site}', 115)
+                for cue in ('fan', 'ebb', 'glass', 'pawl', 'flood', 'peal', 'lance', 'reeve', 'drag'):
+                    if cue in cues:
+                        keep(f'{cue}-{stage}', 5)
+            if mode == 1 and prev in (9, 20) and 'glass' in cues:
+                keep('light-island' if prev == 9 else 'light-city', -1)
+                keep('arrival-island' if prev == 9 else 'arrival-city', 7)
+            prev = mode
+    if prev is None:
+        raise ValueError('Empty input trace.')
+    shots['conclusion'] = i
+    return {key: frame for key, frame in shots.items() if 0 <= frame <= i}
+
+
+def write(trace):
+    shots = frames(trace)
+    stem = trace.with_suffix('')
+    shape = {'title', 'landing-0', 'letter-9', 'cross-1', 'menu35', 'viceroy-4-2',
+             'menu19', 'sail-0-1', 'menu31', 'boss-boat-3', 'boss-22-2',
+             'light-island', 'light-city', 'menu38', 'drill-0', 'book-1', 'book-2',
+             'result-5', 'conclusion'}
+    essential = ('menu', 'landing-', 'letter-', 'delve-', 'cross-', 'vault-danger-', 'viceroy-',
+                 'boss-', 'light-', 'parry-', 'arrival-', 'book-', 'drill-', 'result-', 'parried-')
+    extras = {'title', 'conclusion', 'sail-0-0', 'sail-0-1', 'sail-0-3', 'sail-1-2', 'sail-1-3',
+              'sail-3-4', 'sail-4-2', 'sail-4-3', 'sail-6-1', 'sail-7-2', 'sail-8-1', 'sail-10-1',
+              'sail-11-4', 'sail-13-1', 'sea-parry-1', 'sea-fan-3', 'sea-peal-6', 'sea-drag-2',
+              'peal-22', 'glass-23', 'peal-23', 'ebb-14', 'lance-10', 'fan-16', 'flood-10'}
+    quick = {key for key in shots if key.startswith(essential) or key in extras}
+    path = stem.parent / (stem.name + '.json')
+    with path.open('x', encoding='utf-8') as out:
+        json.dump(shots, out, indent=2)
+    for name, selected in [('quick', quick), ('full', set(shots)), ('shape', shape)]:
+        values = sorted({shots[k] for k in selected if k in shots})
+        if not values or len(values) > 2400:
+            raise ValueError('Invalid capture count')
+        file = stem.parent / f'{stem.name}-{name}.txt'
+        with file.open('x', encoding='ascii', newline='\n') as out:
+            out.writelines(f'{v}\n' for v in values)
+        print(f'{file.name} {len(values)} frames')
+
+
+if __name__ == '__main__':
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument('trace', type=Path)
+    write(p.parse_args().trace)
