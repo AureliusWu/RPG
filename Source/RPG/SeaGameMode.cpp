@@ -3,6 +3,7 @@
 #include "SeaAudio.h"
 #include "SeaHud.h"
 #include "Camera/CameraActor.h"
+#include "Camera/PlayerCameraManager.h"
 #include "Camera/CameraComponent.h"
 #include "Components/DirectionalLightComponent.h"
 #include "Components/ExponentialHeightFogComponent.h"
@@ -24,7 +25,6 @@
 
 namespace SeaStage
 {
-    FVector Point(tide::V3 P) { return FVector(-P.z, P.x, P.y) * 100.0; }
 
     // Convert each triangle once. A flat normal preserves the cut-metal silhouettes.
     void Upload(UProceduralMeshComponent* Output, const tide::Mesh& Input)
@@ -32,7 +32,7 @@ namespace SeaStage
         const int32 Count = static_cast<int32>(Input.faces.size()) * 3;
         TArray<FVector> Vertices, Normals;
         TArray<int32> Indices;
-        TArray<FLinearColor> Colors;
+        TArray<FColor> Colors;
         Vertices.Reserve(Count);
         Normals.Reserve(Count);
         Indices.Reserve(Count);
@@ -41,18 +41,7 @@ namespace SeaStage
         {
             const FVector A = Point(Face.a), B = Point(Face.b), C = Point(Face.c);
             const FVector Normal = FVector::CrossProduct(C-A, B-A).GetSafeNormal();
-            const uint32 Code = Face.color;
-            FLinearColor Color = FLinearColor::FromSRGBColor(FColor(
-                static_cast<uint8>(Code >> 16), static_cast<uint8>(Code >> 8), static_cast<uint8>(Code)));
-            // The material already scales emissions by 4.8. Reserve the
-            // brightest highlights for hits so red and gold remain distinct.
-            Color.A = (Code >> 24) ? .58f : 0.f;
-            if ((Code >> 24) && Color.R > .12f && Color.G < .15f && Color.B < .09f)
-            {
-                Color.G *= .27f;
-                Color.B *= .32f;
-                Color.A = .32f;
-            }
+            const FColor Color = Paint(Face.color);
             for (const FVector& Position : {A, B, C})
             {
                 Indices.Add(Vertices.Add(Position));
@@ -62,8 +51,8 @@ namespace SeaStage
         }
         const TArray<FVector2D> EmptyUVs;
         const TArray<FProcMeshTangent> EmptyTangents;
-        Output->CreateMeshSection_LinearColor(0, Vertices, Indices, Normals, EmptyUVs,
-            EmptyUVs, EmptyUVs, EmptyUVs, Colors, EmptyTangents, false, false);
+        Output->CreateMeshSection(0, Vertices, Indices, Normals, EmptyUVs,
+            EmptyUVs, EmptyUVs, EmptyUVs, Colors, EmptyTangents, false);
     }
 
 
@@ -170,11 +159,13 @@ void ASeaGameMode::BuildStage()
 
 void ASeaGameMode::RefreshStage()
 {
-    if (ActiveSea == Simulation.scenery()) return;
-    ActiveSea = Simulation.scenery();
-    tide::Mesh StaticMesh;
-    tide::buildStatic(ActiveSea, StaticMesh);
-    SeaStage::Upload(Cathedral, StaticMesh);
+    if (Scenery.Present(Simulation, Cathedral, SceneryPieces))
+    {
+        // Hidden pieces may share screen coordinates with their predecessor.
+        // Discard visibility/temporal history even for a short camera jump.
+        if (APlayerController* PC = GetWorld()->GetFirstPlayerController())
+            if (PC->PlayerCameraManager) PC->PlayerCameraManager->SetGameCameraCutThisFrame();
+    }
 }
 
 void ASeaGameMode::UpdateCamera()
@@ -301,6 +292,7 @@ void ASeaGameMode::Tick(float DeltaSeconds)
         tide::buildFrame(Simulation, MovingGeometry, &Foreground);
         NearPlayer->SetVisibility(!Foreground.faces.empty());
         if (!Foreground.faces.empty()) SeaStage::Upload(NearPlayer, Foreground);
+        Fighters->SetVisibility(!MovingGeometry.faces.empty());
         if (!MovingGeometry.faces.empty()) SeaStage::Upload(Fighters, MovingGeometry);
     }
     if (Proof.Active()) Proof.Photograph(Simulation);
@@ -309,6 +301,7 @@ void ASeaGameMode::Tick(float DeltaSeconds)
 void ASeaGameMode::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
     if (!Proof.Active()) Profiles.sync(Simulation, 0.f, true);
+    Scenery.Finish();
     Proof.AudioStop(GetWorld());
     Super::EndPlay(EndPlayReason);
 }

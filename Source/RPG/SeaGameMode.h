@@ -6,6 +6,7 @@
 #include "Core/SaveDesk.h"
 #include "Core/Pad.h"
 #include "SeaProof.h"
+#include "SeaScenery.h"
 #include "SeaGameMode.generated.h"
 
 class USeaAudio;
@@ -26,7 +27,8 @@ public:
 private:
     void BuildStage();
     void RefreshStage();
-    int32 ActiveSea = -1;
+    FSeaScenery Scenery;
+    UPROPERTY() TArray<TObjectPtr<UProceduralMeshComponent>> SceneryPieces;
     void UpdateCamera();
     tide::SaveDesk Profiles;
     tide::Input ReadKeys(APlayerController& PC, float DeltaSeconds);
