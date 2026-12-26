@@ -1,4 +1,4 @@
-#include "Tide.h"
+#include "Impact.h"
 namespace tide {
 namespace {
 Pattern dominant(int aspect){
@@ -86,7 +86,7 @@ void Game::marineAI(Fighter& f,float dt){
         return;
     }
     if(f.state==Act::Attack){
-        if(!f.hit&&f.elapsed>=.084f){
+        if(!f.hit&&f.elapsed>=contactDelay(f)){
             f.hit=true;attackPattern(f);
             if(f.state!=Act::Attack||!playing())return;
         }

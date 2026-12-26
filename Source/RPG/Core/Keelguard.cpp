@@ -1,4 +1,4 @@
-#include "Tide.h"
+#include "Impact.h"
 
 namespace tide {
 namespace {
@@ -60,17 +60,12 @@ void Game::bellBlow(Fighter& f){
     const bool skipper=f.role==R::Mariner;
     if(f.pattern==P::Charge&&(skipper||f.role==R::Chainhand)){
         const V3 from=f.p;
-        if(skipper&&f.phase>1){
-            for(int k=0;k<4;k++){
-                V3 pos=center()+catchPoint(k,sheet().high);
-                V3 v=pos-from;
-                float along=dot(v,f.dir);
-                if(along<0||along>9.15f||length(v-f.dir*along)>1.82f)continue;
-                wave(pos,0xff84fff5,3,.52f);cue("reeve");
-                f.act(Act::Stun,2.25f);f.broken=true;f.stagger=0;
-                message(sheet().high?L"浮船挡住了锚链  ·  可以追击":L"主锚卡在礁缝里  ·  可以追击",2.2f);
-                return;
-            }
+        int post=blockedAnchor(*this,f,sheet().high);
+        if(post>=0){
+            wave(center()+catchPoint(post,sheet().high),0xff84fff5,3,.52f);cue("reeve");
+            f.act(Act::Stun,2.25f);f.broken=true;f.stagger=0;
+            message(sheet().high?L"浮船挡住了锚链  ·  可以追击":L"主锚卡在礁缝里  ·  可以追击",2.2f);
+            return;
         }
         float previousHP=hero.health;
         attackPattern(f);
@@ -115,7 +110,7 @@ void Game::bellAI(Fighter& f,float dt){
         return;
     }
     if(f.state==Act::Attack){
-        if(!f.hit&&f.elapsed>=.084f){
+        if(!f.hit&&f.elapsed>=contactDelay(f)){
             f.hit=true;bellBlow(f);
             if(f.state!=Act::Attack||!playing())return;
         }

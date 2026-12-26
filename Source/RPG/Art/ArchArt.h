@@ -51,6 +51,5 @@ void dockOrnament(Mesh& m,int sea,int site,V3 p,float s);
 void foliage(Mesh& m,int land,V3 p,float s,Stream& rnd);
 void portrait(Mesh& m,const Fighter& f,float time);
 void spellIndicators(const Game& g,Mesh& m);
-void patternFloor(Mesh& m,V3 p,V3 dir,Pattern a,float t,bool major,bool king,bool brute,bool frenzy);
 void skyDisk(Mesh& m,V3 p,float r,float time,Color c);
 }

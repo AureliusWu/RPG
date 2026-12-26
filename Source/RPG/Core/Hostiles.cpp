@@ -1,4 +1,4 @@
-#include "Tide.h"
+#include "Impact.h"
 
 namespace tide {
 void Game::particles(V3 p,Color color,int count,float speed){
@@ -35,6 +35,7 @@ void Game::think(Fighter& e,float dt){
         if(e.pct()>=1){e.broken=false;e.act(Act::Idle,1);e.cool=.24f;}
         return;
     }
+    const V3 strikeGap=to;
     float gap=boss?1.54f:brute?1.18f:.92f;
     if(dist<gap&&hero.state!=Act::Dodge){
         if(dist<.001f)aim={0,0,1};
@@ -49,7 +50,8 @@ void Game::think(Fighter& e,float dt){
         return;
     }
     if(e.state==Act::Attack){
-        bool nova=boss&&e.variant==2;
+        const auto area=reachOf(e);
+        bool nova=area.form==Footprint::Burst;
         if(e.pct()<.16f&&!archer&&!nova)move(e,e.dir*(dt*(boss?9.f:4.f)));
         if(!e.hit&&e.pct()>=.12f){
             e.hit=true;
@@ -60,7 +62,7 @@ void Game::think(Fighter& e,float dt){
                 }
             }else{
                 if(nova){
-                    wave(e.p,0xffff4939,5.6f,.36f);cue("wave");shake=.44f;
+                    wave(e.p,0xffff4939,area.radius,.36f);cue("wave");shake=.44f;
                     if(e.phase==2){
                         for(int i=0;i<12;i++){
                             float t=i*.523599f+worldTime;
@@ -69,9 +71,8 @@ void Game::think(Fighter& e,float dt){
                         }
                     }
                 }
-                float radius=nova?5.6f:boss?4.f:brute?3.3f:2.35f;
-                if(dist<radius&&(nova||dot(e.dir,aim)>(e.variant==1?-.3f:.13f)))
-                    hurt(&e,nova?41:boss?34:brute?31:20,e.p,!nova);
+                if(area.covers(e.dir,strikeGap))
+                    hurt(&e,nova?41:boss?34:brute?31:20,e.p,area.blockable());
             }
         }
         if(e.pct()>=1){

@@ -1,4 +1,4 @@
-#include "Tide.h"
+#include "Impact.h"
 
 namespace tide {
 namespace {
@@ -84,10 +84,10 @@ void Game::seaChange(Fighter& f){
 void Game::attackPattern(Fighter& e){
     const bool major=e.major(),boss=e.lord();
     V3 dir=e.dir,point=e.p,delta=hero.p-point,side={dir.z,0,-dir.x};
-    float gap=length(delta);
+    const auto area=reachOf(e);
     const int strength=(boss?31:major?27:e.role==Role::Bulwark?24:16)+std::max(0,e.aspect-1)*2;
-    auto blow=[&](float reach,float threshold,int damage,bool block){
-        if(gap<=reach&&(threshold<=-1||dot(dir,unit(delta))>=threshold))hurt(&e,damage,point,block);
+    auto blow=[&](int damage){
+        if(area.covers(dir,delta))hurt(&e,damage,point,area.blockable());
     };
     auto fan=[&](int sides,float angle,float speed,int damage){
         for(int i=-sides;i<=sides;i++){
@@ -107,21 +107,14 @@ void Game::attackPattern(Fighter& e){
     };
     const bool frenzy=e.phase>1;
     switch(e.pattern){
-    case Pattern::Slash:
-        blow(boss?4.6f:major?4.f:e.kind==Kind::Brute?3.5f:2.8f,.06f,strength,true);break;
-    case Pattern::Sweep:
-        blow(major?4.75f:3.5f,-.62f,strength+4,true);break;
-    case Pattern::Charge:{
-        float x=dot(dir,delta);
-        if(x>=-.55f&&x<=9.f&&std::abs(dot(side,delta))<1.34f)hurt(&e,strength,point,true);
-        break;
-    }
+    case Pattern::Slash:case Pattern::Charge:blow(strength);break;
+    case Pattern::Sweep:blow(strength+4);break;
     case Pattern::Volley:fan(e.role==Role::Gun?0:1,.32f,e.role==Role::Gun?7.25f:8.5f,strength);break;
     case Pattern::Rupture:mine(e.aim,2.65f,.97f,.12f);break;
     case Pattern::Cones:fan(2,.38f,8.25f,strength);break;
     case Pattern::Wheel:
-        blow(major?5.2f:3.75f,-1,strength+4,false);
-        wave(e.p,0xffff6547,major?5.2f:3.75f,.33f);cue("wave");
+        blow(strength+4);
+        wave(e.p,0xffff6547,area.radius,.33f);cue("wave");
         if(major&&frenzy)breakWave(point,9,5.1f,17,e.elapsed);break;
     case Pattern::Barrage:
         fan(2,.28f,8.6f,18);
@@ -136,7 +129,7 @@ void Game::attackPattern(Fighter& e){
         break;
     }
     case Pattern::Sickle:
-        blow(3.25f,-.36f,strength,true);
+        blow(strength);
         if(e.state!=Act::Stun)beam(point-dir*2,dir,.85f,10,1.25f);break;
     case Pattern::Quake:
         mine(point,3.2f,.56f);shell(point,3.2f,8.15f,1.34f);break;

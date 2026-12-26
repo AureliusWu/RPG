@@ -108,6 +108,14 @@ template<class SaveImage> void gallery(Game& g,SaveImage take){
     Fighter& mariner=g.mobs[0];mariner.pattern=Pattern::Charge;mariner.phase=2;
     mariner.act(Act::Windup,1);mariner.elapsed=.57f;
     take(L"catch.png");
+    for(bool high:{false,true}){
+        g.sheet().high=high;g.echo.crest=high?1.f:0.f;
+        mariner.p=g.center();mariner.dir=unit(catchPoint(1,high));mariner.elapsed=.94f;
+        g.eye=g.hero.p=g.center()+mariner.dir*5;g.inv=0;
+        take(high?L"blocked-ship.png":L"blocked-stone.png");
+    }
+    mariner.dir={0,0,1};g.eye=g.hero.p=g.center()+mariner.dir*5;
+    take(L"free-anchor.png");
     auto& book=g.save.bells;
     book.discovered=mark(ReachCount)-1;book.gifts=3;g.save.weapon=3;
     book.maps[Breakwater].done=reach(Breakwater).required;
@@ -151,6 +159,13 @@ template<class SaveImage> void gallery(Game& g,SaveImage take){
         g.echoMark(g.hero.p+V3{-.84f,0,-.7f},1.83f,3.71f,2);
         g.echoMark(g.center()+V3{6,0,-3},2.13f,3.85f,2);g.strikingClock(.79f);
         take(i==Zenith?L"cantor.png":L"mirror.png");
+        if(i==Zenith){
+            g.echo.blasts.clear();g.eye=g.hero.p=g.center()+V3{1,0,1};
+            g.echoMark(g.hero.p,1.83f,3.71f,2);g.strikingClock(.19f);
+            take(L"chime-ready.png");
+            g.ringBell();g.echo.shift=.83f;g.strikingClock(.33f);
+            take(L"chime-protected.png");
+        }
     }
     stage(0,0);g.enter(Mode::Wake);take(L"empty-hull.png");
     stage(0,0);g.ledgerOffer(0);take(L"apprentice.png");

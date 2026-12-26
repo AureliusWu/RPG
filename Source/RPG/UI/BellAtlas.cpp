@@ -1,4 +1,5 @@
 #include "Hud.h"
+#include "../Core/Impact.h"
 
 namespace tide {
 namespace {
@@ -188,6 +189,8 @@ void drawBellHud(Canvas& d,const Game& g){
             if(f.role==Role::Double)tip=f.phase>1?L"站上白镜出刀，再闪离":L"离开你出刀时的落点";
             if(f.role==Role::Cantor)tip=page.high?L"涨潮横扫  /  鸣钟护身":L"退潮环击  /  鸣钟护身";
             if(f.role==Role::Mariner&&f.phase>1)tip=page.high?L"引锚撞上浮船":L"引锚卡进礁石";
+            if(f.role==Role::Mariner&&f.phase>1&&f.state==Act::Windup&&blockedAnchor(g,f,contactTide(g,f))>=0)
+                tip=f.pct()<.37f?L"锚线已对准  /  稳住方向":L"锚线已锁  /  准备追击";
             if(!tip.empty()){
                 d.rect(1272,210,267,34,soot,.76f);
                 d.text(1527,227,tip,18,salt,1);
@@ -195,6 +198,23 @@ void drawBellHud(Canvas& d,const Game& g){
         }
     }
     W text=g.bellPrompt();
+    if(g.arena&&g.echo.active>=0&&g.save.bells.place>=Belfry&&g.save.trip.tracker){
+        float due=5.f;
+        for(const auto& strike:g.echo.blasts)
+            if(strike.kind!=1&&strike.left>0&&length(strike.where-g.hero.p)<=strike.radius)due=std::min(due,strike.left);
+        if(due<5.f){
+            int tenths=std::max(1,int(std::ceil(due*10)));
+            W label=L"落锤   "+std::to_wstring(tenths/10)+L"."+std::to_wstring(tenths%10)+L" 秒";
+            bool safe=(g.echo.shieldTime>=due)||(g.echo.shift>0&&g.echo.shift<due&&g.echo.shift+2.35f>due);
+            bool ready=!safe&&!text.empty()&&due>1.18f&&g.echo.cool<=0&&g.hero.state==Act::Idle;
+            W action=safe?L"护盾抵挡":ready?g.bindLabel(10)+L"   鸣钟挡锤":L"离开落点";
+            Color ink=safe?aqua:ready?amber:peach;
+            d.rect(1242,252,297,43,soot,.92f);
+            d.text(1255,273,label,18,paper,-1);
+            d.text(1527,273,action,18,ink,1);
+            d.rect(1242,294,297*std::min(1.f,due/3.15f),3,ink);
+        }
+    }
     if(!text.empty()){
         d.rect(537,684,526,47,soot,.84f);
         d.text(800,707,g.bindLabel(10)+L"    "+text,22,paper);

@@ -1,4 +1,5 @@
 #include "Scene.h"
+#include "../Core/Impact.h"
 #include "Shipyard.h"
 
 namespace tide {
@@ -29,16 +30,17 @@ void model(Mesh& m,const Game& g,const Fighter& f){
         auto& fce=m.faces[i];fce.a=place(fce.a);fce.b=place(fce.b);fce.c=place(fce.c);
     }
     if(f.state==Act::Dead)return;
-    if(f.state==Act::Windup&&f.role!=Role::Normal)attackSign(m,f);
+    if(f.state==Act::Windup&&f.role!=Role::Normal)attackSign(m,f,g);
     else if(f.state==Act::Windup){
-        bool nova=boss&&f.variant==2;
-        float r=nova?5.6f:boss?4.f:f.kind==Kind::Brute?3.3f:2.35f;
+        const auto area=reachOf(f);
+        bool nova=area.form==Footprint::Burst;
+        float r=area.radius;
         Color tint=nova?0xffff2d22:0xffffbf54;
         float a=std::atan2(f.dir.x,f.dir.z);
-        float half=nova?turn*.5f:f.variant==1?1.875f:1.44f;
+        float half=std::acos(area.cosine);
         if(f.kind==Kind::Archer){
             for(int i=-1;i<=1;i++){
-                V3 dir=polar(a+i*.30f);
+                V3 dir=unit(f.dir+V3{f.dir.z,0,-f.dir.x}*(i*.31f));
                 V3 start=f.p+V3{0,.12f,0};
                 m.rod(start,start+dir*(3+8*pct),.029f,.017f,tint,4);
             }

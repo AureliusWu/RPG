@@ -1,4 +1,5 @@
 #include "Carvings.h"
+#include "../Core/Impact.h"
 namespace tide {
 namespace arch {
 namespace {
@@ -33,18 +34,33 @@ void fieldRing(Mesh& m,V3 center,float radius,float inner,float t,Color c,bool e
     }
 }
 }
-void patternFloor(Mesh& m,V3 p,V3 dir,Pattern a,float t,bool major,bool king,bool brute,bool frenzy){
+void patternFloor(Mesh& m,const Fighter& f,const Game& g){
+    V3 p=f.p,dir=f.dir;
     p.y=.135f;
+    const Pattern a=f.pattern;
+    bool frenzy=f.phase>1;
+    float t=f.pct();
     float angle=std::atan2(dir.x,dir.z);
     Color warn=t>.8f?light:0xffffae36;
-    bool sweep=a==Pattern::Sweep;
-    if(a==Pattern::Wheel){
-        fieldRing(m,p,major?5.2f:3.75f,0,t,alarm);
-    }else if(a==Pattern::Charge){
-        runway(m,p-dir*.55f,dir,1.34f,9.55f,warn,t);
-    }else if(a==Pattern::Slash||sweep||a==Pattern::Sickle){
-        float r=sweep?(major?4.75f:3.5f):a==Pattern::Sickle?3.25f:king?4.6f:major?4.f:brute?3.5f:2.8f;
-        float half=std::acos(sweep?-.62f:a==Pattern::Sickle?-.36f:.06f);
+    const auto area=reachOf(f);
+    if(area.form==Footprint::Burst){
+        fieldRing(m,p,area.radius,0,t,alarm);
+    }else if(area.form==Footprint::Line){
+        const bool high=f.role==Role::Mariner&&contactTide(g,f);
+        int post=blockedAnchor(g,f,high);
+        if(post>=0){
+            V3 at=g.center()+catchPoint(post,high);
+            at.y=p.y+.041f;
+            band(m,p,at,.142f,foam);
+            disk(m,at,1.82f,.184f,foam,36);
+            for(int j=0;j<4;j++){
+                V3 axis=ray(tau*j*.25f),side=cross(Y,axis);
+                for(float s:{1.f,-1.f})band(m,at+axis*2.12f,at+axis*2.72f+side*(s*.33f),.128f,foam);
+            }
+        }else runway(m,p-dir*area.rear,dir,area.width,area.rear+area.radius,warn,t);
+    }else if(area.form==Footprint::Arc){
+        float r=area.radius;
+        float half=std::acos(area.cosine);
         orbit(m,p,Z*r,X*r,.065f,warn,42,0,angle-half,2*half);
         orbit(m,p+Y*.02f,Z*r*t,X*r*t,.13f,light,42,0,angle-half,2*half);
         for(int s:{-1,1})band(m,p,p+ray(angle+half*s)*r,.05f,warn);
@@ -85,10 +101,10 @@ void spellIndicators(const Game& g,Mesh& m){
     }
 }
 }
-void attackSign(Mesh& m,const Fighter& f){
+void attackSign(Mesh& m,const Fighter& f,const Game& g){
     using namespace arch;
     if(f.role==Role::Gun)band(m,f.p+Y*.12f,f.p+Y*.12f+f.dir*(6+14*f.pct()),.083f,light);
-    else patternFloor(m,f.p,f.dir,f.pattern,f.pct(),f.major(),f.lord(),f.kind==Kind::Brute,f.phase>1);
+    else patternFloor(m,f,g);
     if(f.pattern==Pattern::Dive||f.pattern==Pattern::Rupture){
         V3 p=f.aim+Y*.123f;
         disk(m,p,f.pattern==Pattern::Dive?3.28f:2.65f,.072f,alarm,32,.35f);

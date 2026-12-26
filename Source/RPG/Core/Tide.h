@@ -336,7 +336,7 @@ void buildStatic(int land,Mesh& out);
 void seascape(int land,Mesh& out);
 void seaEffects(const Game& g,Mesh& m);
 void marineModel(Mesh& m,const Fighter& f,const Game& g);
-void attackSign(Mesh& m,const Fighter& f);
+void attackSign(Mesh& m,const Fighter& f,const Game& g);
 bool hazardCovers(const Hazard& h,V3 p);
 constexpr const wchar_t* voyageFile=L"bell-01.sav";
 }

@@ -424,6 +424,7 @@ void controlTests(){
 #include "LamplitSpec.inl"
 #include "PracticeSpec.inl"
 #include "Balance.inl"
+#include "ImpactSpec.inl"
 
 // Materialise only a state the main executable can actually reach. This
 // helper is not linked into the game or added to distribution archives.
@@ -467,7 +468,7 @@ int main(int argc, char** argv)
     if(argc==3&&std::string(argv[1])=="inspect")return inspectTrack(argv[2]);
     if(argc==3&&std::string(argv[1])=="profile")return checkOldSave(argv[2]);
     if(argc>1)return campaign(argc,argv);
-    harbourChecks();
+    harbourChecks();impactSpec();
     bellChecks();cityChecks();skiffChecks();ruinChecks();lampChecks();schoolChecks();controlTests();
     menus();
     recovery();
