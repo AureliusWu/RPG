@@ -43,6 +43,8 @@ enum class Act { Idle, Windup, Attack, Heavy, Dodge, Parry, Heal, Stun, Dead, Sk
 struct Pose {
     Kind kind; Act state; float progress,moving,time; int variant,phase; float flash; int weapon=0;
     float sounding=0; // Tap the deck with the sword point in the prologue.
+    float grappling=0; // Normalized between the two roof hooks.
+    int driver=0; // Uniform and weapon, 1..7 on the night train.
 };
 void knight(Mesh& m,const Pose& pose);
 void cathedral(Mesh& m);

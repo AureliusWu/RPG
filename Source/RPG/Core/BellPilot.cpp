@@ -38,7 +38,7 @@ void Game::castOff(){
     if(save.bells.place>=LookingGlass&&!save.bells.defeated(12)){openPassage();return;}
     if(save.bells.place==12||save.bells.place>=LookingGlass){enter(Mode::Station);cue("glass");return;}
     if(reachMap().next>maxDistrict||reachMap().next<0){openPassage();return;}
-    sailTo(reachMap().next);
+    if(!checkLine(reachMap().next))sailTo(reachMap().next);
 }
 void Game::ringBell(){
     if(echo.shift>0||echo.cool>0||pier()<0)return;

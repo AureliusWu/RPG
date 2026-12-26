@@ -15,6 +15,7 @@ void decay(float& value,float dt){value=std::max(0.f,value-dt);}
 }
 void Game::move(Fighter& f,V3 delta){
     auto free=[&](V3 p){
+        if(riding())return train.canStand(p)&&railSide(f.p)==railSide(p);
         if(dreaming())return dreamFloor(p);
         if(watching())return length(p)<=platformRadius;
         if(below())return wharfOpen(f,p);
@@ -36,13 +37,15 @@ void Game::step(float dt,Input in){
     saveClock+=dt;if(saveClock>=40.f){saveClock=0;dirty=true;}
     decay(charmTime,dt);decay(dodgeGlow,dt);
     decay(rallyLeft,dt);if(rallyLeft<=0)rally=0;
-    if(!practicing()&&!watching()&&!dreaming())cryptStep(dt);
+    if(!practicing()&&!watching()&&!dreaming()&&!riding())cryptStep(dt);
     if(!playing())return;
     decay(weaponFlow,dt);
     runeStep(dt);if(!playing())return;
     if(borrow.on()||!borrow.traces.empty()){wearTick(dt);if(!playing())return;}
     decay(areaTime,dt);decay(shake,dt*2);decay(bleed,dt*1.8f);decay(parryGlow,dt);
-    if(dreaming()){
+    if(riding()){
+        switchRail(dt,in);if(!playing()||!riding())return;
+    }else if(dreaming()){
         dreamStep(dt,in);if(!playing()||!dreaming())return;
     }else if(watching()){
         watchStep(dt,in);if(!playing())return;
@@ -96,15 +99,16 @@ void Game::step(float dt,Input in){
         shots.clear();
         if(save.trip.returned())message(L"旅人应约而来    ·    靠近青灯恢复生命，紫灯恢复潮息",4.2f);
     }
-    if(arena&&!frontier()&&!below()&&!watching())collectWishes();
+    if(arena&&!frontier()&&!below()&&!watching()&&!riding())collectWishes();
     int next=cryptActive?5:arena?4:hero.p.z<-10?3:hero.p.x<-15?1:hero.p.x>15?2:0;
-    if(!watching()&&!below()&&!frontier()&&next!=zone){areaTime=2.4f;zone=next;}
+    if(!riding()&&!watching()&&!below()&&!frontier()&&next!=zone){areaTime=2.4f;zone=next;}
     if(!run.dangers.empty()){hazards(dt);if(!playing())return;}
-    control(dt,in);
+    if(!riding()||!train.commuting())control(dt,in);
     if(!playing())return;
     if(save.house.friendId){petStep(dt);if(!playing())return;}
     for(auto& e:mobs){
-        if(watching()&&e.role==Role::Whale)whaleAI(e,dt);
+        if(riding())driverAI(e,dt);
+        else if(watching()&&e.role==Role::Whale)whaleAI(e,dt);
         else if(below())bellAI(e,dt);
         else if(e.role==Role::Normal)think(e,dt);
         else marineAI(e,dt);
@@ -171,7 +175,7 @@ void Game::control(float dt,Input in){
         if((h.state==Act::Attack&&h.pct()>=.36f)||(h.state==Act::Heavy&&h.pct()>=.50f)||(h.state==Act::Skill&&h.pct()>=.45f)){
             h.hit=true;swing();if(!playing())return;
         }else if(h.state==Act::Heal&&h.pct()>=.68f){
-            h.hit=true;flasks--;h.health=std::min(h.cap,h.health+65+save.stats[0]*6+(charm(3)?30:0));
+            h.hit=true;flasks--;h.health=std::min(h.cap,h.health+65+save.stats[0]*6+(charm(3)?30:0)+(blessing(6)?16:0));
             particles(h.p,0xff8ef5be,32,2.8f);cue("heal");helpPet(Pet::Doe);
         }
     }
@@ -277,7 +281,7 @@ void Game::control(float dt,Input in){
         if(walk){
             // Run freely on charted ground. Never accelerate during a duel.
             bool sailing=frontier()&&run.site<0&&(!dreaming()||dream.room<0);
-            float speed=dreaming()?(sailing?9.53f:5.81f):inVault()?(delve.room<0?8.84f:delve.sprint>0?9.82f:6.16f):below()&&echo.active<0?(pier()<0?10.55f:7.95f):sailing?(seaSite()<0?10.55f:8.15f):5.65f;
+            float speed=riding()?(train.cleared?8.61f:6.41f):dreaming()?(sailing?9.53f:5.81f):inVault()?(delve.room<0?8.84f:delve.sprint>0?9.82f:6.16f):below()&&echo.active<0?(pier()<0?10.55f:7.95f):sailing?(seaSite()<0?10.55f:8.15f):5.65f;
             h.moving=pace;move(h,dir*(dt*speed*pace));h.dir=dir;
             steps-=dt*pace*(sailing?1.46f:1.f);if(steps<=0){cue("step");steps=.31f;}
         }
@@ -291,6 +295,9 @@ void Game::control(float dt,Input in){
     else if(h.state==Act::Heal)move(h,dir*dt*1.2f);
 }
 void Game::swing(){
+    if(riding()&&train.job()==Freight::Luggage&&hero.state!=Act::Skill){
+        hitBrake(hero.state==Act::Heavy);if(!playing())return;
+    }
     echoSwing();
     if(borrow.on()&&hero.state!=Act::Skill){shapeSwing();return;}
     if(hero.state==Act::Skill&&dreaming()){
@@ -387,6 +394,7 @@ void Game::swing(){
     if(landed&&heavy)helpPet(Pet::Carp);
     if(landed&&!heavy&&combo==2)helpPet(Pet::Crab);
     if(hitRelay){
+        if(blessing(3))spirit=std::min(100.f,spirit+8);
         helpPet(Pet::Heron);
         if(save.weapon==0)stamina=std::min(maxStamina(),stamina+15);
         if(practicing()){
@@ -425,6 +433,13 @@ void Game::strike(Fighter& f,float damage,float poise,V3 dir,bool companion){
     if(f.structure()&&damage>=180&&hero.state!=Act::Heavy)damage*=1.6f;
     if(!companion&&hero.state==Act::Heavy&&save.bells.craft==2)poise*=1.25f;
     int points=int(std::round(damage*(critical?1.85f:1.f)));
+    if(riding()&&train.driver()&&f.major()){
+        if(f.phase==1)points=std::min(points,std::max(0,int(std::ceil(f.health-f.cap*.56f))));
+        else if(train.sequence==1){
+            if(!companion)++train.catchCount;
+            points=std::min(points/5,std::max(0,int(f.health)-1));
+        }
+    }
     if(watching()&&f.role==Role::Whale&&f.phase<3){
         const float threshold=f.phase==1?f.cap*.666f:f.cap*.3f;
         points=std::min(points,int(std::ceil(f.health-threshold)));
@@ -441,8 +456,9 @@ void Game::strike(Fighter& f,float damage,float poise,V3 dir,bool companion){
     if(f.health<=0){
         f.act(Act::Dead,1);particles(f.p,0xffff8844,38,4.5f);cue("kill");
         if(locked>=0 && &mobs[locked]==&f)locked=-1;
+        if(blessing(7)&&!f.structure())hero.health=std::min(hero.cap,hero.health+6);
         if(practicing()){++school.defeats;return;}
-        if(watching()||dreaming()){if(save.loot&2)hero.health=std::min(hero.cap,hero.health+12);return;}
+        if(riding()||watching()||dreaming()){if(save.loot&2)hero.health=std::min(hero.cap,hero.health+12);return;}
         if(frontier()||below()){
             if(!f.structure()){
                 save.kills=std::min(100000000,save.kills+1);
@@ -462,6 +478,7 @@ void Game::strike(Fighter& f,float damage,float poise,V3 dir,bool companion){
     }else if(critical){
         f.broken=false;f.stagger=0;f.act(Act::Stun,.34f);cue("break");
     }else if(!f.structure()&&f.stagger>=f.resist){
+        if(blessing(4)&&!companion)spirit=std::min(100.f,spirit+8);
         f.stagger=0;f.broken=true;f.act(Act::Stun,1.65f);cue("break");
     }else{
         if(!f.structure()&&f.kind==Kind::Archer&&f.state==Act::Idle)f.act(Act::Stun,.13f);
@@ -476,6 +493,7 @@ void Game::hurt(Fighter* source,int damage,V3 from,bool blockable){
                 ++school.sidesteps;
                 school.report(L"踏浪    ·    在命中前 "+std::to_wstring(int(hero.elapsed*1000+.5f))+L" 毫秒翻滚");
             }
+            if(blessing(2))hero.health=std::min(hero.cap,hero.health+9);
             hero.hit=true;dodgeGlow=.61f;offerEdge();helpPet(Pet::Moth);if(save.weapon==4||save.weapon==0)weaponFlow=1.32f;
             stamina=std::min(maxStamina(),stamina+18);spirit=std::min(100.f,spirit+((save.bells.gifts&mark(9))?24.f:14.f));
             wave(hero.p,0xff87edfe,1.77f,.34f);cue("pickup");
@@ -495,6 +513,8 @@ void Game::hurt(Fighter* source,int damage,V3 from,bool blockable){
                           std::to_wstring(int(hero.elapsed*1000+.5f))+L" 毫秒出手");
         }
         if(watching())watchDeflect();
+        if(riding())++train.parries;
+        if(blessing(1))stamina=std::min(maxStamina(),stamina+12);
         if(!dreaming()&&borrow.on()&&!borrow.restored&&save.past[borrow.active-1].decree==2){
             borrow.restored=true;
             hero.health=std::min(hero.cap,hero.health+20);
@@ -543,6 +563,7 @@ void Game::hurt(Fighter* source,int damage,V3 from,bool blockable){
             school.report(L"重击和喝药时不能弹反。等敌人收招再行动");
         else school.report(source?L"剑锋就要落下时，脚边会出现菱形的「反」":L"看中间那支箭。它快要碰到你时再弹反");
     }
+    if(riding())looseCargo();
     if(watching())++watch.hits;
     exchange={};
     float prior=hero.health;
@@ -554,6 +575,7 @@ void Game::hurt(Fighter* source,int damage,V3 from,bool blockable){
     particles(hero.p+V3{0,1,0},0xffff432b,14,3);move(hero,unit(hero.p-from)*.45f);
     if(hero.health<=0){
         if(practicing()){endDrill(false);return;}
+        if(riding()){crash();return;}
         if(watching()){watchFinish(false);return;}
         if(dreaming()){++dream.failed;enter(Mode::Repeat);cue("death");return;}
         lesson=!source&&blockable?L"飞矢快触身时弹反，可将它原路送回。":

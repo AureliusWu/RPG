@@ -62,7 +62,25 @@ struct Palette {
     float scale, width;
 };
 
-static Palette colors(Kind kind, int phase) {
+static Palette colors(Kind kind, int phase,int uniform) {
+    if(kind==Kind::Boss&&uniform>=1&&uniform<=7){
+        static constexpr Palette rail[]={
+            {0x195161,0xa3c3ba,0x136b66,0xd29950,0xffa8ffee,1.51f,1.28f},
+            {0x273952,0xd7edff,0x5581bc,0xc4b6a5,0xff7cefff,1.43f,1.08f},
+            {0x612e42,0xf7e5db,0xb6383d,0xe7b86a,0xfff6cbc5,1.42f,1.14f},
+            {0x33243e,0xd5d2f1,0x512c63,0xe8b973,0xffff9afd,1.57f,1.03f},
+            {0x135c6e,0xbdf4fb,0x384583,0xa9c0da,0xffe7fffb,1.53f,1.12f},
+            {0x57312b,0xf8deb1,0xc6522b,0xf9b34d,0xffffa54e,1.51f,1.36f},
+            {0x531e2d,0xffc39e,0xca2139,0xffb64e,0xffff673e,1.56f,1.19f}
+        };
+        auto outfit=rail[uniform-1];
+        if(phase==2){
+            outfit.armor=mix(outfit.armor,0x8b2422,.35f);
+            outfit.edge=mix(outfit.edge,0xffc284,.37f);
+            outfit.soul=0xffff6829;
+        }
+        return outfit;
+    }
     switch (kind) {
     case Kind::Hero:
         if(phase==2)return {0x344d68,0xa3f4ff,0xf3f5ef,0xb5dce3,frost,1.f,1.f};
@@ -131,6 +149,10 @@ struct Motion {
         body = hips.rotate(-.2f*swing+.37f*draw*angle-.25f*parry+.08f,
             -.11f-.22f*run-.38f*impact+.18f*draw+.46f*stun-.4f*heal-.3f*tuck,
             -.06f*swing-.44f*stun-.1f*heal);
+        if(hero&&in.grappling>0){
+            const float leap=std::sin(halfTurn*in.grappling);
+            body=body.rotate(-.31f*leap,-.49f*leap,.21f*leap);
+        }
         head = body.rotate(-.16f*draw*angle-.09f, .13f+.12f*run-.17f*heal-.62f*stun);
         head.p = body({0,.618f,-.041f});
         grip = body({.468f, .075f+.07f*swing, -.246f+.28f*swing});
@@ -224,6 +246,14 @@ struct Motion {
             offBlade = blend(offBlade,{.75f,.79f,-.12f},parry);
             offBlade = unit(blend(offBlade,body.vector({-.41f,-.11f,.91f}),dodge));
         }
+        if (hero && in.grappling > 0.f) {
+            const float leap=std::sin(halfTurn*in.grappling);
+            grip=blend(grip,body({.516f,.181f,.369f}),leap);
+            blade=blend(blade,{.55f,.26f,.81f},leap);
+            offHand=blend(offHand,body({-.226f,.17f,-.619f}),leap);
+            offBlade=unit(blend(offBlade,{-.653f,.190f,-.703f},leap));
+            head=head.rotate(.26f*leap,.25f*leap);
+        }
         if (hero && in.sounding > 0.f) {
             const float press = in.sounding;
             grip = blend(grip,{.503f,1.133f,-.293f},press);
@@ -249,7 +279,7 @@ struct Artisan {
     const Motion motion;
     const bool hero, caster, brute, king;
     explicit Artisan(Mesh& output, const Pose& input)
-        : m(output), pose(input), c(colors(input.kind, input.phase)), motion(input),
+        : m(output), pose(input), c(colors(input.kind, input.phase,input.driver)), motion(input),
           hero(input.kind == Kind::Hero), caster(input.kind == Kind::Archer),
           brute(input.kind == Kind::Brute), king(input.kind == Kind::Boss) {}
 
@@ -370,6 +400,8 @@ struct Artisan {
     }
 
 
+#include "Conductors.inl"
+
     void helmet() {
         const Frame& h = motion.head;
         const Color enamel = hero ? bone : c.armor;
@@ -421,7 +453,9 @@ struct Artisan {
                    h({.192f*s,.038f,.104f}),shade(enamel,.78f));
             stick(h({0,.201f,-.253f}),h({.213f*s,.238f,-.054f}),.026f,.018f,c.brass);
         }
-        if (king) {
+        if (king&&pose.driver) {
+            uniform(h);
+        } else if (king) {
             shell(h,{{.233f,.252f,.248f},{.295f,.238f,.237f},{.36f,.264f,.255f}},
                   c.brass,12,.08f);
             for (int i=0; i<8; ++i) {
@@ -559,6 +593,11 @@ struct Artisan {
         const V3 tucked = hip({s*.185f,-.426f,-.03f});
         V3 ankle = blend(foot,tucked,motion.tuck);
         ankle = blend(ankle,hip({.24f*s,-.721f,.019f}),motion.collapse);
+        if(hero&&pose.grappling>0){
+            float leap=std::sin(halfTurn*pose.grappling);
+            V3 folded=s>0?V3{.25f,-.42f,-.22f}:V3{-.213f,-.421f,.627f};
+            ankle=blend(ankle,hip(folded),leap);
+        }
         const V3 knee = joint(socket,ankle,hip.vector({s*.245f,0,-1}),.437f);
         const Frame shin = along(ankle,knee,hip.x);
         const float len = length(knee-ankle);
@@ -785,6 +824,7 @@ struct Artisan {
         stick(w({0,butt,0}),w({0,shaft,0}),.039f,.043f,leather,7);
         stick(w({0,.123f,0}),w({0,shaft,0}),.046f,.043f,c.brass,6);
         jewel(w({0,butt,0}),.08f,.116f,c.brass,aimDir);
+        if(king&&pose.driver){implement(w);return;}
         if (caster) {
             const V3 core = w({0,1.206f,0});
             halo({core,w.x,w.y,w.z},.265f,.029f,c.brass);

@@ -3,7 +3,7 @@
 namespace tide {
 int Game::cost()const{int n=save.stats[0]+save.stats[1]+save.stats[2];return 45+25*n+5*std::max(0,n-4)*std::max(0,n-4);}
 int Game::nearby()const{
-    if(cryptActive||below()||inVault()||watching()||dreaming())return -1;
+    if(riding()||cryptActive||below()||inVault()||watching()||dreaming())return -1;
     if(frontier()){
         int i=seaSite();
         if(i<0)return -1;
@@ -35,6 +35,7 @@ int Game::nearby()const{
 }
 void Game::enter(Mode next){
     film={};
+    if(riding()&&next==Mode::Pause)next=Mode::RailPause;
     if(aboard()&&next==Mode::Pause)next=Mode::Rest;
     if(practicing()&&next==Mode::Pause)next=Mode::Interlude;
     if(dreaming()&&next==Mode::Pause)next=Mode::Abandon;
@@ -63,7 +64,7 @@ void Game::spawn(){
     }
 }
 void Game::reset(bool newRun){
-    pet={};houseboat={};borrow={};
+    train={};pet={};houseboat={};borrow={};
     exchange={};
     if(newRun){
         const bool unlocked=save.unlocked;
@@ -90,6 +91,7 @@ void Game::reset(bool newRun){
     else if(((save.seals&1)&&!(save.choice&3))||((save.seals&2)&&!(save.choice&12)))enter(Mode::Choose);
 }
 int Game::rows()const{
+    if(railMenu())return railRows();
     if(aboard())return homeRows();
     if(dreaming())return dreamRows();
     if(watching())return watchRows();
@@ -116,6 +118,7 @@ int Game::rows()const{
     }
 }
 int Game::hover(float x,float y)const{
+    if(railMenu())return railHit(x,y);
     if(aboard())return homeHit(x,y);
     if(dreaming())return dreamHit(x,y);
     if(watching())return watchHover(x,y);
@@ -144,6 +147,7 @@ int Game::hover(float x,float y)const{
     return int((y-top)/stride);
 }
 void Game::menu(Input in){
+    if(railMenu()){railInput(in);return;}
     if(practicing()){drillMenu(in);return;}
     if(watching()){watchMenu(in);return;}
     if(dreaming()){dreamMenu(in);return;}
@@ -266,6 +270,7 @@ void Game::update(float dt,Input in){
     if(filmStep(dt,in))return;
     if(aboard()){homeUpdate(dt,in);return;}
     if(!playing()){menu(in);return;}
+    if(riding()){railMode(dt,in);return;}
     if(in.back){enter(Mode::Pause);return;}
     if(practicing()){drillTick(dt,in);return;}
     if(dreaming()){

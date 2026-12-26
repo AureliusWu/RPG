@@ -4,6 +4,16 @@ namespace tide {
 void Game::beginVoyage(bool fresh){
     reset(fresh);
     if(fresh)film={true};
+    else if(below()&&save.tickets.pending>=0){
+        auto& t=save.tickets;
+        const int service=t.pending;
+        if(t.through&&t.lines[service].arrived()){
+            // Closing the application on the last stamp must not send the
+            // passenger back to the first car of a completed through ticket.
+            t.pending=-1;t.through=false;dirty=true;
+            sailTo(nightLine(service).to);
+        }else chooseTrain(service,t.through);
+    }
     cue("start");
 }
 bool Game::filmStep(float dt,const Input& in){

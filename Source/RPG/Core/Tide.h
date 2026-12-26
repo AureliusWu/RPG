@@ -1,7 +1,7 @@
 #pragma once
 #include "Lanterns.h"
 #include "Practice.h"
-#include "OldTides.h"
+#include "NightRail.h"
 #include "FirstBell.h"
 #include "TideScore.h"
 #include <string>
@@ -9,7 +9,7 @@
 
 namespace tide {
 enum class LampPath { None, Here, Busy, Bridge, Blocked, Clear };
-enum class Mode { Title, Run, Rest, Choose, Pause, Guide, Fallen, Victory, Confirm, Journal, Ferry, Offering, Arsenal, Atlas, Request, Riddle, Relics, Log, Cycle, Wake, Waybill, Passage, Letter, Coda, Dusk, Station, Ledger, Postcard, Controls, Charter, Wreck, Refit, Landfall, Pilot, VaultDoor, Survey, Reward, Runes, School, Interlude, Report, NightChart, NightRest, NightResult, NightChoice, NightHelp, Deck, Cabinet, Order, Manifest, Faces, Memory, TownPlan, Abandon, Repeat, Verdict };
+enum class Mode { Title, Run, Rest, Choose, Pause, Guide, Fallen, Victory, Confirm, Journal, Ferry, Offering, Arsenal, Atlas, Request, Riddle, Relics, Log, Cycle, Wake, Waybill, Passage, Letter, Coda, Dusk, Station, Ledger, Postcard, Controls, Charter, Wreck, Refit, Landfall, Pilot, VaultDoor, Survey, Reward, Runes, School, Interlude, Report, NightChart, NightRest, NightResult, NightChoice, NightHelp, Deck, Cabinet, Order, Manifest, Faces, Memory, TownPlan, Abandon, Repeat, Verdict, Timetable, TrainDoor, RailGuide, RailPause, Derail, Transfer, Stamp };
 struct Input {
     V3 move{};
     bool attack=false, heavy=false, roll=false, parry=false, skill=false, heal=false;
@@ -54,6 +54,7 @@ struct Profile {
     Scraps scraps{};
     Keepsake vigil{};
     House house{};
+    Tickets tickets{};
     std::array<DreamPage,SeaCount> past{};
     int aspect=0;
     bool ownsAspect(int id)const{
@@ -74,6 +75,37 @@ struct Game {
     Companion pet{};
     Borrow borrow{};
     OldDream dream{};
+    Train train{};
+    bool riding()const{return bool(train.ground);}
+    bool railMenu()const{return mode>=Mode::Timetable&&mode<=Mode::Stamp;}
+    bool lineKnown(int line)const;
+    bool checkLine(int destination);
+    bool blessing(int id)const;
+    Stubs& ticket(){return save.tickets.lines[train.line];}
+    const Stubs& ticket()const{return save.tickets.lines[train.line];}
+    int railRows()const;
+    int railHit(float x,float y)const;
+    void chooseTrain(int line,bool depart);
+    void board(int stop,int coach);
+    void startCar(int n);
+    void leaveTrain(bool arrive=false);
+    void railInput(Input in);
+    void railMode(float dt,Input in);
+    void crossTrains();
+    void switchRail(float dt,Input in);
+    void railRoute(float dt);
+    void carFight(float dt);
+    void carClear();
+    void nextBlock();
+    void crash();
+    void looseCargo();
+    void passingBeam(float dt);
+    void driverAI(Fighter& f,float dt);
+    void dispatchOrder(const Fighter& driver);
+    void hitBrake(bool heavy);
+    void fare();
+    std::wstring freightHint()const;
+    std::wstring railHint()const;
     FirstBell film{};
     void beginVoyage(bool fresh);
     bool filmStep(float dt,const Input& in);
@@ -244,9 +276,9 @@ struct Game {
     std::wstring bindLabel(int action)const{return binding(action,gamepad);}
     std::wstring footGuide()const;
     std::wstring directionKeys()const;
-    bool below()const{return save.bells.place>=0&&!watching();}
-    int stage()const{return dreaming()?DreamStage:aboard()?HomeStage:watching()?WatchStage:afloat()?WaterStage:inVault()?VaultStage:below()?SeaCount+1+save.bells.place:land();}
-    int scenery()const{return dreaming()?DreamScenery+land()-1:aboard()?HomeScenery:watching()?WatchScenery+watch.chapter:afloat()?WaterStage+boat.route:inVault()?WaterStage+CourseCount+land()-1:stage();}
+    bool below()const{return save.bells.place>=0&&!watching()&&!riding();}
+    int stage()const{return riding()?RailStage:dreaming()?DreamStage:aboard()?HomeStage:watching()?WatchStage:afloat()?WaterStage:inVault()?VaultStage:below()?SeaCount+1+save.bells.place:land();}
+    int scenery()const{return riding()?RailScenery+train.line:dreaming()?DreamScenery+land()-1:aboard()?HomeScenery:watching()?WatchScenery+watch.chapter:afloat()?WaterStage+boat.route:inVault()?WaterStage+CourseCount+land()-1:stage();}
     int saltChoice()const{return save.trip.islands[0].request;}
     int passageKey()const{
         int key=saltChoice();
@@ -258,7 +290,7 @@ struct Game {
     const PierRecord& sheet()const{return save.bells.maps[std::max(save.bells.place,0)];}
     int pier()const{return reachMap().locate(hero.p);}
     V3 center()const{return reachMap().ports[std::max(0,echo.active)].pos();}
-    bool ashHere()const{return !dreaming()&&save.lost>0&&save.scraps.ashes==save.scraps.inside&&save.bells.ashes==save.bells.place&&land()==save.trip.graveSea;}
+    bool ashHere()const{return !riding()&&!dreaming()&&save.lost>0&&save.scraps.ashes==save.scraps.inside&&save.bells.ashes==save.bells.place&&land()==save.trip.graveSea;}
     bool canDepart()const{return (sheet().done&reachMap().required)==reachMap().required;}
     bool bellMenuOpen()const{return mode>=Mode::Wake&&mode<=Mode::Postcard;}
     void sailTo(int area);
@@ -403,6 +435,7 @@ struct Game {
     int soundtrack()const{
         if(!save.trip.music||mode==Mode::Title)return score::Coast;
         if(film.active)return score::Swell;
+        if(riding())return arena?score::Duel:train.stop%2?score::Spire:score::Swell;
         if(dreaming())return arena?score::Duel:land()%2?score::Spire:score::Shore;
         if(aboard())return houseboat.radio?houseboat.radio:score::Shore;
         if(afloat())return boat.now().lord()?score::Duel:score::Swell;

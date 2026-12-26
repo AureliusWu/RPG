@@ -3,7 +3,7 @@
 #include "Aspects.h"
 
 namespace tide {
-constexpr int DreamStage=HomeStage+1,DreamScenery=HomeScenery+1,SceneryCount=DreamScenery+SeaCount;
+constexpr int DreamStage=HomeStage+1,DreamScenery=HomeScenery+1;
 constexpr int OldStreets=11;
 constexpr V3 lookingGlass={5.23f,0,4.89f};
 constexpr float mirrorRadius=1.85f;

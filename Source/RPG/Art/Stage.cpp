@@ -6,6 +6,7 @@
 
 namespace tide {
 void dreamLife(Mesh& m,const Game& g);
+void trainLive(Mesh& m,const Game& g);
 void firstBell(Mesh& m,const Game& g);
 V3 prologueView(const Game& g,bool delta);
 V3 cameraOffset(const Game& g){
@@ -65,9 +66,10 @@ void model(Mesh& m,const Game& g,const Fighter& f){
     else if(g.watching()&&f.role==Role::Whale)nightWhale(m,g,f);
     else if(g.below()&&!hero)yard::belledKnight(m,g,f);
     else if(f.role!=Role::Normal)marineModel(m,f,g);
-    else knight(m,{f.kind,f.state,pct,f.moving,t,f.variant,f.phase,g.save.trip.steady?0.f:f.flash,hero?g.save.weapon:0});
+    else knight(m,{f.kind,f.state,pct,f.moving,t,f.variant,f.phase,g.save.trip.steady?0.f:f.flash,hero?g.save.weapon:0,
+        0.f,hero&&g.riding()&&g.train.commuting()?1.f-g.train.jump/.372f:0.f});
     float s=-f.dir.x,c=-f.dir.z;
-    float height=hero&&g.inVault()?g.delve.lift:g.below()&&hero?pierHeight(g.reachMap(),g.sheet(),f.p):0.f;
+    float height=hero&&g.riding()?g.train.lift():hero&&g.inVault()?g.delve.lift:g.below()&&hero?pierHeight(g.reachMap(),g.sheet(),f.p):0.f;
     auto place=[&](V3 p){return V3{p.x*c+p.z*s,p.y+height,p.z*c-p.x*s}+f.p;};
     for(size_t i=b;i<m.faces.size();i++){
         auto& fce=m.faces[i];fce.a=place(fce.a);fce.b=place(fce.b);fce.c=place(fce.c);
@@ -118,6 +120,13 @@ void altar(Mesh& m,V3 p,float t,Color hot){
 }
 V3 cameraTarget(const Game& g){
     if(g.film.active)return prologueView(g,false);
+    if(g.riding()){
+        float q=g.save.trip.steady?0.f:g.shake*.118f;
+        // Track the whole journey, including the couplings. Clamping to
+        // each individual car used to lurch forward as the lock opened.
+        float x=std::clamp(g.eye.x* .98f+1.42f,-2.62f,(Cars-1)*coachLength+1.22f);
+        return {x+q*std::sin(g.clock*81),.52f,.64f+q*std::cos(g.clock*61)};
+    }
     if(g.aboard())return deckCamera(g);
     if(g.watching()){
         V3 middle=g.hero.p*(g.watch.hasShade?.22f:.31f);
@@ -136,6 +145,7 @@ V3 cameraTarget(const Game& g){
     return g.eye+V3{q*std::cos(g.clock*119),.38f+q*std::sin(g.clock*83),0};
 }
 float cameraScale(const Game& g){
+    if(g.riding())return 1.37f;
     if(g.aboard())return portraitView(g)?.56f:.945f;
     if(g.dreaming())return g.arena?1.46f:g.dream.room<0?1.22f:1.28f;
     if(g.watching())return g.arena?1.78f:1.73f;
@@ -189,16 +199,19 @@ void buildFrame(const Game& g,Mesh& m,Mesh* foreground){
     m.faces.clear();
     if(g.film.active){firstBell(m,g);return;}
     if(g.aboard()){deckLife(m,g);return;}
-    if(g.mode==Mode::Title||g.mode==Mode::Confirm||(!g.watching()&&!g.frontier()&&!g.below()&&!g.cryptActive&&g.mobs.empty()))return;
+    if(g.mode==Mode::Title||g.mode==Mode::Confirm||(!g.riding()&&!g.watching()&&!g.frontier()&&!g.below()&&!g.cryptActive&&g.mobs.empty()))return;
     float t=g.worldTime;
     if(g.afloat()){skiffLive(m,g,foreground);return;}
-    if(g.dreaming())dreamLife(m,g);
+    if(g.riding())trainLive(m,g);
+    else if(g.dreaming())dreamLife(m,g);
     else if(g.watching())watchLive(m,g);
     else if(g.inVault())cavernLive(m,g);
     else if(g.below())wharfLive(g,m);else seaEffects(g,m);
-    if(!g.watching()&&!g.dreaming())drawHatch(m,g);
+    if(!g.riding()&&!g.watching()&&!g.dreaming())drawHatch(m,g);
     arch::spellIndicators(g,m);
-    if(g.dreaming()){
+    if(g.riding()){
+        if(g.mode==Mode::Transfer||g.mode==Mode::Stamp)return;
+    }else if(g.dreaming()){
         if(g.mode==Mode::Memory)return;
     }else if(g.watching()){
         if(g.mode==Mode::NightChart)return;

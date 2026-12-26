@@ -83,6 +83,9 @@ int Game::bellHit(float x,float y)const{
     return int((y-cardTop)/rowSpacing(mode));
 }
 void Game::bellMenu(Input in){
+    if(mode==Mode::Passage&&(in.heavy||(in.click&&in.x>=518&&in.x<1082&&in.y>=743&&in.y<797))){
+        enter(Mode::Timetable);cue("click");return;
+    }
     if(mode==Mode::Waybill&&in.armory){openLedger();cue("click");return;}
     if(mode==Mode::Ledger&&(in.back||in.armory||in.journal)){
         enter(Mode::Waybill);cursor=bellGoal();return;
@@ -138,7 +141,7 @@ void Game::bellMenu(Input in){
     else if(mode==Mode::Station){
         int target=cursor==0?Zenith:cursor==1?LookingGlass:HiddenPort;
         if(target==save.bells.place||!save.bells.defeated(12))sailTo(12);
-        else sailTo(target);
+        else if(!checkLine(target))sailTo(target);
     }else if(mode==Mode::Coda)beginFarewell(cursor+1);
     else if(mode==Mode::Dusk){
         if(cursor==0)reset(false);

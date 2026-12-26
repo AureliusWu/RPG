@@ -30,7 +30,7 @@ enum class Role {
 };
 enum class Pattern {
     Slash, Sweep, Charge, Volley, Rupture, Cones, Wheel, Barrage, Dive, Sickle,
-    Quake, Focus, Corsair, Tide, Bloom, Rime, Hammer, Phantom, Orbit, Maw
+    Quake, Focus, Corsair, Tide, Bloom, Rime, Hammer, Phantom, Orbit, Maw, Dispatch
 };
 enum class HazardKind { Pool, Beam, Halo, Spokes, Echo };
 struct Hazard {

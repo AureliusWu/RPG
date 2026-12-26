@@ -5,6 +5,11 @@
 namespace tide {
 std::string Game::serialize()const{
     if(practicing())return school.bookmark->serialize();
+    if(riding()){
+        Game base=*train.ground;
+        base.save.tickets=save.tickets;base.save.seconds=save.seconds;base.save.purse=save.purse;
+        return base.serialize();
+    }
     if(dreaming()){
         Game morning=*dream.coast;
         morning.save.past=save.past;morning.save.seconds=save.seconds;
@@ -16,7 +21,7 @@ std::string Game::serialize()const{
         return ashore.serialize();
     }
     std::ostringstream s;
-    s<<std::setprecision(12)<<"ASH13 "<<save.cycle<<' '<<save.seals<<' '<<save.choice<<' '<<save.checkpoint<<' '<<save.purse<<' '<<save.lost
+    s<<std::setprecision(12)<<"ASH14 "<<save.cycle<<' '<<save.seals<<' '<<save.choice<<' '<<save.checkpoint<<' '<<save.purse<<' '<<save.lost
       <<' '<<save.deaths<<' '<<save.loot<<' '<<save.kills<<' '<<save.stats[0]<<' '<<save.stats[1]<<' '<<save.stats[2]
       <<' '<<save.grave.x<<' '<<save.grave.z<<' '<<save.seconds<<' '<<save.won<<' '<<volume
       <<' '<<save.vow<<' '<<save.unlocked<<' '<<save.ivory<<' '<<save.quest<<' '<<save.weapon;
@@ -43,6 +48,9 @@ std::string Game::serialize()const{
     s<<" HOME "<<save.house.berths<<' '<<save.house.brass<<' '<<save.house.friendId;
     s<<" FORM "<<save.aspect<<" TALES";
     for(auto& page:save.past)s<<' '<<page.visited<<' '<<page.camp<<' '<<page.decree;
+    const auto& tickets=save.tickets;
+    s<<" RAIL "<<tickets.pending<<' '<<tickets.through<<' '<<tickets.benefit<<' '<<tickets.mishaps;
+    for(auto& stub:tickets.lines)s<<' '<<stub.progress<<' '<<stub.punched<<' '<<stub.carrying;
     s<<" END";
     return s.str();
 }
@@ -55,7 +63,7 @@ bool Game::restore(const std::string& data){
     if(!(s>>tag>>p.cycle>>p.seals>>p.choice>>p.checkpoint>>p.purse>>p.lost>>p.deaths>>p.loot>>p.kills
         >>p.stats[0]>>p.stats[1]>>p.stats[2]>>p.grave.x>>p.grave.z>>p.seconds>>p.won>>vol))return false;
     // Match the whole token. Do not accept unknown versions or trailing letters.
-    const int rev=tag=="ASH13"?13:tag=="ASH12"?12:tag=="ASH11"?11:tag=="ASH10"?10:tag.size()==4&&tag.starts_with("ASH")&&tag[3]>='3'&&tag[3]<='9'?tag[3]-'0':0;
+    const int rev=tag=="ASH14"?14:tag=="ASH13"?13:tag=="ASH12"?12:tag=="ASH11"?11:tag=="ASH10"?10:tag.size()==4&&tag.starts_with("ASH")&&tag[3]>='3'&&tag[3]<='9'?tag[3]-'0':0;
     if(!rev)return false;
     if(!(s>>p.vow>>p.unlocked>>p.ivory))return false;
     if(rev>=4&&!(s>>p.quest>>p.weapon))return false;
@@ -185,6 +193,12 @@ bool Game::restore(const std::string& data){
                 if(!(s>>page.visited>>page.camp>>page.decree)||!page.valid(trip.islands[i]))return false;
             }
             if(!(s>>end))return false;
+        }
+        if(rev>=14){
+            auto& tickets=p.tickets;
+            if(end!="RAIL"||!(s>>tickets.pending>>tickets.through>>tickets.benefit>>tickets.mishaps))return false;
+            for(auto& stub:tickets.lines)if(!(s>>stub.progress>>stub.punched>>stub.carrying))return false;
+            if(!tickets.valid(p.bells)||!(s>>end))return false;
         }
         if(end!="END"||(s>>end))return false;
         if(!trip.unlocked(trip.sea)||!trip.unlocked(trip.graveSea)||!trip.owns(trip.charm))return false;

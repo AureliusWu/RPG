@@ -20,6 +20,7 @@ void Game::shed(){
     borrow.active=0;borrow.paired=false;borrow.left=borrow.rush=0;
     borrow.heat=0;borrow.releasing=false;
     weaponFlow=chain=0;combo=0;exchange={};
+    if(blessing(5))stamina=std::min(maxStamina(),stamina+18);
     if(relay)offerEdge();
     cue("glass");
 }

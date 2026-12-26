@@ -170,6 +170,8 @@ void drawBellCards(Canvas& d,const Game& g){
     auto& book=g.save.bells;
     if(g.mode==Mode::Ledger){ledger(d,g);return;}
     if(g.mode==Mode::Passage){
+        d.rect(519,743,562,49,amber,.118f);
+        d.text(800,767,g.gamepad?L"RT    天尽夜车   /   车次与行李":L"K    天尽夜车   /   车次与行李",22,amber);
         d.text(800,85,L"灯   台   换   乘",43,paper,0,true);dash(d,800,150,273,amber);
         for(int i=0;i<g.rows();i++){
             bool night=i==maxDistrict+2;

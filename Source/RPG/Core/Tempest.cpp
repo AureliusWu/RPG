@@ -107,6 +107,7 @@ void Game::attackPattern(Fighter& e){
     };
     const bool frenzy=e.phase>1;
     switch(e.pattern){
+    case Pattern::Dispatch:dispatchOrder(e);break;
     case Pattern::Slash:case Pattern::Charge:blow(strength);break;
     case Pattern::Sweep:blow(strength+4);break;
     case Pattern::Volley:fan(e.role==Role::Gun?0:1,.32f,e.role==Role::Gun?7.25f:8.5f,strength);break;
@@ -123,7 +124,8 @@ void Game::attackPattern(Fighter& e){
         // The destination is frozen during the wind-up and never leaves the
         // current stage. The aftershock can be rolled but cannot be parried.
         wave(point,0xff78dcff,2,.45f);
-        if(watching()&&length(e.aim)<=platformRadius)e.p=e.aim;
+        if(riding()&&train.canStand(e.aim))e.p=e.aim;
+        else if(watching()&&length(e.aim)<=platformRadius)e.p=e.aim;
         else if(frontier()&&inBounds(e,e.aim))e.p=e.aim;
         else if(!frontier()&&e.aim.z<=-18.9f)e.p=e.aim;
         mine(e.p,3.28f,.7f);

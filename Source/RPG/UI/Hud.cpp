@@ -148,6 +148,7 @@ void menuLayer(Canvas& d,const Game& g){
 void drawFirstBell(Canvas& d,const Game& g);
 void drawHud(Canvas& d,const Game& g){
     if(g.film.active){drawFirstBell(d,g);return;}
+    if(g.railMenu()){drawTrains(d,g);return;}
     if(g.aboard()){drawHouse(d,g);return;}
     if(g.mode==Mode::Faces){drawFaces(d,g);return;}
     if(g.practicing()&&!g.playing()){drawSchool(d,g);return;}
@@ -177,8 +178,9 @@ void drawHud(Canvas& d,const Game& g){
         V3 v=proj(e.p+V3{0,boss?4.15f:e.kind==Kind::Brute?3.05f:2.43f,0});
         if(e.alert&&boss){
             if(length(e.p-g.hero.p)<3.9f)overlap=true;
-            W name=g.dreaming()?(g.dream.room==9?g.tale().officer:L"王庭的先遣官"):g.watching()?L"驮 灯 鲸   ·   阿 槐":g.inVault()?g.cave().rooms.back().name:g.below()?g.reachMap().ports[std::max(g.echo.active,0)].name:g.frontier()?siteName(g.land(),g.run.site):L"溺 冠 王   ·   赫 铎";
+            W name=g.riding()?g.train.path().conductor:g.dreaming()?(g.dream.room==9?g.tale().officer:L"王庭的先遣官"):g.watching()?L"驮 灯 鲸   ·   阿 槐":g.inVault()?g.cave().rooms.back().name:g.below()?g.reachMap().ports[std::max(g.echo.active,0)].name:g.frontier()?siteName(g.land(),g.run.site):L"溺 冠 王   ·   赫 铎";
             if(g.run.site==Secret)name=L"无灯猎手   ·   "+W(legend(g.land()).name);
+            if(g.riding())d.rect(522,732,556,51,0x050f13,.887f);
             label(800,758,name+L"     /     "+(e.phase==1?L"初潮":e.phase==2?L"怒潮":L"绝潮"),27,paper);
             bar(d,345,790,910,13,e.health/e.cap,0xc44735);bar(d,345,809,910,4,e.stagger/e.resist,gold);
         }else if((e.alert||e.seal||int(i)==g.locked)&&v.z>0&&v.x>0&&v.x<1600&&v.y>10&&v.y<900&&!boss){
@@ -235,6 +237,7 @@ void drawHud(Canvas& d,const Game& g){
     if(g.dreaming()){drawDream(d,g);return;}
     if(g.borrow.on())label(129,124,W(shapeName(g.borrow.active))+L"     "+num(int(std::ceil(g.borrow.left)))+L" 秒",18,aspectOf(g.borrow.active).color,-1);
     else label(129,124,g.spirit>=g.skillCost()?g.bindLabel(8)+L"   "+(g.save.aspect?shapeName(g.save.aspect):runeName(g.save.scraps.rune))+L"就绪":L"潮息   "+num(int(g.spirit))+L" / "+num(g.skillCost()),17,g.spirit>=g.skillCost()?gold:muted,-1);
+    if(g.riding()){drawTrains(d,g);return;}
     if(g.practicing()){drawSchool(d,g);return;}
     if(g.watching()){drawWatch(d,g);return;}
     label(1539,55,(g.save.vow?W(L"燃命   ·   "):W())+L"余烬   "+num(g.save.purse),26,gold,1);

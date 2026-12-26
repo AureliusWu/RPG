@@ -122,7 +122,9 @@ void marineModel(Mesh& m,const Fighter& f,const Game& g){
     Color c=lit(pal.light);
     auto first=m.faces.size();
     float t=g.worldTime;
-    if(f.role==Role::Beast)portrait(m,f,t);
+    if(g.riding()&&f.role==Role::Warden){
+        knight(m,{f.kind,f.state,f.pct(),f.moving,t,f.variant,f.phase,0,0,0,0,g.train.line+1});
+    }else if(f.role==Role::Beast)portrait(m,f,t);
     else if(f.structure()){
         m.rod({},Y*.44f,.95f,.76f,deep,8);
         m.rod(Y*.38f,Y*.59f,.86f,.86f,pal.edge,8);

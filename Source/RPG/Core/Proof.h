@@ -14,6 +14,16 @@ struct Frame {
         const uint32_t site=uint32_t((game.below()?game.echo.active:game.run.site)+1);
         uint32_t result=(uint32_t(game.mode)&31u)|(scene<<5)|(site<<10)|
                       (uint32_t(game.save.trip.lamps())<<15)|(uint32_t(game.save.kills&4095)<<19);
+        if(game.riding()||game.railMenu()){
+            const auto& tr=game.train;
+            result^=uint32_t(game.mode)*30103u+uint32_t(tr.line+1)*17377u+uint32_t(tr.number()+1)*8011u+
+                uint32_t(tr.signal)*1039u+uint32_t(tr.beam+1)*8903u+uint32_t(tr.sequence)*7027u+
+                uint32_t(tr.rail)*8753u+uint32_t(tr.leaps)*20479u+uint32_t(tr.parcel)*62047u;
+        }
+        if(game.save.tickets.pending>=0||game.save.tickets.total()){
+            for(const auto& v:game.save.tickets.lines)result=result*13u+v.punched+uint32_t(v.progress)*33u+uint32_t(v.carrying);
+            result^=uint32_t(game.save.tickets.benefit)*19051u;
+        }
         if(game.film.active){
             result^=101507u+uint32_t(game.film.cut())*17659u+uint32_t(game.film.reply>=0)*3079u;
         }
