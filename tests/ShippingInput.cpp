@@ -90,7 +90,7 @@ void run(const Session& own,int pass,const fs::path& base,bool extended){
     if(pass==1){
         check(!fs::exists(first),"Title wrote progress");
         button(VK_RETURN);Sleep(1100); // ASH5 victory
-        std::printf("Continue wrote an ASH13 profile = %d\n",int(fs::exists(first)));
+        std::printf("Continue wrote an ASH14 profile = %d\n",int(fs::exists(first)));
         button(VK_RETURN);Sleep(990); // travel to the salt port
         button(VK_RETURN);Sleep(1200); // disembark
         check(read(first).find(" BELLS 0 0 -1 1 ")!=std::string::npos,"ASH5 did not sail into shipyard");
@@ -130,10 +130,10 @@ void run(const Session& own,int pass,const fs::path& base,bool extended){
         for(int k=0;k<3;k++)button(VK_DOWN);
         button(VK_RETURN);Sleep(300); // save and title
         auto text=read(first);
-        check(text.starts_with("ASH13 1 3 "),"New profile missing");
+        check(text.starts_with("ASH14 1 3 "),"New profile missing");
         check(text.find(" BELLS 0 0 -1 1 0 0 0 0 0 0 0 0 1 0 0 ")!=std::string::npos,"Expected ebb after leaving ship");
         button(VK_RIGHT);button(VK_RETURN);Sleep(740);
-        check(read(second).starts_with("ASH13 1 0 "),"Slot two did not start");
+        check(read(second).starts_with("ASH14 1 0 "),"Slot two did not start");
         check(read(first)==text,"Slot two overwrote slot one");
         std::puts("PASS first launch, real Continue, victory, ebb, map, arsenal and a separate slot.");
     }else if(pass==2){
@@ -151,7 +151,7 @@ void run(const Session& own,int pass,const fs::path& base,bool extended){
         Sleep(520);focus(own); // auto-pause on focus loss
         current(base,4,0,2);
         auto text=read(second);
-        check(text.starts_with("ASH13 1 0 "),"Second slot was not kept");
+        check(text.starts_with("ASH14 1 0 "),"Second slot was not kept");
         if(extended)check(text.find(" KEYS 25 ")!=std::string::npos,"Key binding was not saved");
         check(untouched==read(first),"Unexpected edit to slot one");
         std::puts("PASS reload, inactive and active messages, slot isolation.");
@@ -179,6 +179,22 @@ void run(const Session& own,int pass,const fs::path& base,bool extended){
         button(VK_ESCAPE);current(base,21,17,3);
         button(VK_RETURN);button(VK_RETURN);current(base,1,0,3);
         std::puts("PASS 1080p, walk to ferry, choose watch six, summon, pause, book, back and re-enter.");
+    }else if(pass>=7){
+        button(VK_RETURN);Sleep(1100);current(base,57,0,1);
+        button('M');current(base,58,0,1);button(VK_ESCAPE);current(base,57,0,1);
+        button(VK_RETURN);Sleep(900);current(base,1,0,1);
+        button('E');Sleep(551);
+        button('M');current(base,58,0,1);
+        button(VK_ESCAPE);current(base,59,0,1);
+        if(pass==7){
+            button(VK_RETURN);current(base,1,0,1);
+            button(VK_ESCAPE);current(base,59,0,1);
+            std::puts("PASS aboard, guide, leap request, pause and resume.");
+        }else{
+            button(VK_DOWN);button(VK_DOWN);button(VK_RETURN);current(base,1,0,1);
+            button('M');current(base,58,0,1);
+            std::puts("PASS through ticket survives application restart; retry and guide.");
+        }
     }else{
         button(VK_RETURN);Sleep(1080);current(base,1,0,1);
         button('E');current(base,2,0,1);
@@ -201,7 +217,7 @@ void run(const Session& own,int pass,const fs::path& base,bool extended){
 }
 }
 int wmain(int argc,wchar_t** argv){
-    if(argc<4){std::puts("InputCheck Shipping.exe victory.test new-folder [extended [night-6.test [tale-1.test]]]");return 2;}
+    if(argc<4){std::puts("InputCheck Shipping.exe victory.test new-folder [extended [night-6.test [tale-1.test [rail-0.test]]]]");return 2;}
     const fs::path exe=fs::absolute(argv[1]),area=fs::absolute(argv[3]);
     const fs::path dir=area/L"Saved"/L"SaveGames",profile=dir/L"eight-seas.sav";
     const auto old=read(argv[2]);
@@ -214,7 +230,7 @@ int wmain(int argc,wchar_t** argv){
         DESKTOP_CREATEWINDOW|DESKTOP_CREATEMENU|DESKTOP_READOBJECTS|DESKTOP_WRITEOBJECTS|DESKTOP_ENUMERATE,nullptr);
     if(!isolated||!SetThreadDesktop(isolated))return 2;
     int status=0;
-    for(int pass=1;pass<=(argc>6?6:argc>5?4:argc>4?3:2)&&!status;++pass){
+    for(int pass=1;pass<=(argc>7?8:argc>6?6:argc>5?4:argc>4?3:2)&&!status;++pass){
         const auto first=dir/L"bell-01.sav",second=dir/L"bell-02.sav";
         const std::string priorA=read(first),priorB=read(second);
         const auto third=dir/L"bell-03.sav";
@@ -222,9 +238,10 @@ int wmain(int argc,wchar_t** argv){
             if(fs::exists(third)||!fs::copy_file(argv[5],third))return 2;
             fs::last_write_time(third,fs::file_time_type::clock::now());
         }
-        const fs::path sandbox=pass>=5?area/L"OldTown":area;
+        const fs::path sandbox=pass>=7?area/L"Train":pass>=5?area/L"OldTown":area;
         const auto tale=sandbox/L"Saved"/L"SaveGames"/L"bell-01.sav";
         if(pass==5&&(!fs::create_directories(tale.parent_path())||!fs::copy_file(argv[6],tale)))return 2;
+        if(pass==7&&(!fs::create_directories(tale.parent_path())||!fs::copy_file(argv[7],tale)))return 2;
         Session own;
         try{
             STARTUPINFOW si{};si.cb=sizeof(si);si.lpDesktop=name.data();
@@ -265,7 +282,12 @@ int wmain(int argc,wchar_t** argv){
                 std::fputs("Closing mid-watch changed a protected value.\n",stderr);status=1;
             }else if(!status)std::puts("PASS all three save records intact after closing mid-watch, except for elapsed time.");
         }
-        if(pass>=5){
+        if(pass>=7){
+            const auto ticket=read(argv[7]);
+            if(read(first)!=priorA||read(second)!=priorB||!sameExceptTime(ticket,read(tale))){
+                std::fputs("Campaign or cargo changed on the train.\n",stderr);status=1;
+            }else if(!status)std::puts("PASS through ticket, hero and train progress intact, except for elapsed time.");
+        }else if(pass>=5){
             auto expected=read(argv[6]);
             auto at=expected.find(" TALES 0 0 0 ");
             if(at==std::string::npos)return 2;

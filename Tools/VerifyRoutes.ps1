@@ -66,7 +66,7 @@ function Invoke-RouteCheck {
     $Code = $LASTEXITCODE
     if ($Code) { Get-Content -LiteralPath $Output -Tail 15; throw "$Name failed with exit $Code" }
     $Lines = Get-Content -LiteralPath $Output
-    $Notes = $Lines | Where-Object {$_ -match '^(?: *ENDING|BELLS total|SHIPS |VAULTS |LAMPS |RELAY |HOUSE |VIGIL |OLD DREAMS |MASK |Verified .+ frames)'}
+    $Notes = $Lines | Where-Object {$_ -match '^(?: *ENDING|BELLS total|RAIL |SHIPS |VAULTS |LAMPS |RELAY |HOUSE |VIGIL |OLD DREAMS |MASK |Verified .+ frames)'}
     $Summary.Add([pscustomobject]@{Case=$Name; Controls=$Options -join ' '; Exit=$Code; Result=$Notes -join ' | '})
     $Summary | ConvertTo-Csv | Where-Object {$_ -notlike '#TYPE *'} | Set-Content -LiteralPath (Join-Path $Results 'checks.csv') -Encoding UTF8
     Write-Output ("PASS {0,-13} {1}" -f $Name, ($Notes | Where-Object {$_ -like 'BELLS total*'}))

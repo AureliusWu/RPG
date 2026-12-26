@@ -1,20 +1,20 @@
 # Extract optional local practice slots from an ordinary full-route input
 # recording, never from a player's profile or an edited state.
 [CmdletBinding()]
-param([Parameter(Mandatory)][string]$Package,[Parameter(Mandatory)][string]$Replay,[switch]$Watch,[switch]$Deck,[switch]$Tales)
-if (([int]$Watch.IsPresent + [int]$Deck.IsPresent + [int]$Tales.IsPresent) -gt 1) {throw 'Choose only one set of practice slots.'}
+param([Parameter(Mandatory)][string]$Package,[Parameter(Mandatory)][string]$Replay,[switch]$Watch,[switch]$Deck,[switch]$Tales,[switch]$Trains)
+if (([int]$Watch.IsPresent + [int]$Deck.IsPresent + [int]$Tales.IsPresent + [int]$Trains.IsPresent) -gt 1) {throw 'Choose only one set of practice slots.'}
 $ErrorActionPreference='Stop'
 $Root=(Resolve-Path -LiteralPath $Package).Path
 $Source=(Resolve-Path -LiteralPath $Replay).Path
 $Checker=Join-Path (Split-Path $PSScriptRoot -Parent) 'Intermediate\Voyage\routecheck.exe'
 $Binary=Join-Path $Root 'AshTide-UE59\RPG\Binaries\Win64\RPG-Win64-Shipping.exe'
-$Folder=if($Tales){'LocalTales'} elseif ($Deck){'LocalDeck'} elseif ($Watch) {'LocalNight'} else {'LocalWells'}
-$Entry=if($Tales){'从海主旧梦开始.cmd'} elseif ($Deck){'从候鸟号开始.cmd'} elseif ($Watch) {'从借影灯塔开始.cmd'} else {'从灯下遗迹开始.cmd'}
+$Folder=if($Trains){'LocalTrains'} elseif($Tales){'LocalTales'} elseif ($Deck){'LocalDeck'} elseif ($Watch) {'LocalNight'} else {'LocalWells'}
+$Entry=if($Trains){'从天尽夜车开始.cmd'} elseif($Tales){'从海主旧梦开始.cmd'} elseif ($Deck){'从候鸟号开始.cmd'} elseif ($Watch) {'从借影灯塔开始.cmd'} else {'从灯下遗迹开始.cmd'}
 $Saves=Join-Path $Root ($Folder+'\Saved\SaveGames')
 $Shortcut=Join-Path $Root $Entry
 if (!(Test-Path -LiteralPath $Binary -PathType Leaf)) {throw 'No Shipping executable'}
 if ((Test-Path -LiteralPath $Saves) -or (Test-Path -LiteralPath $Shortcut)) {throw 'Already prepared. Preserve this profile.'}
-$TestSlots=if ($Tales) {'tale-1','tale-6','tale-8'} elseif ($Deck) {'deck-0','deck-4','deck-8'} elseif ($Watch) {'dusk','night-3','night-6'} else {'well-1','well-4','well-8'}
+$TestSlots=if ($Trains) {'rail-0','rail-4','rail-6'} elseif ($Tales) {'tale-1','tale-6','tale-8'} elseif ($Deck) {'deck-0','deck-4','deck-8'} elseif ($Watch) {'dusk','night-3','night-6'} else {'well-1','well-4','well-8'}
 $Work=(New-Item -ItemType Directory -Path (Join-Path (Split-Path $Checker -Parent) ('Wells-'+[guid]::NewGuid().ToString('N')))).FullName
 for($i=0;$i -lt 3;$i++){
     $Name='bell-0'+($i+1)+'.sav'
@@ -106,6 +106,18 @@ if ($Tales) {
 在旧街按 M 选路。刃路多得一瓶药，巧路延长破印后敌人的硬直，可两条都走。也可以去第八处找信物。
 按 Esc 最后一项返回海门，镜中进度独立保留。击败该海海主后，可在武库左页装备相应身躯。
 此入口只使用旁边的 LocalTales\Saved\SaveGames 存档，每份进度均从正常输入回放中取得。
+'@
+}
+if ($Trains) {
+    $Name='夜车入口说明.txt'
+    $Note=@'
+双击“从天尽夜车开始.cmd”，在标题画面用左右键选档。按回车继续，再按回车上车。
+一号位在“沉在水里的站台”。按 E 跃到北车，捡起左端的粉笔盒，踩亮灯后向右走。
+二号位在“昨天开来的车”。小心暗房的底片，留影客会把你的站位印到另一班车上。
+三号位在“天尽线”。试着在横梁扫到之前一瞬跃轨，让追兵替你吃下这一击。
+每站五节车厢，每趟车四站。金色行李可以选择不拿。落下的行李可以捡回。
+按 M 看手册，按 Esc 可重试或下车。托运全部四件后可领取纪念章。重玩不重复发放奖励。
+本入口从完整游戏的正常按键记录提取，存档只在 LocalTrains\Saved\SaveGames 内。日常游玩请从 RPG.exe 启动。
 '@
 }
 [IO.File]::WriteAllText((Join-Path $Root $Name),$Note,[Text.UTF8Encoding]::new($true))

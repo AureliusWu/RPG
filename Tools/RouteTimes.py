@@ -12,12 +12,14 @@ def classify(row, previous):
     stage = int(row['sea'])
     if float(row.get('intro', -1)) >= 0:
         return '菜单和阅读'
-    if mode in (6,30,54):
+    if mode in (6,30,54,60):
         return '阵亡重试'
     if stage == 28 and mode == 46:
         return '移动探索'
     if mode != 1:
         return '菜单和阅读'
+    if stage == 30:
+        return '移动探索' if row.get('freed') == '1' else '交战和机关'
     if stage == 27 and int(row.get('watch', -1)) >= 0:
         return '交战和机关'
     if stage == 25:
@@ -50,6 +52,11 @@ def summarise(source):
             elif stage==25 or mode==29:
                 route = int(r['course'])
                 key = f'夜航 {1+route}' if route<6 else f'远航 {route-5}'
+            elif stage==30 or (57<=mode<=62):
+                line=int(r['railLine'])
+                if not 0 <= line < 7:
+                    raise ValueError(f'Unexpected night train at frame {count}')
+                key=f'天尽夜车 {1+line}'
             elif stage==29:
                 old = int(r['oldSea'])
                 if not 1 <= old <= 8:

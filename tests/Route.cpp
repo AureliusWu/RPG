@@ -473,20 +473,22 @@ void controlTests(){
 #include "HouseSpec.inl"
 #include "ShapeSpec.inl"
 #include "CourtSpec.inl"
+#include "TrainSpec.inl"
 
 // Materialise only a state the main executable can actually reach. This
 // helper is not linked into the game or added to distribution archives.
 int waypoint(const char* source,const char* district,const char* path){
     std::string label=district;
     const bool shaft=label.starts_with("well-"),deck=label.starts_with("deck-");
-    const bool memory=label.starts_with("tale-");
+    const bool memory=label.starts_with("tale-"),train=label.starts_with("rail-");
     const bool night=label=="dusk"||label.starts_with("night-");
-    size_t skip=(shaft||deck||memory)?5:night?6:0;
+    size_t skip=(shaft||deck||memory||train)?5:night?6:0;
     if(label!="dusk"&&(label.size()<=skip||label.size()>skip+2||label.find_first_not_of("0123456789",skip)!=std::string::npos))return 2;
     int d=label=="dusk"?1:std::atoi(district+skip);
     if(night&&(d<1||d>Vigils))return 2;
     if((shaft||memory)&&(d<1||d>SeaCount))return 2;
     if(deck&&(d<0||d>SeaCount))return 2;
+    if(train&&(d<0||d>=RailLines))return 2;
     std::ifstream read(source,std::ios::binary);
     if(!read||d<0||d>maxDistrict||std::filesystem::exists(path))return 2;
     std::string raw(std::istreambuf_iterator<char>(read),{});
@@ -495,7 +497,9 @@ int waypoint(const char* source,const char* district,const char* path){
     Game g;
     while(!player.done()){
         VERIFY(player.step(g));
-        if(memory){
+        if(train){
+            if(!g.riding()||!g.playing()||g.train.line!=d||g.train.number()||g.ticket().progress)continue;
+        }else if(memory){
             if(g.mode!=Mode::Memory||g.land()!=d||g.past().visited)continue;
         }else if(deck){
             if(g.mode!=Mode::Deck||countBits(g.save.house.berths)!=d)continue;
@@ -510,8 +514,13 @@ int waypoint(const char* source,const char* district,const char* path){
         }else if(g.save.bells.place!=d||g.echo.active>=0)continue;
         Game loaded;
         VERIFY(loaded.restore(g.serialize()));choose(loaded,0);
-        VERIFY(loaded.playing());
-        if(memory){
+        VERIFY(train?loaded.mode==Mode::TrainDoor:loaded.playing());
+        if(train){
+            VERIFY(loaded.train.line==d&&loaded.save.tickets.through);
+            Game hold=loaded;
+            choose(hold,0);VERIFY(hold.riding()&&hold.train.number()==0);
+            tick(hold,{.use=true});VERIFY(hold.train.commuting());
+        }else if(memory){
             VERIFY(loaded.land()==d&&loaded.zone==Summit&&loaded.nearby()==8);
             Game hold=loaded;
             tick(hold,{.use=true});VERIFY(hold.mode==Mode::Rest);
@@ -553,7 +562,7 @@ int main(int argc, char** argv)
     if(argc==3&&std::string(argv[1])=="inspect")return inspectTrack(argv[2]);
     if(argc==3&&std::string(argv[1])=="profile")return checkOldSave(argv[2]);
     if(argc>1)return campaign(argc,argv);
-    harbourChecks();impactSpec();watchChecks();edgeSpecs();houseChecks();companionChecks();borrowedSpec();courtChecks();
+    harbourChecks();impactSpec();watchChecks();edgeSpecs();houseChecks();companionChecks();borrowedSpec();courtChecks();railChecks();
     bellChecks();cityChecks();skiffChecks();ruinChecks();lampChecks();schoolChecks();controlTests();
     opening();menus();
     recovery();

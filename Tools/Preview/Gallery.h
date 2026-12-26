@@ -2,6 +2,36 @@
 // Reproducible rendering fixtures. --capture exits before loading any profile.
 namespace preview {
 template<class SaveImage> void gallery(Game& g,SaveImage take){
+    for(int line=0;line<RailLines;line++){
+        auto takeRail=[&](const wchar_t* tag){take((std::wstring(tag)+std::to_wstring(1+line)+L".png").c_str());};
+        g.reset(true);
+        g.save.seals=3;g.save.choice=5;
+        auto& book=g.save.bells;
+        book.place=nightLine(line).pier;book.last=book.place;book.discovered=mark(ReachCount)-1;
+        for(int n=0;n<ReachCount;n++)book.maps[n].done=reach(n).required;
+        g.save.trip.aftermath=true;
+        g.reset(false);
+        g.openPassage();takeRail(L"trains-");
+        g.enter(Mode::Timetable);g.cursor=line;takeRail(L"table-");
+        g.chooseTrain(line,false);takeRail(L"rail-door-");
+        g.enter(Mode::RailGuide);takeRail(L"rail-book-");g.enter(Mode::TrainDoor);
+        g.board(0,0);takeRail(L"rail-city-");g.crossTrains();g.switchRail(.19f,{});
+        takeRail(L"rail-jump-");g.switchRail(.185f,{});
+        g.train.alarm=.56f;g.train.duration=1.73f;g.train.beam=-1;g.msgTime=0;
+        takeRail(L"rail-bar-");g.enter(Mode::RailPause);takeRail(L"rail-wait-");
+        g.ticket().progress=19;g.ticket().punched=7;
+        g.board(3,4);g.msgTime=0;g.train.time=1.f+line*.599f;
+        takeRail(L"rail-duel-");g.train.alarm=.82f;g.train.duration=1.67f;g.train.beam=1;
+        takeRail(L"rail-end-");g.train.beam=0;g.train.sequence=1;takeRail(L"rail-seal-");
+        g.train.sequence=2;
+        auto& conductor=g.mobs.front();conductor.phase=2;conductor.aim=g.hero.p;
+        conductor.variant=2;conductor.pattern=Pattern::Dispatch;
+        conductor.act(Act::Attack,.87f);conductor.elapsed=.27f;g.dispatchOrder(conductor);
+        g.hazards(.45f);takeRail(L"rail-order-");
+        g.enter(Mode::Derail);takeRail(L"rail-retry-");
+        g.ticket().progress=20;g.ticket().punched=15;
+        g.enter(Mode::Stamp);takeRail(L"rail-stamp-");g.leaveTrain();
+    }
     g.beginVoyage(true);
     int opening=0;
     for(float at:{1.1f,3.8f,5.95f,7.9f,9.42f,10.77f,11.63f,13.9f,16.f,18.77f,21.35f,22.93f,24.2f,25.37f,27.87f,30.32f}){

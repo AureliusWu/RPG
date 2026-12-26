@@ -208,10 +208,11 @@ struct BellRun {
         VERIFY(g.playing()&&g.save.bells.craft==(p.alternate?7:3));
         std::printf("  all eight return cargoes, craft %d, %.2fs\n",g.save.bells.craft,p.whole-began);
     }
+#include "TrainPilot.inl"
     void destination(int branch){
         send({.use=true});
         if(g.mode!=Mode::Station)stuck("no terminal");
-        p.pick(branch);
+        p.pick(branch);express();
         VERIFY(g.below()&&g.save.bells.place==Zenith+branch);
     }
     void run(){
@@ -225,7 +226,7 @@ struct BellRun {
             VERIFY(g.save.bells.place==i);
             if(i==Belfry&&p.completionist)ashore();
             area();
-            if(i<12){send({.use=true});if(g.mode==Mode::Charter)sail();}
+            if(i<12){send({.use=true});if(g.mode==Mode::Charter)sail();express();}
         }
         if(p.completionist){
             destination(p.alternate?2:1);area();
@@ -244,6 +245,10 @@ struct BellRun {
         if(p.completionist)VERIFY(g.save.bells.post==255&&g.save.bells.defeated(HiddenPort)&&g.save.bells.defeated(LookingGlass));
         p.checkpoint();
         std::printf("  ENDING %d letters %d post %x loaded %d\n",g.save.bells.finish,g.save.bells.stories(),g.save.bells.post,p.restarts);
+        VERIFY(rides==(p.completionist?7:5)&&spaces==rides*4&&g.save.tickets.complete()==rides);
+        if(p.completionist)VERIFY(g.save.tickets.total()==RailLines*RailStops);
+        std::printf("RAIL %.3fs runs=%d stops=%d leaps=%d near=%d obstacles=%d parries=%d deaths=%d parcels=%d\n",
+            railway,rides,spaces,changes,dodged,beams,rings,expressDeaths,g.save.tickets.total());
         VERIFY(crossings==(p.completionist?CourseCount:Crossings));
         std::printf("SHIPS %.2fs navigation %.2f battles %.2f legs %d parries %d losses %d flags %d\n",
             sailing,salvaging,duelling,legs,seaParries,g.save.charts.wrecks,g.save.charts.treasures());

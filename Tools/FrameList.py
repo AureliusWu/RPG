@@ -33,6 +33,32 @@ def frames(trace):
             weapon = int(row.get('weapon', -1))
             aspect = int(row.get('aspect', '0'))
             trying = int(row.get('trialMask', '0'))
+            if 56 <= mode <= 62:
+                keep(f'rail-menu-{mode}')
+                if mode in (57, 62):
+                    keep(f"rail-board-{mode}-{row['railLine']}")
+            if stage == 30 and mode == 1:
+                rail, job = int(row['railLine']), int(row['taskCar'])
+                keep(f'rail-city-{rail}', 25)
+                if job == 12:
+                    keep(f'rail-driver-{rail}', 43)
+                    if row['pattern'] == '20' and int(row['tells']) > 0:
+                        keep(f'rail-order-{rail}', 24)
+                    if row['conduct'] == '1':
+                        keep(f'rail-fury-{rail}')
+                if float(row['jumpRail']) > .141 and float(row['jumpRail']) < .209:
+                    keep(f'rail-jump-{rail}')
+                if float(row['blink']) > .2:
+                    keep(f'rail-hit-{rail}')
+                if row['horizontal'] != '0' and float(row['remaining']) < .7:
+                    keep(f'rail-warn-{rail}')
+                if row['luggage'] == '1':
+                    keep(f'rail-bag-{rail}', 23)
+                if row['flown'] == '1':
+                    keep(f'rail-drop-{rail}')
+                if row['freed'] == '1':
+                    keep(f'rail-open-{rail}', 6)
+                keep(f'rail-task-{job}', 36)
             if mode == 50:
                 keep(f"form-page-{row['cursor']}")
             if stage == 29:
@@ -180,9 +206,11 @@ def write(trace):
              'result-5', 'drill-6', 'result-6', 'arsenal-3', 'arsenal-4', 'swap-0', 'combo-1', 'menu41', 'menu42', 'menu43', 'menu44', 'menu45', 'watch-2-0',
              'watch-chain', 'watch-meteor', 'watch-whale-3', 'conclusion', 'workshop-1', 'refit-6',
              'deck-full', 'deck-manifest', 'menu48', 'helper-3', 'helper-7', 'form-page-8', 'incarnate-attack-6', 'dress-attack-2', 'raised-5'}
+    shape.update({'rail-task-6','rail-warn-2','rail-jump-1','rail-menu-57','rail-menu-58','rail-menu-61',
+                  'rail-fury-6','rail-driver-3','rail-open-5','rail-menu-62','rail-hit-0'})
     shape.update({'intro-2','intro-4','intro-10','intro-13','intro-16'})
     shape.update({'past-puzzle-4','past-mirror-8','past-map-1','past-map-3','past-ending-8','past-combine-6','past-seal-5','past-trap-8','past-arrive-3','past-gift-2'})
-    essential = ('intro-', 'past-', 'incarnate-', 'form-page-', 'dress-', 'raised-', 'deck-', 'workshop-', 'refit-', 'helper-', 'arsenal-', 'swap-', 'combo-', 'watch-', 'blocked-', 'warning-', 'menu', 'landing-', 'letter-', 'delve-', 'cross-', 'vault-danger-', 'viceroy-',
+    essential = ('rail-', 'intro-', 'past-', 'incarnate-', 'form-page-', 'dress-', 'raised-', 'deck-', 'workshop-', 'refit-', 'helper-', 'arsenal-', 'swap-', 'combo-', 'watch-', 'blocked-', 'warning-', 'menu', 'landing-', 'letter-', 'delve-', 'cross-', 'vault-danger-', 'viceroy-',
                  'boss-', 'light-', 'parry-', 'arrival-', 'book-', 'drill-', 'result-', 'parried-')
     extras = {'signal-0-1', 'signal-1-2', 'signal-13-1', 'signal-22-2', 'title', 'conclusion', 'sail-0-0', 'sail-0-1', 'sail-0-3', 'sail-1-2', 'sail-1-3',
               'sail-3-4', 'sail-4-2', 'sail-4-3', 'sail-6-1', 'sail-7-2', 'sail-8-1', 'sail-10-1',

@@ -541,7 +541,7 @@ int inspectTrack(const char* file){
     proof::Playback track;
     VERIFY(track.read(data.data(),data.size()));
     Game g;
-    std::puts("frame,seconds,sea,zone,site,trial,mode,cursor,act,hp,arena,phase,pattern,enemy,tells,shots,course,leg,task,progress,hull,raiders,high,skill,rig,vault,inTrial,alert,onReturn,hook,rune,post,clock,notice,x,z,weapon,watch,round,duty,shade,links,embers,chain,purse,rooms,tuned,mate,workshop,assist,contact,score,mask,aspect,heat,strokes,paired,trialMask,after,oldSea,oldRoom,lockStep,lockPart,locks,wall,banks,decree,retries,gate,intro,answered,cues");
+    std::puts("frame,seconds,sea,zone,site,trial,mode,cursor,act,hp,arena,phase,pattern,enemy,tells,shots,course,leg,task,progress,hull,raiders,high,skill,rig,vault,inTrial,alert,onReturn,hook,rune,post,clock,notice,x,z,weapon,watch,round,duty,shade,links,embers,chain,purse,rooms,tuned,mate,workshop,assist,contact,score,mask,aspect,heat,strokes,paired,trialMask,after,oldSea,oldRoom,lockStep,lockPart,locks,wall,banks,decree,retries,gate,intro,answered,railLine,railStop,railCar,taskCar,side,signalLevel,horizontal,remaining,jumpRail,freed,luggage,flown,derail,leap,catches,punches,blink,conduct,cues");
     while(!track.done()){
         VERIFY(track.step(g));
         const Fighter* lord=nullptr;
@@ -594,6 +594,11 @@ int inspectTrack(const char* file){
         std::printf("%d,%d,%d,%d,%d,%d,%u,%d,%d,%d,",g.dreaming()?g.land():0,d.room,d.step,d.part,d.locks,
                     int(d.wall),g.past().visited,g.past().decree,d.failed,int(g.cooperate()));
         std::printf("%.3f,%d,",g.film.active?g.film.at:-1.f,int(g.film.reply>=0));
+        const auto& tr=g.train;
+        std::printf("%d,%d,%d,%d,%d,%d,%d,%.3f,%.3f,%d,%d,%d,%d,%d,%d,%d,%.3f,%d,",
+            g.riding()||g.railMenu()?tr.line:-1,tr.stop,tr.car,int(tr.job()),tr.rail,tr.signal,tr.beam,
+            tr.alarm,tr.jump,tr.cleared,int(tr.parcel),int(tr.dropped),g.save.tickets.mishaps,tr.leaps,tr.shifts,
+            g.save.tickets.total(),tr.flare,tr.sequence);
         for(const auto& cue:g.sounds)std::printf("%s ",cue.c_str());
         std::putchar('\n');
     }
