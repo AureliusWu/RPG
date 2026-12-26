@@ -187,7 +187,49 @@ int fileChecks(const std::filesystem::path& root){
     player.enter(Mode::Title);tick(player,{.right=true});desk.sync(player,1.f);
     VERIFY(player.slot==1&&!player.hasSave);choose(player,0);desk.sync(player,1.f);
     VERIFY(fs::exists(root/"bell-02.sav")&&old==read(root/"eight-seas.sav"));
-    std::puts("Independent slot import, read-back, interrupted write and previous-save recovery passed.");
+    // A stale title must not silently reset an occupied slot. Confirming
+    // the start of a new game archives the rejected file under a new name.
+    auto broken=root/"rebuild";
+    fs::create_directories(broken);
+    std::ofstream(broken/"bell-01.sav")<<"unreadable";
+    std::ofstream(broken/"bell-01.sav.bad")<<"keep";
+    SaveDesk repair;
+    repair.open(player,broken);
+    VERIFY(player.slotDamaged&&!player.hasSave);
+    choose(player,0);VERIFY(player.mode==Mode::Confirm);
+    choose(player,0);VERIFY(player.mode==Mode::Title);
+    repair.sync(player,1.f);VERIFY(read(broken/"bell-01.sav")=="unreadable");
+    choose(player,0);choose(player,1);repair.sync(player,1.f);
+    VERIFY(read(broken/"bell-01.sav.bad1")=="unreadable"&&read(broken/"bell-01.sav.bad")=="keep");
+    VERIFY(!player.slotDamaged&&!player.dirty&&read(broken/"bell-01.sav")==player.serialize());
+    auto interrupted=root/"partial";
+    fs::create_directories(interrupted);
+    std::ofstream(interrupted/"bell-01.sav.part",std::ios::binary)<<fresh;
+    std::ofstream(interrupted/"bell-01.sav.prev",std::ios::binary)<<"incomplete";
+    SaveDesk salvage;
+    salvage.open(player,interrupted);
+    VERIFY(!player.slotDamaged&&player.hasSave&&player.serialize()==fresh);
+    choose(player,0);player.save.purse+=11;salvage.sync(player,1.f);
+    VERIFY(!player.dirty&&read(interrupted/"bell-01.sav")==player.serialize());
+    VERIFY(read(interrupted/"bell-01.sav.prev")==fresh&&read(interrupted/"bell-01.sav.prev.bad")=="incomplete");
+    auto blocked=root/"blocked";
+    fs::create_directories(blocked/"bell-01.sav.prev.part");
+    std::ofstream(blocked/"bell-01.sav.part",std::ios::binary)<<fresh;
+    SaveDesk stranded;
+    stranded.open(player,blocked);choose(player,0);
+    player.save.purse+=51;stranded.sync(player,1.f,true);
+    VERIFY(player.dirty&&read(blocked/"bell-01.sav.part")==fresh&&!fs::exists(blocked/"bell-01.sav"));
+    Game rescued;stranded.open(rescued,blocked);VERIFY(rescued.hasSave&&rescued.serialize()==fresh);
+    auto header=root/"demo";
+    fs::create_directories(header);
+    std::string bom=std::string("\xef\xbb\xbf")+old;
+    std::ofstream(header/"voyage.sav",std::ios::binary)<<bom;
+    SaveDesk previousVersion;
+    previousVersion.open(player,header);
+    VERIFY(player.hasSave&&player.save.won);
+    choose(player,0);previousVersion.sync(player,1.f);
+    VERIFY(read(header/"voyage.sav")==bom&&read(header/"bell-01.sav")==player.serialize());
+    std::puts("Save desk: slot import, BOM, interrupted first/second writes, read-back, damage prompt and recovery passed.");
     return 0;
 }
 }

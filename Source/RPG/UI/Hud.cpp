@@ -44,14 +44,14 @@ void menuLayer(Canvas& d,const Game& g){
         d.text(110,251,L"烬 潮",137,paper,-1,true);
         d.text(470,274,L"归 钟",43,gold,-1,true);
         rule(d,326,349,199,gold);
-        button(d,g,0,397,g.hasSave?L"继续旅途":L"踏入沉城");
+        button(d,g,0,397,g.hasSave?L"继续旅途":g.slotDamaged?L"重建此存档…":L"踏入沉城");
         int i=1;
         if(g.hasSave){button(d,g,1,462,L"新的旅途");i=2;}
         button(d,g,i,397+65.f*i,L"手册  /  试剑场");
         button(d,g,i+1,462+65.f*i,L"退出游戏");
         d.text(131,670,L"‹     存档   0"+num(g.slot+1)+L"  /  03       ›",20,teal,-1);
         if(!g.slotNote.empty())d.text(345,670,g.slotNote,17,gold,-1);
-        if(!g.hasSave)d.text(132,708,L"空存档     ·     按左右键切换",19,muted,-1);
+        if(!g.hasSave)d.text(132,708,g.slotDamaged?L"无法读取     ·     按左右键选择其他存档":L"空存档     ·     按左右键切换",19,muted,-1);
         if(g.hasSave)d.text(132,702,L"第 "+num(g.save.cycle)+L" 轮  /  "+(g.inVault()?g.cave().name:g.below()?g.reachMap().name:g.save.won?L"归钟之人":g.frontier()?legend(g.land()).name:g.save.checkpoint?L"悬钟长桥":L"沉潮回廊")+L"  ·  "+num(g.save.kills)+L" 斩",20,muted,-1);
         if(g.hasSave)d.text(132,743,L"灯芯   "+num(g.save.trip.lamps())+L" / 8        心愿   "+num(g.save.trip.returned()+(g.save.quest>=3))+L" / 9        "+num(int(g.save.seconds/60))+L" 分钟",18,gold,-1);
         d.text(130,836,g.gamepad?L"上下  选择       左右  存档       A  确认":L"↑ ↓  选择       ← →  存档       ENTER  确认",17,muted,-1);
@@ -94,7 +94,7 @@ void menuLayer(Canvas& d,const Game& g){
     }
     if(g.mode==Mode::Confirm){
         d.text(800,290,L"重启旅途",54,paper,0,true);
-        d.text(800,381,L"开始后将覆盖现有旅途的存档。",23,gold);
+        d.text(800,381,g.slotDamaged?L"这个存档无法读取。确认后将在此位置开始新旅途。":L"开始后将覆盖现有旅途的存档。",23,gold);
         button(d,g,0,460,L"保留存档并返回");button(d,g,1,525,L"确认重新开始");return;
     }
     if(g.mode==Mode::Choose){

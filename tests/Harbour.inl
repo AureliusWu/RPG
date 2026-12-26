@@ -176,7 +176,7 @@ int checkOldSave(const char* file){
     std::string bytes((std::istreambuf_iterator<char>(f)),std::istreambuf_iterator<char>());
     if(bytes.rfind("\xEF\xBB\xBF",0)==0)bytes.erase(0,3);
     Game original;
-    VERIFY(bytes.rfind("ASH3 ",0)==0||bytes.rfind("ASH4 ",0)==0||bytes.rfind("ASH5 ",0)==0);
+    VERIFY(bytes.size()>5&&bytes.starts_with("ASH")&&bytes[3]>='3'&&bytes[3]<='8'&&bytes[4]==' ');
     VERIFY(original.restore(bytes)&&original.hasSave);
     std::string after=original.serialize();
     VERIFY(after.rfind("ASH8 ",0)==0);

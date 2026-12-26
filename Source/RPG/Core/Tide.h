@@ -224,6 +224,7 @@ struct Game {
     void openPassage();
     int dockChoice=0;
     int slot=0,slotRequest=-1;
+    bool slotDamaged=false;
     std::wstring slotNote;
     float charmTime=0,saveClock=0,dodgeGlow=0,rally=0,rallyLeft=0;
     bool veil=false;

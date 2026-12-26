@@ -163,7 +163,8 @@ void Game::menu(Input in){
     cue("click");
     switch(mode){
     case Mode::Title:
-        if(cursor==0){reset(!hasSave);cue("start");}
+        if(cursor==0&&slotDamaged&&!hasSave)enter(Mode::Confirm);
+        else if(cursor==0){reset(!hasSave);cue("start");}
         else if(cursor==n-1)quit=true;
         else if(cursor==n-2){previous=mode;enter(Mode::Guide);}
         else enter(Mode::Confirm);

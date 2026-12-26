@@ -33,7 +33,7 @@ bool Game::restore(const std::string& data){
     Game defaults;
     auto buttons=defaults.keys;
     auto controller=defaults.pads;
-    std::istringstream s(data);std::string tag;Profile p;float vol=0;
+    std::istringstream s(data.starts_with("\xEF\xBB\xBF")?data.substr(3):data);std::string tag;Profile p;float vol=0;
     if(!(s>>tag>>p.cycle>>p.seals>>p.choice>>p.checkpoint>>p.purse>>p.lost>>p.deaths>>p.loot>>p.kills
         >>p.stats[0]>>p.stats[1]>>p.stats[2]>>p.grave.x>>p.grave.z>>p.seconds>>p.won>>vol)||(tag!="ASH3"&&tag!="ASH4"&&tag!="ASH5"&&tag!="ASH6"&&tag!="ASH7"&&tag!="ASH8"))return false;
     if(!(s>>p.vow>>p.unlocked>>p.ivory))return false;

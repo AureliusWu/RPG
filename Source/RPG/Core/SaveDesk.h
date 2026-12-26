@@ -56,12 +56,20 @@ class SaveDesk {
         std::filesystem::create_directories(folder,ec);
         if(ec)return false;
         const auto path=file(folder,g.slot);
+        const Path previous=path.wstring()+L".prev",part=path.wstring()+L".part";
         std::string old;
-        if(existsFile(path)){
-            if(read(path,old)&&validation.restore(old)){
-                if(old==bytes)return true;
-                if(!write(path.wstring()+L".prev",old))return false;
-            }else if(!archive(path))return false;
+        if(read(path,old)&&validation.restore(old)){
+            if(old==bytes)return true;
+            if(!write(previous,old))return false;
+        }else{
+            // An interrupted first write can leave .part as the ONLY valid
+            // copy. Protect it before opening the staging file with trunc.
+            if(!archive(path))return false;
+            if(!(read(previous,old)&&validation.restore(old))&&existsFile(part)){
+                if(read(part,old)&&validation.restore(old)){
+                    if(!archive(previous)||!write(previous,old))return false;
+                }else if(!archive(part))return false;
+            }
         }
         return write(path,bytes);
     }
@@ -82,7 +90,7 @@ class SaveDesk {
             else if(take(current.wstring()+L".part"))next.slotNote=L"已找回中断的进度";
             else if(!occupied&&next.slot==0&&(take(folder/L"eight-seas.sav")||take(folder/L"voyage.sav")))
                 next.slotNote=L"继承试玩进度，保留原件";
-            else if(occupied)next.slotNote=L"存档损坏，建议另选存档";
+            else if(occupied){next.slotDamaged=true;next.slotNote=L"未找到有效备份";}
         }
         g=std::move(next);
     }
@@ -109,7 +117,7 @@ public:
                 g.message(L"存档写入失败，请检查目录权限。",4.f);
                 return;
             }
-            g.dirty=false;g.slotNote.clear();
+            g.dirty=false;g.slotDamaged=false;g.slotNote.clear();
         }
         if(!closing&&g.mode==Mode::Title&&g.slotRequest>=0)select(g,g.slotRequest);
     }
