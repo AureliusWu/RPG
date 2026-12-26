@@ -79,7 +79,7 @@ void run(const Session& own,int pass,const fs::path& base,bool extended){
     if(pass==1){
         check(!fs::exists(first),"Title wrote progress");
         button(VK_RETURN);Sleep(1100); // ASH5 victory
-        std::printf("Continue wrote an ASH8 profile = %d\n",int(fs::exists(first)));
+        std::printf("Continue wrote an ASH9 profile = %d\n",int(fs::exists(first)));
         button(VK_RETURN);Sleep(990); // travel to the salt port
         button(VK_RETURN);Sleep(1200); // disembark
         check(read(first).find(" BELLS 0 0 -1 1 ")!=std::string::npos,"ASH5 did not sail into shipyard");
@@ -90,10 +90,10 @@ void run(const Session& own,int pass,const fs::path& base,bool extended){
         for(int k=0;k<3;k++)button(VK_DOWN);
         button(VK_RETURN);Sleep(300); // save and title
         auto text=read(first);
-        check(text.starts_with("ASH8 1 3 "),"New profile missing");
+        check(text.starts_with("ASH9 1 3 "),"New profile missing");
         check(text.find(" BELLS 0 0 -1 1 0 0 0 0 0 0 0 0 1 0 0 ")!=std::string::npos,"Expected ebb after leaving ship");
         button(VK_RIGHT);button(VK_RETURN);Sleep(740);
-        check(read(second).starts_with("ASH8 1 0 "),"Slot two did not start");
+        check(read(second).starts_with("ASH9 1 0 "),"Slot two did not start");
         check(read(first)==text,"Slot two overwrote slot one");
         std::puts("PASS first launch, real Continue, victory, ebb, map, arsenal and a separate slot.");
     }else if(pass==2){
@@ -110,7 +110,7 @@ void run(const Session& own,int pass,const fs::path& base,bool extended){
         Sleep(520);focus(own); // auto-pause on focus loss
         current(base,4,0,2);
         auto text=read(second);
-        check(text.starts_with("ASH8 1 0 "),"Second slot was not kept");
+        check(text.starts_with("ASH9 1 0 "),"Second slot was not kept");
         if(extended)check(text.find(" KEYS 25 ")!=std::string::npos,"Key binding was not saved");
         check(untouched==read(first),"Unexpected edit to slot one");
         std::puts("PASS reload, inactive and active messages, slot isolation.");

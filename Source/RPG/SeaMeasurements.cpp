@@ -123,5 +123,5 @@ void FSeaProof::WriteMetrics()
     Stats(TEXT("boss"),Duel);
     Stats(TEXT("combat"),Combat);
     Stats(TEXT("loading"),Transfer);
-    for(int32 I=0;I<=tide::VaultStage;++I)Stats(TEXT("district"),0,I);
+    for(int32 I=0;I<=tide::WatchStage;++I)Stats(TEXT("district"),0,I);
 }

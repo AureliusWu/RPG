@@ -5,8 +5,13 @@
 namespace tide {
 std::string Game::serialize()const{
     if(practicing())return school.bookmark->serialize();
+    if(watching()){
+        Game ashore=*watch.home;
+        ashore.save.vigil=save.vigil;ashore.save.seconds=save.seconds;
+        return ashore.serialize();
+    }
     std::ostringstream s;
-    s<<std::setprecision(12)<<"ASH8 "<<save.cycle<<' '<<save.seals<<' '<<save.choice<<' '<<save.checkpoint<<' '<<save.purse<<' '<<save.lost
+    s<<std::setprecision(12)<<"ASH9 "<<save.cycle<<' '<<save.seals<<' '<<save.choice<<' '<<save.checkpoint<<' '<<save.purse<<' '<<save.lost
       <<' '<<save.deaths<<' '<<save.loot<<' '<<save.kills<<' '<<save.stats[0]<<' '<<save.stats[1]<<' '<<save.stats[2]
       <<' '<<save.grave.x<<' '<<save.grave.z<<' '<<save.seconds<<' '<<save.won<<' '<<volume
       <<' '<<save.vow<<' '<<save.unlocked<<' '<<save.ivory<<' '<<save.quest<<' '<<save.weapon;
@@ -25,6 +30,9 @@ std::string Game::serialize()const{
     for(int i=0;i<CourseCount;i++)s<<' '<<save.charts.log[i]<<' '<<save.charts.upgrades[i];
     s<<" VAULT "<<save.scraps.inside<<' '<<save.scraps.ashes<<' '<<save.scraps.rune;
     for(auto& x:save.scraps.vaults)s<<' '<<x.done<<' '<<x.camp;
+    s<<" WATCH "<<save.vigil.light;
+    for(int t:save.vigil.times)s<<' '<<t;
+    for(int t:save.vigil.harsh)s<<' '<<t;
     s<<" END";
     return s.str();
 }
@@ -35,11 +43,11 @@ bool Game::restore(const std::string& data){
     auto controller=defaults.pads;
     std::istringstream s(data.starts_with("\xEF\xBB\xBF")?data.substr(3):data);std::string tag;Profile p;float vol=0;
     if(!(s>>tag>>p.cycle>>p.seals>>p.choice>>p.checkpoint>>p.purse>>p.lost>>p.deaths>>p.loot>>p.kills
-        >>p.stats[0]>>p.stats[1]>>p.stats[2]>>p.grave.x>>p.grave.z>>p.seconds>>p.won>>vol)||(tag!="ASH3"&&tag!="ASH4"&&tag!="ASH5"&&tag!="ASH6"&&tag!="ASH7"&&tag!="ASH8"))return false;
+        >>p.stats[0]>>p.stats[1]>>p.stats[2]>>p.grave.x>>p.grave.z>>p.seconds>>p.won>>vol)||(tag!="ASH3"&&tag!="ASH4"&&tag!="ASH5"&&tag!="ASH6"&&tag!="ASH7"&&tag!="ASH8"&&tag!="ASH9"))return false;
     if(!(s>>p.vow>>p.unlocked>>p.ivory))return false;
     if(tag!="ASH3"&&!(s>>p.quest>>p.weapon))return false;
     auto& trip=p.trip;
-    if(tag=="ASH5"||tag=="ASH6"||tag=="ASH7"||tag=="ASH8"){
+    if(tag=="ASH5"||tag=="ASH6"||tag=="ASH7"||tag=="ASH8"||tag=="ASH9"){
         if(!(s>>trip.sea>>trip.graveSea>>trip.charm>>trip.gentle>>trip.tracker>>trip.music>>trip.aftermath))return false;
         for(auto& book:trip.islands){
             if(!(s>>book.cleared>>book.seen>>book.camp>>book.request))return false;
@@ -56,7 +64,7 @@ bool Game::restore(const std::string& data){
             trip.steady=true;
             if(!(s>>end))return false;
         }
-        if(tag=="ASH6"||tag=="ASH7"||tag=="ASH8"){
+        if(tag=="ASH6"||tag=="ASH7"||tag=="ASH8"||tag=="ASH9"){
             auto& b=p.bells;
             if(end!="BELLS"||!(s>>b.place>>b.last>>b.ashes>>b.discovered>>b.gifts>>b.post>>b.finish>>b.craft))return false;
             if(b.place< -1||b.place>maxDistrict||b.last<0||b.last>maxDistrict||b.ashes< -1||b.ashes>maxDistrict||
@@ -88,7 +96,7 @@ bool Game::restore(const std::string& data){
                 return true;
             };
             if(!bindings(buttons,29)||!bindings(controller,10)||!(s>>end))return false;
-            if(tag=="ASH7"||tag=="ASH8"){
+            if(tag=="ASH7"||tag=="ASH8"||tag=="ASH9"){
                 auto& routes=p.charts;
                 if(end!="KEEL"||!(s>>routes.rig>>routes.pennant>>routes.wrecks)||
                    routes.rig<0||routes.rig>2||routes.pennant<0||routes.pennant>SeaCount||
@@ -103,7 +111,7 @@ bool Game::restore(const std::string& data){
                 }
                 if(routes.pennant&&!routes.finished(Crossings+routes.pennant-1))return false;
                 if(!(s>>end))return false;
-                if(tag=="ASH8"){
+                if(tag=="ASH8"||tag=="ASH9"){
                     auto& ruins=p.scraps;
                     if(end!="VAULT"||!(s>>ruins.inside>>ruins.ashes>>ruins.rune))return false;
                     if(ruins.inside<0||ruins.inside>SeaCount||ruins.ashes<0||ruins.ashes>SeaCount)return false;
@@ -120,10 +128,17 @@ bool Game::restore(const std::string& data){
                         if(map.won(page.done)&&(page.done&map.keyMask())!=map.keyMask())return false;
                     }
                     if(!ruins.unlocked(ruins.rune)||!(s>>end))return false;
+                    if(tag=="ASH9"){
+                        auto& ledger=p.vigil;
+                        if(end!="WATCH"||!(s>>ledger.light))return false;
+                        for(int& t:ledger.times)if(!(s>>t))return false;
+                        for(int& t:ledger.harsh)if(!(s>>t))return false;
+                        if(!ledger.valid()||(ledger.complete()&&!b.finish)||!(s>>end))return false;
+                    }
                 }
             }
         }
-        if(tag=="ASH6"||tag=="ASH7"||tag=="ASH8"){
+        if(tag=="ASH6"||tag=="ASH7"||tag=="ASH8"||tag=="ASH9"){
             auto& journey=p.bells;
             if((journey.post&&!journey.defeated(Breakwater))||(journey.finish&&!journey.defeated(Zenith)))return false;
             for(int i=0;i<3;i++)if(journey.answered(i)&&journey.vows[i]<2)return false;

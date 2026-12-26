@@ -453,6 +453,7 @@ struct Pilot : Route {
 #include "BellRun.inl"
 #include "../Source/RPG/Core/Impact.h"
 #include "Drills.inl"
+#include "NightPilot.inl"
 // Inspect a recording without changing inputs. Index 1 is the frame just
 // after the first control sample, matching editor captures in -ProofCuts.
 int inspectTrack(const char* file){
@@ -462,7 +463,7 @@ int inspectTrack(const char* file){
     proof::Playback track;
     VERIFY(track.read(data.data(),data.size()));
     Game g;
-    std::puts("frame,seconds,sea,zone,site,trial,mode,cursor,act,hp,arena,phase,pattern,enemy,tells,shots,course,leg,task,progress,hull,raiders,high,skill,rig,vault,inTrial,alert,onReturn,hook,rune,post,clock,notice,x,z,weapon,cues");
+    std::puts("frame,seconds,sea,zone,site,trial,mode,cursor,act,hp,arena,phase,pattern,enemy,tells,shots,course,leg,task,progress,hull,raiders,high,skill,rig,vault,inTrial,alert,onReturn,hook,rune,post,clock,notice,x,z,weapon,watch,round,duty,shade,links,embers,chain,cues");
     while(!track.done()){
         VERIFY(track.step(g));
         const Fighter* lord=nullptr;
@@ -503,6 +504,9 @@ int inspectTrack(const char* file){
                 next=sfx.left;
         }
         std::printf("%d,%.3f,%d,%.2f,%.2f,%d,",post,next,notice,g.hero.p.x,g.hero.p.z,g.save.weapon);
+        const auto& w=g.watch;
+        std::printf("%d,%d,%d,%d,%d,%zu,%d,",g.watching()?w.chapter:-1,w.round,g.watching()?int(w.duty()):-1,
+            int(w.hasShade),w.links,w.cinders.size(),w.wards);
         for(const auto& cue:g.sounds)std::printf("%s ",cue.c_str());
         std::putchar('\n');
     }
@@ -516,11 +520,13 @@ int campaign(int argc,char** argv){
     if(rate<10||rate>360)return 2;
     Pilot pilot(rate,std::string(argv[1])=="all");
     std::string filename;
-    bool bells=false,school=false;
+    bool bells=false,school=false,vigil=false,hard=false;
     int weaponPlan=-1;
     for(int i=3;i<argc;i++){
         if(std::string(argv[i])=="bells")bells=true;
         if(std::string(argv[i])=="school")school=true;
+        if(std::string(argv[i])=="vigil")vigil=bells=true;
+        if(std::string(argv[i])=="nightplus")hard=vigil=bells=true;
         if(std::string(argv[i])=="arm"&&i+1<argc)weaponPlan=std::clamp(std::atoi(argv[++i]),0,4);
         if(std::string(argv[i])=="verbose")pilot.verbose=true;
         if(std::string(argv[i])=="jitter")pilot.jitter=true;
@@ -544,6 +550,7 @@ int campaign(int argc,char** argv){
     pilot.play();
     if(pilot.exploreVaults){VERIFY(pilot.g.save.scraps.total()==SeaCount);std::printf("VAULTS 8 time %.1f ropes %d\n",pilot.underground,pilot.ropes);}
     if(bells){BellRun route(pilot,weaponPlan);route.run();}
+    if(vigil)NightRunner(pilot).play(hard);
     if(pilot.lights){
         VERIFY(pilot.islandLights>0&&(!bells||pilot.bellLights>0));
         std::printf("LAMPS %d island and %d bell transfers\n",pilot.islandLights,pilot.bellLights);

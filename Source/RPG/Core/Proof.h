@@ -20,6 +20,14 @@ struct Frame {
                     uint32_t(p.result())*40127u+uint32_t(p.round)*8191u+uint32_t(p.hits)*17u+
                     uint32_t(p.defeats)*23u+uint32_t(p.passed);
         }
+        if(game.watching()){
+            const auto& w=game.watch;
+            result^=uint32_t(game.mode)*2861u+uint32_t(w.chapter)*913u+uint32_t(w.round)*149u+
+                    uint32_t(w.score)*7261u+uint32_t(w.wards)*73u+uint32_t(w.links)*191u+
+                    uint32_t(w.hearts+1)*457u+uint32_t(w.hasShade)*33203u+uint32_t(w.weapon)*91u+
+                    uint32_t(w.passed)*487u+uint32_t(w.harsh)*211u+uint32_t(w.wick)*479u+
+                    uint32_t(game.save.vigil.complete())*349u+uint32_t(game.save.vigil.light)*7177u;
+        }
         if(game.below()){
             const auto& page=game.sheet();
             result^=page.done*1783u+page.seen*37u+uint32_t(page.high)*73u+

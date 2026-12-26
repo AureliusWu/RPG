@@ -123,7 +123,8 @@ void Game::attackPattern(Fighter& e){
         // The destination is frozen during the wind-up and never leaves the
         // current stage. The aftershock can be rolled but cannot be parried.
         wave(point,0xff78dcff,2,.45f);
-        if(frontier()&&inBounds(e,e.aim))e.p=e.aim;
+        if(watching()&&length(e.aim)<=platformRadius)e.p=e.aim;
+        else if(frontier()&&inBounds(e,e.aim))e.p=e.aim;
         else if(!frontier()&&e.aim.z<=-18.9f)e.p=e.aim;
         mine(e.p,3.28f,.7f);
         break;

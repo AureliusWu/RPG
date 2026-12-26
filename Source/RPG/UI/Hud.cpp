@@ -144,6 +144,7 @@ void menuLayer(Canvas& d,const Game& g){
 }
 void drawHud(Canvas& d,const Game& g){
     if(g.practicing()&&!g.playing()){drawSchool(d,g);return;}
+    if(g.watching()&&!g.playing()){drawWatch(d,g);return;}
     if(g.vaultMenuOpen()){drawVaultMenu(d,g);return;}
     if(g.boatMenuOpen()||(g.afloat()&&g.playing())){drawHelm(d,g);return;}
     if(g.bellMenuOpen()){drawBellMenu(d,g);return;}
@@ -168,7 +169,7 @@ void drawHud(Canvas& d,const Game& g){
         V3 v=proj(e.p+V3{0,boss?4.15f:e.kind==Kind::Brute?3.05f:2.43f,0});
         if(e.alert&&boss){
             if(length(e.p-g.hero.p)<3.9f)overlap=true;
-            W name=g.inVault()?g.cave().rooms.back().name:g.below()?g.reachMap().ports[std::max(g.echo.active,0)].name:g.frontier()?siteName(g.land(),g.run.site):L"溺 冠 王   ·   赫 铎";
+            W name=g.watching()?L"驮 灯 鲸   ·   阿 槐":g.inVault()?g.cave().rooms.back().name:g.below()?g.reachMap().ports[std::max(g.echo.active,0)].name:g.frontier()?siteName(g.land(),g.run.site):L"溺 冠 王   ·   赫 铎";
             if(g.run.site==Secret)name=L"无灯猎手   ·   "+W(legend(g.land()).name);
             label(800,758,name+L"     /     "+(e.phase==1?L"初潮":e.phase==2?L"怒潮":L"绝潮"),27,paper);
             bar(d,345,790,910,13,e.health/e.cap,0xc44735);bar(d,345,809,910,4,e.stagger/e.resist,gold);
@@ -209,6 +210,7 @@ void drawHud(Canvas& d,const Game& g){
     label(452,59,num(int(std::ceil(g.hero.health)))+L" / "+num(int(g.hero.cap)),18,paper,-1);
     label(129,124,g.spirit>=g.skillCost()?g.bindLabel(8)+L"   "+runeName(g.save.scraps.rune)+L"就绪":L"潮息   "+num(int(g.spirit))+L" / "+num(g.skillCost()),17,g.spirit>=g.skillCost()?gold:muted,-1);
     if(g.practicing()){drawSchool(d,g);return;}
+    if(g.watching()){drawWatch(d,g);return;}
     label(1539,55,(g.save.vow?W(L"燃命   ·   "):W())+L"余烬   "+num(g.save.purse),26,gold,1);
     if(!g.inVault())label(1539,99,g.task(),21,paper,1);
     if(g.save.trip.gentle)label(292,124,L"护航",17,teal,-1);

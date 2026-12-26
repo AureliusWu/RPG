@@ -14,7 +14,7 @@ void dash(Canvas& d,float x,float y,float length,Color c){
     jewel(d,x,y,5,c,2);
 }
 void card(Canvas& d,const Game& g,int id,const W& title,const W& help){
-    float y=cardTop+id*cardHeight,x=cardLeft(g.mode);
+    float y=cardTop+id*rowSpacing(g.mode),x=cardLeft(g.mode);
     const bool active=g.cursor==id;
     if(active){
         d.rect(x,y,cardWidth,77,amber,.127f);
@@ -172,12 +172,13 @@ void drawBellCards(Canvas& d,const Game& g){
     if(g.mode==Mode::Passage){
         d.text(800,85,L"灯   台   换   乘",43,paper,0,true);dash(d,800,150,273,amber);
         for(int i=0;i<g.rows();i++){
-            bool selected=i==g.cursor,ready=!i||book.opened(i-1);
+            bool night=i==maxDistrict+2;
+            bool selected=i==g.cursor,ready=!i||night||book.opened(i-1);
             float x=i<9?170.f:800.f,y=204.f+60*(i%9);
             if(selected){
                 d.rect(x,y,610,54,amber,.12f);jewel(d,x+21,y+27,7,amber);
             }
-            d.text(x+46,y+26,i?reach(i-1).name:L"返回鲸骨盐港  ·  八海自由探索",22,selected?paper:ready?salt:ash,-1);
+            d.text(x+46,y+26,night?L"借影灯塔   /   守夜":i?reach(i-1).name:L"返回鲸骨盐港  ·  八海自由探索",22,selected?paper:ready?salt:ash,-1);
             d.text(x+574,y+26,!ready?L"未至":i==book.place+1?L"所在":L"启程",17,ready?aqua:ash,1);
         }
     }else if(g.mode==Mode::Wake){
@@ -243,6 +244,7 @@ void drawBellCards(Canvas& d,const Game& g){
         card(d,g,0,L"留在钟庭",L"保留本周目的所有选择。可补完支线、再次挑战首领或体验另一段终曲。");
         card(d,g,1,L"回到鲸骨盐港",home?L"去看看从五座栈桥回来的旅人。":L"回去看看照亮盐港的归船灯。");
         card(d,g,2,L"下一周目",L"查看重启旅途的说明，确认后再启程。");
+        card(d,g,3,L"守夜   ·   借影灯塔",L"留下与你一同出刀的影子。也可从灯台换乘进入。");
     }
     d.text(cardCentre(g.mode),g.mode==Mode::Letter?788.f:817.f,g.gamepad?(g.mode==Mode::Dusk?L"方向键  选择           A  确认":L"方向键  选择           A  确认           B  返回"):
         (g.mode==Mode::Dusk?L"方向键  选择           Enter  确认":L"方向键  选择           Enter  确认           Esc  返回"),19,fog);

@@ -54,11 +54,11 @@ void Game::openLedger(){
 }
 int Game::bellRows()const{
     if(mode==Mode::Waybill)return int(reachMap().ports.size());
-    if(mode==Mode::Passage)return maxDistrict+2;
+    if(mode==Mode::Passage)return maxDistrict+2+(save.bells.finish?1:0);
     if(mode==Mode::Letter)return save.bells.vows[echo.dialog%3]>=2?1:3;
     if(mode==Mode::Station)return 3;
     if(mode==Mode::Ledger)return 11;
-    if(mode==Mode::Dusk)return 3;
+    if(mode==Mode::Dusk)return 4;
     return 2;
 }
 int Game::bellHit(float x,float y)const{
@@ -79,8 +79,8 @@ int Game::bellHit(float x,float y)const{
         return item<rows()?item:-1;
     }
     float left=cardLeft(mode);
-    if(x<left||x>left+cardWidth||y<cardTop||y>=cardTop+cardHeight*rows())return -1;
-    return int((y-cardTop)/cardHeight);
+    if(x<left||x>left+cardWidth||y<cardTop||y>=cardTop+rowSpacing(mode)*rows())return -1;
+    return int((y-cardTop)/rowSpacing(mode));
 }
 void Game::bellMenu(Input in){
     if(mode==Mode::Waybill&&in.armory){openLedger();cue("click");return;}
@@ -125,6 +125,7 @@ void Game::bellMenu(Input in){
         else enter(Mode::Run);
     }else if(mode==Mode::Passage){
         if(!cursor)embark(1,Harbour);
+        else if(cursor==maxDistrict+2&&save.bells.finish)openWatch();
         else if(save.bells.opened(cursor-1))sailTo(cursor-1);
         else cue("warning");
     }else if(mode==Mode::Waybill){
@@ -142,6 +143,7 @@ void Game::bellMenu(Input in){
     else if(mode==Mode::Dusk){
         if(cursor==0)reset(false);
         else if(cursor==1)embark(1,Harbour);
+        else if(cursor==3)openWatch();
         else enter(Mode::Cycle);
     }else if(mode==Mode::Ledger){
         if(cursor<3){

@@ -425,12 +425,18 @@ void controlTests(){
 #include "PracticeSpec.inl"
 #include "Balance.inl"
 #include "ImpactSpec.inl"
+#include "WatchSpec.inl"
 
 // Materialise only a state the main executable can actually reach. This
 // helper is not linked into the game or added to distribution archives.
 int waypoint(const char* source,const char* district,const char* path){
-    const bool shaft=std::string(district).starts_with("well-");
-    int d=std::atoi(district+(shaft?5:0));
+    std::string label=district;
+    const bool shaft=label.starts_with("well-");
+    const bool night=label=="dusk"||label.starts_with("night-");
+    size_t skip=shaft?5:night?6:0;
+    if(label!="dusk"&&(label.size()<=skip||label.size()>skip+2||label.find_first_not_of("0123456789",skip)!=std::string::npos))return 2;
+    int d=label=="dusk"?1:std::atoi(district+skip);
+    if(night&&(d<1||d>Vigils))return 2;
     if(shaft&&(d<1||d>SeaCount))return 2;
     std::ifstream read(source,std::ios::binary);
     if(!read||d<0||d>maxDistrict||std::filesystem::exists(path))return 2;
@@ -440,14 +446,21 @@ int waypoint(const char* source,const char* district,const char* path){
     Game g;
     while(!player.done()){
         VERIFY(player.step(g));
-        if(!g.playing()||g.afloat())continue;
-        if(shaft){
+        if(night){
+            if(g.mode!=Mode::Dusk&&g.mode!=Mode::NightChart)continue;
+            if(!g.save.bells.finish||g.save.vigil.complete()!=d-1)continue;
+        }else if(!g.playing()||g.afloat())continue;
+        else if(shaft){
             if(!g.inVault()||g.land()!=d||g.delve.room>=0||g.delve.flying())continue;
         }else if(g.save.bells.place!=d||g.echo.active>=0)continue;
         Game loaded;
         VERIFY(loaded.restore(g.serialize()));choose(loaded,0);
         VERIFY(loaded.playing());
-        if(shaft){
+        if(night){
+            VERIFY(loaded.below()&&loaded.save.bells.finish);
+            loaded.openPassage();choose(loaded,17);
+            VERIFY(loaded.mode==Mode::NightChart&&loaded.cursor==d-1);
+        }else if(shaft){
             VERIFY(loaded.inVault()&&loaded.land()==d&&loaded.zone==g.carved().camp);
             VERIFY(length(loaded.hero.p-loaded.cave().rooms[loaded.zone].spot())<4.f);
         }else VERIFY(loaded.save.bells.place==d&&loaded.sheet().rest==g.sheet().rest);
@@ -468,7 +481,7 @@ int main(int argc, char** argv)
     if(argc==3&&std::string(argv[1])=="inspect")return inspectTrack(argv[2]);
     if(argc==3&&std::string(argv[1])=="profile")return checkOldSave(argv[2]);
     if(argc>1)return campaign(argc,argv);
-    harbourChecks();impactSpec();
+    harbourChecks();impactSpec();watchChecks();
     bellChecks();cityChecks();skiffChecks();ruinChecks();lampChecks();schoolChecks();controlTests();
     menus();
     recovery();

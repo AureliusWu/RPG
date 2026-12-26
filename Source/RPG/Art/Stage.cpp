@@ -13,14 +13,47 @@ void ring(Mesh& m,V3 p,float r,float width,Color col,float a=0,float arc=turn,in
         m.quad(p+v*r,p+w*r,p+w*(r-width),p+v*(r-width),col);
     }
 }
+void wakeLight(Mesh& m,const Game& g){
+    using namespace arch;
+    // This is the light the other keeper hands back. It follows the hero
+    // outside combat; it can never be mistaken for a hazard or a lock.
+    if(!g.save.vigil.light||g.arena||g.echo.active>=0||g.inVault()||
+       g.run.site>=0||g.watching()||g.practicing()||g.hero.health<=0)return;
+    for(const auto& e:g.mobs)if(e.health>0&&e.alert)return;
+    const float t=g.save.trip.steady?0:g.worldTime;
+    const bool shore=g.save.vigil.light==1;
+    V3 p=g.hero.p+V3{1.13f+.12f*std::cos(1.57f*t),1.22f+.18f*std::sin(3*t),.61f};
+    if(g.below())p.y+=pierHeight(g.reachMap(),g.sheet(),g.hero.p);
+    if(shore){
+        m.rod(p-Y*.27f,p+Y*.27f,.214f,.214f,fire,6);
+        for(float s:{-1.f,1.f})m.rod(p+Y*s*.21f,p+Y*s*.38f,.31f,.074f,gilt,6);
+        orbit(m,p+Y*.46f,X*.128f,Y*.162f,.032f,bronze,12);
+        for(int i=0;i<6;i++){
+            V3 q=p+ray(tau*i/6)*.213f;
+            m.rod(q-Y*.24f,q+Y*.24f,.021f,.021f,bronze,4);
+        }
+    }else{
+        gem(m,p,.204f,.426f,foam);
+        orbit(m,p,X*.38f,unit(Y+Z*.57f)*.38f,.041f,0xff9ceaff,4);
+        orbit(m,p,X*.33f,unit(Y-Z*.57f)*.33f,.032f,pearl,4);
+    }
+    if(g.save.trip.steady)return;
+    for(int i=0;i<7;i++){
+        float k=std::fmod(i*.381966f+t*.57f,1.f);
+        float size=.054f*(1-k);
+        V3 q=p+ray(i*2.4f+t)*(.24f+.23f*k)+Y*(.2f+.65f*k);
+        m.ball(q,{size,size,size},shore?fire:foam,4,2);
+    }
+}
 void model(Mesh& m,const Game& g,const Fighter& f){
     if(f.health<=0&&f.elapsed>1)return;
     bool hero=f.kind==Kind::Hero,boss=f.kind==Kind::Boss;
-    if(!hero&&length(f.p-g.hero.p)>18)return;
+    if(!hero&&!g.watching()&&length(f.p-g.hero.p)>18)return;
     float t=g.worldTime;
     float pct=f.state==Act::Dead&&hero?std::min(g.modeTime*1.6f,1.f):f.pct();
     size_t b=m.faces.size();
-    if(g.below()&&!hero)yard::belledKnight(m,g,f);
+    if(g.watching()&&f.role==Role::Whale)nightWhale(m,g,f);
+    else if(g.below()&&!hero)yard::belledKnight(m,g,f);
     else if(f.role!=Role::Normal)marineModel(m,f,g);
     else knight(m,{f.kind,f.state,pct,f.moving,t,f.variant,f.phase,g.save.trip.steady?0.f:f.flash,hero?g.save.weapon:0});
     float s=-f.dir.x,c=-f.dir.z;
@@ -74,6 +107,12 @@ void altar(Mesh& m,V3 p,float t,Color hot){
 }
 }
 V3 cameraTarget(const Game& g){
+    if(g.watching()){
+        V3 middle=g.hero.p*(g.watch.hasShade?.22f:.31f);
+        if(g.watch.hasShade)middle+=g.watch.shade*.09f;
+        float shock=g.save.trip.steady?0:g.shake*.164f;
+        return middle+V3{shock*std::cos(g.clock*81),.57f+shock*std::sin(g.clock*59),.96f};
+    }
     if(g.afloat()){
         auto& s=g.boat;
         float q=g.save.trip.steady?0.f:s.shake*.182f;
@@ -85,6 +124,7 @@ V3 cameraTarget(const Game& g){
     return g.eye+V3{q*std::cos(g.clock*119),.38f+q*std::sin(g.clock*83),0};
 }
 float cameraScale(const Game& g){
+    if(g.watching())return g.arena?1.78f:1.73f;
     if(g.afloat())return g.boat.now().lord()?1.92f:1.68f;
     if(g.inVault())return g.arena?1.36f:1.23f+(g.save.trip.steady?0.f:g.delve.lift*.039f);
     if(g.below())return g.arena?1.33f:g.echo.active>=0?1.16f:1.13f+.27f*arch::ease(g.areaTime*.48f);
@@ -115,6 +155,7 @@ void showThrough(const Game& g,const Mesh& world,size_t begin,size_t end,Mesh& f
         masked=true;break;
     }
     if(g.inVault()&&(g.delve.flying()||g.delve.room<0))masked=true;
+    if(g.watching()&&g.arena)masked=true;
     if(!masked)return;
     const V3 eye=cameraTarget(g)+V3{0,14,15}*cameraScale(g);
     const V3 view=unit(eye-g.hero.p);
@@ -132,14 +173,17 @@ void showThrough(const Game& g,const Mesh& world,size_t begin,size_t end,Mesh& f
 void buildFrame(const Game& g,Mesh& m,Mesh* foreground){
     if(foreground)foreground->faces.clear();
     m.faces.clear();
-    if(g.mode==Mode::Title||g.mode==Mode::Confirm||(!g.frontier()&&!g.below()&&!g.cryptActive&&g.mobs.empty()))return;
+    if(g.mode==Mode::Title||g.mode==Mode::Confirm||(!g.watching()&&!g.frontier()&&!g.below()&&!g.cryptActive&&g.mobs.empty()))return;
     float t=g.worldTime;
     if(g.afloat()){skiffLive(m,g,foreground);return;}
-    if(g.inVault())cavernLive(m,g);
+    if(g.watching())watchLive(m,g);
+    else if(g.inVault())cavernLive(m,g);
     else if(g.below())wharfLive(g,m);else seaEffects(g,m);
-    drawHatch(m,g);
+    if(!g.watching())drawHatch(m,g);
     arch::spellIndicators(g,m);
-    if(g.below()){
+    if(g.watching()){
+        if(g.mode==Mode::NightChart)return;
+    }else if(g.below()){
         if(g.echo.aimTime>0)ring(m,g.hero.p,1.85f-g.echo.aimTime,.087f,0xff7affd6,t,4.3f);
     }else if(g.inVault()){
         if(g.ashHere())ring(m,g.save.grave,1.07f,.14f,0xffff9237,t);
@@ -193,6 +237,7 @@ void buildFrame(const Game& g,Mesh& m,Mesh* foreground){
     }
     }
     for(auto& e:g.mobs)model(m,g,e);
+    wakeLight(m,g);
     const size_t heroStart=m.faces.size();
     model(m,g,g.hero);
     if(foreground)showThrough(g,m,heroStart,m.faces.size(),*foreground);

@@ -1,12 +1,13 @@
 #pragma once
 #include "Lanterns.h"
 #include "Practice.h"
+#include "Vigil.h"
 #include <string>
 #include <array>
 
 namespace tide {
 enum class LampPath { None, Here, Busy, Bridge, Blocked, Clear };
-enum class Mode { Title, Run, Rest, Choose, Pause, Guide, Fallen, Victory, Confirm, Journal, Ferry, Offering, Arsenal, Atlas, Request, Riddle, Relics, Log, Cycle, Wake, Waybill, Passage, Letter, Coda, Dusk, Station, Ledger, Postcard, Controls, Charter, Wreck, Refit, Landfall, Pilot, VaultDoor, Survey, Reward, Runes, School, Interlude, Report };
+enum class Mode { Title, Run, Rest, Choose, Pause, Guide, Fallen, Victory, Confirm, Journal, Ferry, Offering, Arsenal, Atlas, Request, Riddle, Relics, Log, Cycle, Wake, Waybill, Passage, Letter, Coda, Dusk, Station, Ledger, Postcard, Controls, Charter, Wreck, Refit, Landfall, Pilot, VaultDoor, Survey, Reward, Runes, School, Interlude, Report, NightChart, NightRest, NightResult, NightChoice, NightHelp };
 struct Input {
     V3 move{};
     bool attack=false, heavy=false, roll=false, parry=false, skill=false, heal=false;
@@ -32,7 +33,7 @@ struct Fighter {
     int aspect=0,number=0;
     V3 aim{};
     float shield=0,shift=0;
-    bool lord()const{return role==Role::Regent||role==Role::Beast||role==Role::Mariner||role==Role::Double||role==Role::Cantor;}
+    bool lord()const{return role==Role::Regent||role==Role::Beast||role==Role::Mariner||role==Role::Double||role==Role::Cantor||role==Role::Whale;}
     bool major()const{return lord()||role==Role::Warden||role==Role::WardenBell;}
     bool structure()const{return role==Role::Gun||role==Role::Anchor;}
     float pct()const{return std::min(1.f,elapsed/duration);}
@@ -49,6 +50,7 @@ struct Profile {
     BellBook bells{};
     Charts charts{};
     Scraps scraps{};
+    Keepsake vigil{};
     bool won=false,vow=false,unlocked=false,ivory=false;
     int quest=0,weapon=0;
 };
@@ -56,6 +58,28 @@ struct Game {
     Mode mode=Mode::Title,previous=Mode::Title;
     Profile save{};
     Practice school{};
+    NightWatch watch{};
+    bool watching()const{return bool(watch.home);}
+    bool onDuty()const{return watching()&&mode!=Mode::NightChart;}
+    void openWatch();
+    void leaveWatch();
+    void prepareWatch(int chapter);
+    void watchMenu(Input in);
+    int watchHover(float x,float y)const;
+    int watchRows()const;
+    void watchRound(int round,bool retry=false);
+    void watchPatrol(int kind);
+    void watchTarget();
+    void watchStep(float dt,Input in);
+    void watchSwing();
+    void watchDeflect();
+    void watchDefense(float dt);
+    void watchWeather(float dt);
+    void watchFinish(bool success);
+    void whaleAI(Fighter& f,float dt);
+    void unmoor();
+    bool tangled(const Fighter& f)const{return watching()&&f.role==Role::Whale&&watch.wards>0;}
+    void lightWatch(int choice);
     int bookPage=0;
     bool practicing()const{return bool(school.bookmark);}
     void openSchool();
@@ -151,9 +175,9 @@ struct Game {
     std::wstring bindLabel(int action)const{return binding(action,gamepad);}
     std::wstring footGuide()const;
     std::wstring directionKeys()const;
-    bool below()const{return save.bells.place>=0;}
-    int stage()const{return afloat()?WaterStage:inVault()?VaultStage:below()?SeaCount+1+save.bells.place:land();}
-    int scenery()const{return afloat()?WaterStage+boat.route:inVault()?WaterStage+CourseCount+land()-1:stage();}
+    bool below()const{return save.bells.place>=0&&!watching();}
+    int stage()const{return watching()?WatchStage:afloat()?WaterStage:inVault()?VaultStage:below()?SeaCount+1+save.bells.place:land();}
+    int scenery()const{return watching()?WatchScenery+watch.chapter:afloat()?WaterStage+boat.route:inVault()?WaterStage+CourseCount+land()-1:stage();}
     int saltChoice()const{return save.trip.islands[0].request;}
     int passageKey()const{
         int key=saltChoice();
@@ -299,6 +323,7 @@ struct Game {
         if(!save.trip.music||mode==Mode::Title)return 0;
         if(afloat())return boat.now().lord()?1:boat.high?3:2;
         if(inVault())return arena?1:land()%2?2:3;
+        if(watching())return !playing()?2:arena?3:1;
         if(!below())return duelMusic()?1:0;
         if(arena&&save.bells.place==Breakwater)return 1;
         return save.bells.place<Belfry?2:3;

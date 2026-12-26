@@ -7,7 +7,7 @@ namespace tide {
 struct Destinations {
     int first=-1,second=-1;
     void offer(int active,int scenery){
-        if(scenery<0||scenery>=WaterStage+CourseCount+SeaCount||scenery==active||scenery==first)return;
+        if(scenery<0||scenery>=WatchScenery+Vigils||scenery==active||scenery==first)return;
         if(first<0)first=scenery;
         else if(second<0)second=scenery;
     }
@@ -19,6 +19,14 @@ inline Destinations sightlines(const Game& g){
     auto district=[&](int id){if(id>=0&&id<ReachCount)d.offer(active,1+SeaCount+id);};
     auto sea=[&](int n){if(n>=0&&n<=SeaCount)d.offer(active,n);};
     auto sail=[&](int c){if(c>=0&&c<CourseCount)d.offer(active,WaterStage+c);};
+    if(g.watching()){
+        if(g.mode==Mode::NightChart&&g.save.vigil.open(g.cursor))d.offer(active,WatchScenery+g.cursor);
+        if(g.watch.chapter+1<Vigils)d.offer(active,WatchScenery+g.watch.chapter+1);
+        district(b.place);
+        return d;
+    }
+    if(g.mode==Mode::Dusk||(g.mode==Mode::Passage&&g.cursor==maxDistrict+2))
+        d.offer(active,WatchScenery+std::min(g.save.vigil.complete(),Vigils-1));
     if(g.afloat()){
         if(g.below()){
             district(g.reachMap().next);

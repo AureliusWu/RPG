@@ -181,6 +181,33 @@ template<class SaveImage> void gallery(Game& g,SaveImage take){
     g.beginFarewell(1);g.msgTime=0;take(L"lastboat.png");
     g.finishStory();take(L"ending.png");
     book.finish=2;g.cursor=1;take(L"watchlights.png");book.finish=1;
+    g.openWatch();take(L"night-menu.png");
+    for(int n=0;n<Vigils;n++){
+        g.watch.chapter=n;g.watch.weapon=n%5;g.save.weapon=n%5;
+        for(int j=0;j<4;++j){
+            g.watchRound(j,true);g.msgTime=0;g.worldTime=4.25f;
+            auto& w=g.watch;
+            if(w.duty()==Duty::Defend){
+                g.watchDefense(.98f);g.watchDefense(1.64f);
+                w.hasShade=true;w.shade={};
+            }else if(w.duty()==Duty::Unbind||w.duty()==Duty::Couple){
+                w.hasShade=true;w.shade=w.first;
+                g.hero.p=w.second+V3{.14f,0,1.16f};w.dir=unit(g.hero.p-w.first);
+            }else{
+                w.shade={-6,0,.3f};w.hasShade=true;
+            }
+            take((L"night"+std::to_wstring(n)+L"-"+std::to_wstring(j)+L".png").c_str());
+        }
+    }
+    g.mobs[0].health=g.mobs[0].cap*.65f;g.whaleAI(g.mobs[0],.02f);
+    take(L"whale-chain.png");
+    g.enter(Mode::NightHelp);take(L"night-keys.png");
+    g.enter(Mode::NightRest);take(L"night-pause.png");
+    g.enter(Mode::NightResult);g.watch.passed=true;take(L"night-win.png");
+    g.enter(Mode::NightChoice);take(L"night-choice.png");
+    g.leaveWatch();
+    g.save.vigil.light=1;stage(0,0);g.areaTime=g.msgTime=0;take(L"night-gold.png");
+    g.save.vigil.light=2;take(L"night-sea.png");g.save.vigil.light=0;
     g.embark(1,Harbour);g.areaTime=g.msgTime=0;take(L"home.png");
     g.enter(Mode::Postcard);take(L"postcard.png");g.readPostcard(0);take(L"mail.png");
     book.finish=2;g.echo.mail=false;g.msgTime=0;take(L"lanterns.png");

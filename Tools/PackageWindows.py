@@ -48,9 +48,9 @@ def gather(cooked, native):
     expected = {'duel', 'coast', 'spire', 'harbor', 'glass', 'ebb', 'flood', 'drag', 'pawl', 'peal', 'fan', 'lance', 'reeve'}
     if len(assets) != 45 or not expected.issubset({a.stem for a in assets}):
         raise ValueError('Missing PCM source samples.')
-    pages = {'LastBell','Apprentice','Gatekeeper','Bellkeeper','EmptyHull','Homecoming','Watchlights'}
+    pages = {'LastBell','Apprentice','Gatekeeper','Bellkeeper','EmptyHull','Homecoming','Watchlights','Lightkeeper'}
     if {p.stem for p in (ROOT / 'Content/Illustrations').glob('*.png')} != pages:
-        raise ValueError('Expected the title and six story plates.')
+        raise ValueError('Expected the title and seven story plates.')
     assets.extend(ROOT / 'Content/Illustrations' / (name+'.png') for name in sorted(pages))
     needed = {'Engine/Content/Maps/Entry.umap', 'RPG/Content/Foundry/M_Tide.uasset'}
     preview = [game_file(native / 'AshTide.exe', native)]

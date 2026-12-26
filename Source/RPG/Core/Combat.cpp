@@ -15,6 +15,7 @@ void decay(float& value,float dt){value=std::max(0.f,value-dt);}
 }
 void Game::move(Fighter& f,V3 delta){
     auto free=[&](V3 p){
+        if(watching())return length(p)<=platformRadius;
         if(below())return wharfOpen(f,p);
         if(frontier())return inBounds(f,p);
         return floorAt(p)&&!(save.seals!=3&&p.z<-10.6f)&&!(p.z<-18.4f&&!seaComplete())
@@ -33,12 +34,14 @@ void Game::step(float dt,Input in){
     saveClock+=dt;if(saveClock>=40.f){saveClock=0;dirty=true;}
     decay(charmTime,dt);decay(dodgeGlow,dt);
     decay(rallyLeft,dt);if(rallyLeft<=0)rally=0;
-    if(!practicing())cryptStep(dt);
+    if(!practicing()&&!watching())cryptStep(dt);
     if(!playing())return;
     decay(weaponFlow,dt);
     runeStep(dt);if(!playing())return;
     decay(areaTime,dt);decay(shake,dt*2);decay(bleed,dt*1.8f);decay(parryGlow,dt);
-    if(inVault()){
+    if(watching()){
+        watchStep(dt,in);if(!playing())return;
+    }else if(inVault()){
         underfoot(dt,in);if(!playing()||!inVault())return;
         if(delve.flying()){
             buffer=0;
@@ -79,23 +82,24 @@ void Game::step(float dt,Input in){
             ferry();return;
         }
     }
-    if(ashHere()&&length(hero.p-save.grave)<1.55f){
+    if(!watching()&&ashHere()&&length(hero.p-save.grave)<1.55f){
         message(L"寻回余烬    +"+std::to_wstring(save.lost));save.purse=std::min(100000000,save.purse+save.lost);save.lost=0;dirty=true;cue("pickup");
     }
-    if(!frontier()&&!save.trip.aftermath&&seaComplete()&&hero.p.z<-19.4f&&!arena){
+    if(!watching()&&!frontier()&&!save.trip.aftermath&&seaComplete()&&hero.p.z<-19.4f&&!arena){
         arena=true;cue("roar");shake=.4f;locked=int(mobs.size())-1;
         for(auto& e:mobs)if(e.kind!=Kind::Boss){e.alert=false;e.p=e.home;}
         shots.clear();
         if(save.trip.returned())message(L"旅人应约而来    ·    靠近青灯恢复生命，紫灯恢复潮息",4.2f);
     }
-    if(arena&&!frontier()&&!below())collectWishes();
+    if(arena&&!frontier()&&!below()&&!watching())collectWishes();
     int next=cryptActive?5:arena?4:hero.p.z<-10?3:hero.p.x<-15?1:hero.p.x>15?2:0;
-    if(!below()&&!frontier()&&next!=zone){areaTime=2.4f;zone=next;}
+    if(!watching()&&!below()&&!frontier()&&next!=zone){areaTime=2.4f;zone=next;}
     if(!run.dangers.empty()){hazards(dt);if(!playing())return;}
     control(dt,in);
     if(!playing())return;
     for(auto& e:mobs){
-        if(below())bellAI(e,dt);
+        if(watching()&&e.role==Role::Whale)whaleAI(e,dt);
+        else if(below())bellAI(e,dt);
         else if(e.role==Role::Normal)think(e,dt);
         else marineAI(e,dt);
         if(!playing())return;
@@ -110,7 +114,7 @@ void Game::step(float dt,Input in){
         }else if(length(hero.p-s.p)<.7f){
             bool reflect=inv<=0&&hero.state==Act::Parry&&hero.elapsed<.255f;
             hurt(nullptr,s.damage,s.p,true);
-            if(reflect){s.velocity=-s.velocity*1.55f;s.friendly=true;s.life=2;s.damage=below()?235:frontier()?180:72;}
+            if(reflect){s.velocity=-s.velocity*1.55f;s.friendly=true;s.life=2;s.damage=below()||watching()?235:frontier()?180:72;}
             else s.life=0;
         }
         if(!playing())break;
@@ -283,8 +287,18 @@ void Game::swing(){
         strike(e,damage,skill?(save.scraps.rune==5?256.f:96.f):poise,unit(d));
         if(!playing())break;
     }
+    if(watching())watchSwing();
 }
 void Game::strike(Fighter& f,float damage,float poise,V3 dir){
+    if(tangled(f)){
+        if(f.flash<=0){wave(f.p,0xffbe4662,2,.24f);cue("warning");}
+        f.flash=1;return;
+    }
+    if(watching()&&f.role==Role::Whale){
+        // Never skip a seal window with a critical hit or a reflected salvo.
+        float floor=f.phase==1?f.cap*.666f:f.phase==2?f.cap*.3f:0.f;
+        if(f.health<=floor&&floor>0)return;
+    }
     bool critical=f.broken&&f.state==Act::Stun;
     if(practicing()&&critical&&hero.state==Act::Heavy){
         ++school.finishes;
@@ -301,6 +315,10 @@ void Game::strike(Fighter& f,float damage,float poise,V3 dir){
     if(f.structure()&&damage>=180&&hero.state!=Act::Heavy)damage*=1.6f;
     if(hero.state==Act::Heavy&&save.bells.craft==2)poise*=1.25f;
     int points=int(std::round(damage*(critical?1.85f:1.f)));
+    if(watching()&&f.role==Role::Whale&&f.phase<3){
+        const float threshold=f.phase==1?f.cap*.666f:f.cap*.3f;
+        points=std::min(points,int(std::ceil(f.health-threshold)));
+    }
     f.health=std::max(0.f,f.health-points);f.flash=1;f.stagger+=poise;f.alert=true;
     if(hero.state!=Act::Skill)spirit=std::min(100.f,spirit+(perk(4)?19.f:12.f));
     freeze=critical?.09f:.043f;shake=critical?.36f:.16f;
@@ -311,6 +329,7 @@ void Game::strike(Fighter& f,float damage,float poise,V3 dir){
         f.act(Act::Dead,1);particles(f.p,0xffff8844,38,4.5f);cue("kill");
         if(locked>=0 && &mobs[locked]==&f)locked=-1;
         if(practicing()){++school.defeats;return;}
+        if(watching()){if(save.loot&2)hero.health=std::min(hero.cap,hero.health+12);return;}
         if(frontier()||below()){
             if(!f.structure()){
                 save.kills=std::min(100000000,save.kills+1);
@@ -360,6 +379,7 @@ void Game::hurt(Fighter* source,int damage,V3 from,bool blockable){
             school.report(std::wstring(source?L"弹反":L"还箭")+L"    ·    在命中前 "+
                           std::to_wstring(int(hero.elapsed*1000+.5f))+L" 毫秒出手");
         }
+        if(watching())watchDeflect();
         if(source){source->act(Act::Stun,1.72f);source->broken=true;source->stagger=0;}
         hero.act(Act::Idle,1);inv=.4f;parryGlow=.52f;
         if(save.weapon==0||save.weapon==3)weaponFlow=1.65f;
@@ -394,6 +414,7 @@ void Game::hurt(Fighter* source,int damage,V3 from,bool blockable){
             school.report(L"重击和喝药时不能弹反。等敌人收招再行动");
         else school.report(source?L"剑锋就要落下时，脚边会出现菱形的「反」":L"看中间那支箭。它快要碰到你时再弹反");
     }
+    if(watching())++watch.hits;
     float prior=hero.health;
     hero.health=std::max(0.f,hero.health-damage*scale*(1+.14f*(save.cycle-1))*(save.vow?1.5f:1.f));
     rally=(prior-hero.health)*.32f;rallyLeft=2.55f;
@@ -402,6 +423,7 @@ void Game::hurt(Fighter* source,int damage,V3 from,bool blockable){
     particles(hero.p+V3{0,1,0},0xffff432b,14,3);move(hero,unit(hero.p-from)*.45f);
     if(hero.health<=0){
         if(practicing()){endDrill(false);return;}
+        if(watching()){watchFinish(false);return;}
         lesson=!source&&blockable?L"飞矢快触身时弹反，可将它原路送回。":
             !blockable?L"红色预警无法弹反。躲出范围，或在亮起时翻滚。":
             source&&source->pattern==Pattern::Charge?L"冲刺方向在蓄力中途锁定。横向翻滚可以避开矛头。":

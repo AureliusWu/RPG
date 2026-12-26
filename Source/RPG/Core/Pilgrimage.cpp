@@ -3,7 +3,7 @@
 namespace tide {
 int Game::cost()const{int n=save.stats[0]+save.stats[1]+save.stats[2];return 45+25*n+5*std::max(0,n-4)*std::max(0,n-4);}
 int Game::nearby()const{
-    if(cryptActive||below()||inVault())return -1;
+    if(cryptActive||below()||inVault()||watching())return -1;
     if(frontier()){
         int i=seaSite();
         if(i<0)return -1;
@@ -34,6 +34,7 @@ int Game::nearby()const{
 }
 void Game::enter(Mode next){
     if(practicing()&&next==Mode::Pause)next=Mode::Interlude;
+    if(watching()&&next==Mode::Pause)next=Mode::NightRest;
     mode=next;cursor=0;modeTime=0;buffer=0;
 }
 void Game::message(const std::wstring& s,float duration){msg=s;msgTime=duration;}
@@ -83,6 +84,7 @@ void Game::reset(bool newRun){
     else if(((save.seals&1)&&!(save.choice&3))||((save.seals&2)&&!(save.choice&12)))enter(Mode::Choose);
 }
 int Game::rows()const{
+    if(watching())return watchRows();
     if(mode==Mode::School)return drillCount;
     if(mode==Mode::Interlude||mode==Mode::Report)return 4;
     if(vaultMenuOpen())return vaultRows();
@@ -105,6 +107,7 @@ int Game::rows()const{
     }
 }
 int Game::hover(float x,float y)const{
+    if(watching())return watchHover(x,y);
     if(practicing())return drillHit(x,y);
     if(mode==Mode::Guide)return x>=290&&x<750&&y>=747&&y<=815?0:-1;
     if(vaultMenuOpen())return vaultHit(x,y);
@@ -129,6 +132,7 @@ int Game::hover(float x,float y)const{
 }
 void Game::menu(Input in){
     if(practicing()){drillMenu(in);return;}
+    if(watching()){watchMenu(in);return;}
     if(mode==Mode::Guide){readBook(in);return;}
     if(mode==Mode::Title&&in.help){previous=mode;enter(Mode::Guide);return;}
     if(vaultMenuOpen()){vaultMenu(in);return;}
@@ -241,6 +245,15 @@ void Game::update(float dt,Input in){
     if(!playing()){menu(in);return;}
     if(in.back){enter(Mode::Pause);return;}
     if(practicing()){drillTick(dt,in);return;}
+    if(watching()){
+        if(in.help||in.journal||in.armory){enter(Mode::NightHelp);cue("click");return;}
+        int parts=std::max(1,int(std::ceil(dt*100)));
+        for(int i=0;i<parts&&playing();i++){
+            step(dt/parts,in);
+            V3 stick=in.move;in={};in.move=stick;
+        }
+        return;
+    }
     if(afloat()){
         if(in.journal||in.armory||in.help){enter(Mode::Pilot);cue("click");return;}
         int substeps=std::max(1,int(std::ceil(dt*100)));
