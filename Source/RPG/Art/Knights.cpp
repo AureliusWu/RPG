@@ -224,6 +224,12 @@ struct Motion {
             offBlade = blend(offBlade,{.75f,.79f,-.12f},parry);
             offBlade = unit(blend(offBlade,body.vector({-.41f,-.11f,.91f}),dodge));
         }
+        if (hero && in.sounding > 0.f) {
+            const float press = in.sounding;
+            grip = blend(grip,{.503f,1.133f,-.293f},press);
+            blade = blend(blade,{.063f,-.668f,-.7414f},press);
+            head = head.rotate(-.12f*press,-.23f*press);
+        }
         blade = unit(blade);
         if(hero&&in.weapon==3)offHand=blend(offHand,grip+blade*.41f,ramp(0,.3f,draw)*(1.f-heal)*(1.f-dodge));
         if (brute || (king && !nova))

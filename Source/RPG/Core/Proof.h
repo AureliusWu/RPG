@@ -14,6 +14,9 @@ struct Frame {
         const uint32_t site=uint32_t((game.below()?game.echo.active:game.run.site)+1);
         uint32_t result=(uint32_t(game.mode)&31u)|(scene<<5)|(site<<10)|
                       (uint32_t(game.save.trip.lamps())<<15)|(uint32_t(game.save.kills&4095)<<19);
+        if(game.film.active){
+            result^=101507u+uint32_t(game.film.cut())*17659u+uint32_t(game.film.reply>=0)*3079u;
+        }
         if(game.save.reserve>=0){
             result^=uint32_t(game.save.reserve+1)*9517u+uint32_t(game.save.weapon)*811u+
                     uint32_t(game.exchange.offer>0)*719u+uint32_t(game.exchange.primed>0)*6217u+

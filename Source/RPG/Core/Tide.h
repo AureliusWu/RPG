@@ -2,6 +2,7 @@
 #include "Lanterns.h"
 #include "Practice.h"
 #include "OldTides.h"
+#include "FirstBell.h"
 #include "TideScore.h"
 #include <string>
 #include <array>
@@ -73,6 +74,9 @@ struct Game {
     Companion pet{};
     Borrow borrow{};
     OldDream dream{};
+    FirstBell film{};
+    void beginVoyage(bool fresh);
+    bool filmStep(float dt,const Input& in);
     bool dreaming()const{return bool(dream.coast);}
     bool mirrorHere()const{return !dreaming()&&frontier()&&!below()&&!inVault()&&!afloat()&&!watching()&&seaSite()==Summit&&run.site<0;}
     const OldTown& town()const{return oldTown(land());}
@@ -398,6 +402,7 @@ struct Game {
     bool playing()const{return mode==Mode::Run||mode==Mode::Deck;}
     int soundtrack()const{
         if(!save.trip.music||mode==Mode::Title)return score::Coast;
+        if(film.active)return score::Swell;
         if(dreaming())return arena?score::Duel:land()%2?score::Spire:score::Shore;
         if(aboard())return houseboat.radio?houseboat.radio:score::Shore;
         if(afloat())return boat.now().lord()?score::Duel:score::Swell;
@@ -440,6 +445,7 @@ constexpr float menuWidth=400.f;
 constexpr float pauseRow(int i){return 298.f+54.f*i;}
 V3 cameraTarget(const Game& g);
 float cameraScale(const Game& g);
+V3 cameraOffset(const Game& g);
 void buildFrame(const Game& g,Mesh& out,Mesh* foreground=nullptr);
 void buildStatic(int land,Mesh& out);
 void seascape(int land,Mesh& out);

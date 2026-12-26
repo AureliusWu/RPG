@@ -40,7 +40,10 @@ struct Mesh {
 };
 enum class Kind { Hero, Guard, Archer, Brute, Boss };
 enum class Act { Idle, Windup, Attack, Heavy, Dodge, Parry, Heal, Stun, Dead, Skill };
-struct Pose { Kind kind; Act state; float progress,moving,time; int variant,phase; float flash; int weapon=0; };
+struct Pose {
+    Kind kind; Act state; float progress,moving,time; int variant,phase; float flash; int weapon=0;
+    float sounding=0; // Tap the deck with the sword point in the prologue.
+};
 void knight(Mesh& m,const Pose& pose);
 void cathedral(Mesh& m);
 void crypt(Mesh& m);

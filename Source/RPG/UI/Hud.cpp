@@ -145,7 +145,9 @@ void menuLayer(Canvas& d,const Game& g){
     }
 }
 }
+void drawFirstBell(Canvas& d,const Game& g);
 void drawHud(Canvas& d,const Game& g){
+    if(g.film.active){drawFirstBell(d,g);return;}
     if(g.aboard()){drawHouse(d,g);return;}
     if(g.mode==Mode::Faces){drawFaces(d,g);return;}
     if(g.practicing()&&!g.playing()){drawSchool(d,g);return;}

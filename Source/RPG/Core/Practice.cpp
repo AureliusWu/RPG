@@ -23,6 +23,9 @@ void Practice::report(const std::wstring& note){
 }
 void Game::readBook(Input in){
     if(in.back||in.help){enter(previous);return;}
+    if(in.journal||(in.click&&in.y>=830&&in.y<886&&in.x>=592&&in.x<1172)){
+        film={true};cue("start");return;
+    }
     const bool bottom=in.click&&in.y>=747&&in.y<=815;
     if(in.heavy||in.armory||(bottom&&in.x>=850&&in.x<=1310)){openSchool();return;}
     int dir=int(in.right)-int(in.left);

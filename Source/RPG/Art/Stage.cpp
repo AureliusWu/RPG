@@ -6,6 +6,11 @@
 
 namespace tide {
 void dreamLife(Mesh& m,const Game& g);
+void firstBell(Mesh& m,const Game& g);
+V3 prologueView(const Game& g,bool delta);
+V3 cameraOffset(const Game& g){
+    return g.film.active?prologueView(g,true):V3{0,14,15}*cameraScale(g);
+}
 void tideMirror(Mesh& m,const Game& g,V3 p);
 namespace {
 constexpr float turn=6.2831853f;
@@ -112,6 +117,7 @@ void altar(Mesh& m,V3 p,float t,Color hot){
 }
 }
 V3 cameraTarget(const Game& g){
+    if(g.film.active)return prologueView(g,false);
     if(g.aboard())return deckCamera(g);
     if(g.watching()){
         V3 middle=g.hero.p*(g.watch.hasShade?.22f:.31f);
@@ -181,6 +187,7 @@ void showThrough(const Game& g,const Mesh& world,size_t begin,size_t end,Mesh& f
 void buildFrame(const Game& g,Mesh& m,Mesh* foreground){
     if(foreground)foreground->faces.clear();
     m.faces.clear();
+    if(g.film.active){firstBell(m,g);return;}
     if(g.aboard()){deckLife(m,g);return;}
     if(g.mode==Mode::Title||g.mode==Mode::Confirm||(!g.watching()&&!g.frontier()&&!g.below()&&!g.cryptActive&&g.mobs.empty()))return;
     float t=g.worldTime;

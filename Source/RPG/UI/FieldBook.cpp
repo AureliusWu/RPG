@@ -66,6 +66,8 @@ void drawFieldBook(Canvas& d,const Game& g){
     d.text(520,782,g.gamepad?L"B   /   返回":L"Esc   /   返回",22,white);
     strip(d,850,753,460,59,true,brass);
     d.text(1080,782,g.gamepad?L"RT    进入试剑场":L"K    进入试剑场",23,brass,0,true);
-    d.text(800,854,L"←   →    翻页                  试剑场单独计时，不改变旅途进度。",18,fog);
+    d.text(432,854,L"←   →    翻页",18,fog);
+    d.text(833,854,g.gamepad?L"视图键    重看序幕「舱板下的人」":L"M    重看序幕「舱板下的人」",21,brass,0,true);
+    d.text(1235,854,L"试剑与序幕不计时",18,fog);
 }
 }

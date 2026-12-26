@@ -34,6 +34,7 @@ int Game::nearby()const{
     return -1;
 }
 void Game::enter(Mode next){
+    film={};
     if(aboard()&&next==Mode::Pause)next=Mode::Rest;
     if(practicing()&&next==Mode::Pause)next=Mode::Interlude;
     if(dreaming()&&next==Mode::Pause)next=Mode::Abandon;
@@ -188,12 +189,12 @@ void Game::menu(Input in){
     switch(mode){
     case Mode::Title:
         if(cursor==0&&slotDamaged&&!hasSave)enter(Mode::Confirm);
-        else if(cursor==0){reset(!hasSave);cue("start");}
+        else if(cursor==0){beginVoyage(!hasSave);}
         else if(cursor==n-1)quit=true;
         else if(cursor==n-2){previous=mode;enter(Mode::Guide);}
         else enter(Mode::Confirm);
         break;
-    case Mode::Confirm:if(cursor==0)enter(Mode::Title);else{reset(true);cue("start");}break;
+    case Mode::Confirm:if(cursor==0)enter(Mode::Title);else beginVoyage(true);break;
     case Mode::Pause:
         if(cursor==0)enter(Mode::Run);
         else if(cursor==1){previous=mode;enter(Mode::Guide);}
@@ -262,6 +263,7 @@ void Game::update(float dt,Input in){
         in.up||in.down||in.left||in.right||in.accept||in.journal||in.armory||in.help||in.mouseMoved||
         in.click||in.switchArm||length(in.move)>.02f)gamepad=false;
     dt=std::clamp(dt,0.f,.1f);clock+=dt;modeTime+=dt;msgTime-=dt;
+    if(filmStep(dt,in))return;
     if(aboard()){homeUpdate(dt,in);return;}
     if(!playing()){menu(in);return;}
     if(in.back){enter(Mode::Pause);return;}
