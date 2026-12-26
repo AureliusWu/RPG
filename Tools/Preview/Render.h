@@ -249,6 +249,7 @@ struct Renderer:Canvas {
         drawHud(*this,g);check(canvas->EndDraw());
     }
     HudViewport paper;
+    HudViewport viewport()const override{return paper;}
     void rect(float x,float y,float a,float b,Color c,float alpha)override{
         paper.bleed(x,y,a,b);
         brush->SetColor(D2D1::ColorF(c,alpha));canvas->FillRectangle(D2D1::RectF(x,y,x+a,y+b),brush.Get());

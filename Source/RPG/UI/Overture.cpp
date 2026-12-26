@@ -6,8 +6,12 @@ void drawFirstBell(Canvas& d,const Game& g){
     const Color ink=0x020809,paper=0xffedd1,brass=0xf1b55e,blue=0x8fe4dd;
     const bool guide=g.mode==Mode::Guide;
     float t=f.at;
-    d.rect(0,0,1600,82,ink,.976f);
-    d.rect(0,775,1600,125,ink,.976f);
+    // Keep the inner edge aligned to the captions in the shared design
+    // rectangle. Only the outer edges extend over unused 4:3 or wide space.
+    const auto page=d.viewport();
+    float left=page.pageX(0)-1.f,top=page.pageY(0)-1.f;
+    d.rect(left,top,1600-2*left,82-top,ink,.976f);
+    d.rect(left,775,1600-2*left,125-top,ink,.976f);
     d.text(82,41,L"序   幕     /     舱板下的人",21,brass,-1,true);
     for(int i=0;i<4;i++){
         float x=728.f+i*47.f;

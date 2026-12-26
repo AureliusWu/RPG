@@ -88,6 +88,7 @@ namespace SeaPresentation
         }
 
         int32 LastLayer() const { return Layer; }
+        tide::HudViewport viewport() const override { return Page; }
 
         void rect(float X, float Y, float W, float H, tide::Color Color, float Alpha) override
         {

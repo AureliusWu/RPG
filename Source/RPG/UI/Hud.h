@@ -19,6 +19,7 @@ inline ImageBox fitPlate(Plate subject,float x,float y,float w,float h,float sou
 }
 struct Canvas {
     virtual ~Canvas()=default;
+    virtual HudViewport viewport()const{return HudViewport();}
     virtual void rect(float x,float y,float w,float h,Color c,float alpha=1)=0;
     virtual void line(float x,float y,float xx,float yy,Color c,float width=1,float alpha=1)=0;
     // x is the anchor point, y is the vertical center. -1 left, 0 center, +1 right.
@@ -26,6 +27,7 @@ struct Canvas {
     virtual void picture(Plate id,float x,float y,float w,float h)=0;
     void art(){picture(Plate::Title,0,0,1600,900);}
 };
+void drawTrains(Canvas& d,const Game& g);
 void drawHelm(Canvas& d,const Game& g);
 void drawVaultMenu(Canvas& d,const Game& g);
 void drawRuin(Canvas& d,const Game& g);
