@@ -133,6 +133,9 @@ template<class SaveImage> void gallery(Game& g,SaveImage take){
         g.echoMark(g.center()+V3{6,0,-3},2.13f,3.85f,2);g.strikingClock(.79f);
         take(i==Zenith?L"cantor.png":L"mirror.png");
     }
+    stage(0,0);g.enter(Mode::Wake);take(L"empty-hull.png");
+    stage(0,0);g.ledgerOffer(0);take(L"apprentice.png");
+    stage(2,0);g.ledgerOffer(1);g.cursor=1;take(L"gatekeeper.png");
     stage(5,3);g.ledgerOffer(2);take(L"offer.png");
     book.vows={3,2,2};book.gifts|=mark(12);
     stage(10,0);g.ledgerOffer(5);take(L"response.png");
@@ -143,6 +146,7 @@ template<class SaveImage> void gallery(Game& g,SaveImage take){
     g.enter(Mode::Coda);take(L"coda.png");
     g.beginFarewell(1);g.msgTime=0;take(L"lastboat.png");
     g.finishStory();take(L"ending.png");
+    book.finish=2;g.cursor=1;take(L"watchlights.png");book.finish=1;
     g.embark(1,Harbour);g.areaTime=g.msgTime=0;take(L"home.png");
     g.enter(Mode::Postcard);take(L"postcard.png");g.readPostcard(0);take(L"mail.png");
     book.finish=2;g.echo.mail=false;g.msgTime=0;take(L"lanterns.png");

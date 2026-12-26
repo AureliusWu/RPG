@@ -1,4 +1,5 @@
 #include "Hud.h"
+#include "../Core/CardLayout.h"
 
 namespace tide {
 namespace {
@@ -13,15 +14,15 @@ void dash(Canvas& d,float x,float y,float length,Color c){
     jewel(d,x,y,5,c,2);
 }
 void card(Canvas& d,const Game& g,int id,const W& title,const W& help){
-    float y=490.f+id*86;
+    float y=cardTop+id*cardHeight,x=cardLeft(g.mode);
     const bool active=g.cursor==id;
     if(active){
-        d.rect(410,y,780,77,amber,.105f);
-        for(float a:{y,y+77})d.line(410,a,1190,a,amber,1.15f,.7f);
-        jewel(d,443,y+38,8,amber,2);jewel(d,443,y+38,3,amber,3);
+        d.rect(x,y,cardWidth,77,amber,.127f);
+        for(float a:{y,y+77})d.line(x,a,x+cardWidth,a,amber,1.15f,.7f);
+        jewel(d,x+33,y+38,8,amber,2);jewel(d,x+33,y+38,3,amber,3);
     }
-    d.text(474,y+24,title,24,active?paper:salt,-1,true);
-    d.text(474,y+56,help,18,active?amber:fog,-1);
+    d.text(x+64,y+24,title,24,active?paper:salt,-1,true);
+    d.text(x+64,y+56,help,18,active?amber:fog,-1);
 }
 
 struct Passenger {
@@ -72,8 +73,24 @@ void letter(Canvas& d,const Game& g){
         gotOther=book.maps[other].cleared(k);
     W next=other==a.first?a.a:a.b;
     bool closing=book.vows[id]>=2;
-    masthead(d,W(L"泊  岸  手  记     /     ")+a.title,a.name,
-        answered?(stay?a.land:a.sail):closing?a.reply:a.ask,crossTalk(g,id));
+    const Plate portrait=static_cast<Plate>(int(Plate::Apprentice)+id);
+    constexpr float px=109.f,py=98.f,pw=450.f,ph=675.f;
+    d.rect(82,72,1436,756,deep,.44f);
+    d.rect(px,py,pw,ph,soot,.93f);
+    d.picture(portrait,px,py,pw,ph);
+    for(int ix:{0,1})for(int iy:{0,1}){
+        float x=px-5+ix*(pw+10),y=py-5+iy*(ph+10);
+        d.line(x,y,x+(ix?-34.f:34.f),y,amber,1.7f);
+        d.line(x,y,x,y+(iy?-34.f:34.f),amber,1.7f);
+    }
+    const float x=cardLeft(g.mode);
+    d.text(x,134,W(L"泊  岸  手  记      /      ")+a.title,21,amber,-1);
+    d.text(x,209,a.name,49,paper,-1,true);
+    d.line(x,269,x+cardWidth,269,amber,1,.46f);jewel(d,x+cardWidth,269,5,amber);
+    W words=answered?(stay?a.land:a.sail):closing?a.reply:a.ask;
+    W clue=crossTalk(g,id);
+    d.text(x,329,words,std::min(25.f,792.f/float(words.size())),salt,-1,true);
+    d.text(x,397,clue,std::min(21.f,798.f/float(clue.size())),fog,-1);
     if(closing){
         if(answered)card(d,g,0,L"道别",stay?L"回信已收下，终战中会有人为你点灯。":L"回信已收下，终战中会有人为你还击。");
         else if(gotOther)card(d,g,0,L"收下回信   ·   "+W(stay?L"岸上的灯":L"船上的铃"),stay?a.land:a.sail);
@@ -141,7 +158,15 @@ void ledger(Canvas& d,const Game& g){
 }
 }
 void drawBellCards(Canvas& d,const Game& g){
-    d.rect(0,0,1600,900,soot,.919f);
+    if(g.mode==Mode::Wake||g.mode==Mode::Dusk){
+        Plate scene=g.mode==Mode::Wake?Plate::EmptyHull:
+            g.save.bells.finish==1?Plate::Homecoming:Plate::Watchlights;
+        d.picture(scene,0,0,1600,900);
+        for(int i=0;i<117;i++){
+            float shadeLevel=i<61?.75f:.75f*(117-i)/56;
+            d.rect(10.f*i,0,10.1f,900,soot,shadeLevel);
+        }
+    }else d.rect(0,0,1600,900,soot,.919f);
     auto& book=g.save.bells;
     if(g.mode==Mode::Ledger){ledger(d,g);return;}
     if(g.mode==Mode::Passage){
@@ -156,10 +181,12 @@ void drawBellCards(Canvas& d,const Game& g){
             d.text(x+574,y+26,!ready?L"未至":i==book.place+1?L"所在":L"启程",17,ready?aqua:ash,1);
         }
     }else if(g.mode==Mode::Wake){
-        d.text(800,115,L"A S H T I D E     /     X V I I",19,amber);
-        d.text(800,206,L"第 十 七 声 钟",64,paper,0,true);dash(d,800,275,253,amber);
-        d.text(800,336,L"一艘空船驶回鲸骨盐港。岸上的下船铃响了十六次。",26,salt,0,true);
-        d.text(800,398,L"第十七声，从你脚下传来。",29,amber,0,true);
+        float x=cardLeft(g.mode);
+        d.text(x,115,L"A S H T I D E     /     X V I I",19,amber,-1);
+        d.text(x,206,L"第 十 七 声 钟",64,paper,-1,true);
+        dash(d,x+245,275,245,amber);
+        d.text(x,336,L"一艘空船驶回鲸骨盐港。岸上的下船铃响了十六次。",26,salt,-1,true);
+        d.text(x,398,L"第十七声，从你脚下传来。",29,amber,-1,true);
         card(d,g,0,book.discovered?W(L"重返  ·  ")+reach(book.last).name:W(L"下海  ·  沉舟坞"),
             g.saltChoice()==2?L"船头有你刻下的名字。西边的领航船认得你。":
             g.saltChoice()==3?L"收据上的印章还在。东边的闸门会为你打开。":L"顺着敲击声找到铜钟，敲钟退潮，海床会露出一条路。");
@@ -206,14 +233,18 @@ void drawBellCards(Canvas& d,const Game& g){
                book.answered(1)?(book.vows[1]==2?crew[1].land:crew[1].sail):
                book.answered(0)?(book.vows[0]==2?crew[0].land:crew[0].sail):
                home?L"沛数了两遍，收起了名单。港口终于有人喊了一声他的名字。":L"沛擦去名单上的墨。明天一早，他要把纸叠成第十七条船。";
-        masthead(d,L"A S H T I D E     /     归   钟",home?L"第十七个人":L"给明天的灯",
-            home?L"最后一个人下了船。岸上没有响起铃声，只有许多双脚踩上木板的声音。":
-                 L"海上多出一条路。它既不通往王座，也不通往坟墓，只通往一盏盏灯。",post);
+        float x=cardLeft(g.mode);
+        d.text(x,104,L"A S H T I D E     /     归   钟",19,amber,-1);
+        d.text(x,184,home?L"第十七个人":L"给明天的灯",57,paper,-1,true);
+        dash(d,x+196,253,196,amber);
+        d.text(x,311,home?L"最后一个人下了船。岸上没有响起铃声，":L"海上多出一条路。它既不通往王座，",25,salt,-1,true);
+        d.text(x,351,home?L"只有许多双脚踩上木板的声音。":L"也不通往坟墓，只通往一盏盏灯。",25,salt,-1,true);
+        d.text(x,427,post,20,fog,-1);
         card(d,g,0,L"留在钟庭",L"保留本周目的所有选择。可补完支线、再次挑战首领或体验另一段终曲。");
         card(d,g,1,L"回到鲸骨盐港",home?L"去看看从五座栈桥回来的旅人。":L"回去看看照亮盐港的归船灯。");
         card(d,g,2,L"下一周目",L"查看重启旅途的说明，确认后再启程。");
     }
-    d.text(800,817,g.gamepad?(g.mode==Mode::Dusk?L"方向键  选择           A  确认":L"方向键  选择           A  确认           B  返回"):
+    d.text(cardCentre(g.mode),g.mode==Mode::Letter?788.f:817.f,g.gamepad?(g.mode==Mode::Dusk?L"方向键  选择           A  确认":L"方向键  选择           A  确认           B  返回"):
         (g.mode==Mode::Dusk?L"方向键  选择           Enter  确认":L"方向键  选择           Enter  确认           Esc  返回"),19,fog);
 }
 }

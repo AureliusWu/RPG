@@ -33,7 +33,9 @@ struct Slate:Canvas{
         REQUIRE(finite({x,y,size})&&std::isfinite(alpha)&&align>=-1&&align<=1&&size>0);
         if(!message.empty())++words;
     }
-    void art()override{}
+    void picture(Plate id,float x,float y,float w,float h)override{
+        REQUIRE(id>=Plate::Title&&id<Plate::Count&&finite({x,y,w})&&w>0&&h>0);
+    }
 };
 void pieces(){
     std::set<Color> used;

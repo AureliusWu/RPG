@@ -76,9 +76,9 @@ namespace SeaPresentation
     {
     public:
         FSeaCanvas(const FGeometry& InGeometry, FSlateWindowElementList& InElements, int32 InLayer,
-                   const FSlateBrush& InCover, const FSlateFontInfo& InBody, const FSlateFontInfo& InTitle)
+                   const TArray<FSlateBrush>& InPlates, const FSlateFontInfo& InBody, const FSlateFontInfo& InTitle)
             : Geometry(InGeometry), Elements(InElements), Layer(InLayer),
-              Cover(InCover), BodyFont(InBody), TitleFont(InTitle),
+              Plates(InPlates), BodyFont(InBody), TitleFont(InTitle),
               White(FCoreStyle::Get().GetBrush(TEXT("WhiteBrush"))),
               Measure(FSlateApplication::Get().GetRenderer()->GetFontMeasureService())
         {
@@ -130,15 +130,21 @@ namespace SeaPresentation
                 ESlateDrawEffect::None, Ink(Color, Alpha));
         }
 
-        void art() override
+        void picture(tide::Plate Id,float X,float Y,float W,float H) override
         {
-            if (!Cover.GetResourceObject())
+            const int32 Index=static_cast<int32>(Id);
+            if (!Plates.IsValidIndex(Index) || !Plates[Index].GetResourceObject())
             {
-                rect(0, 0, DesignWidth, DesignHeight, 0x0A2029, 1.f);
+                rect(X,Y,W,H,0x0A2029,1.f);
                 return;
             }
-            FSlateDrawElement::MakeBox(Elements, Next(EBatch::Artwork), Geometry.ToPaintGeometry(),
-                &Cover, ESlateDrawEffect::None, FLinearColor::White);
+            const auto& Brush=Plates[Index];
+            const auto Dims=Brush.GetImageSize();
+            auto Area=tide::fitPlate(Id,X*SX,Y*SY,W*SX,H*SY,float(Dims.X),float(Dims.Y));
+            const auto Box=Geometry.ToPaintGeometry(
+                FVector2f(Area.w,Area.h),FSlateLayoutTransform(FVector2f(Area.x,Area.y)));
+            FSlateDrawElement::MakeBox(Elements,Next(EBatch::Artwork),Box,
+                &Brush,ESlateDrawEffect::None,FLinearColor::White);
         }
 
     private:
@@ -159,7 +165,7 @@ namespace SeaPresentation
         const FGeometry& Geometry;
         FSlateWindowElementList& Elements;
         int32 Layer;
-        const FSlateBrush& Cover;
+        const TArray<FSlateBrush>& Plates;
         const FSlateFontInfo& BodyFont;
         const FSlateFontInfo& TitleFont;
         const FSlateBrush* White;
@@ -174,7 +180,7 @@ namespace SeaPresentation
     public:
         SLATE_BEGIN_ARGS(SSeaOverlay) {}
             SLATE_ARGUMENT(UWorld*, SceneWorld)
-            SLATE_ARGUMENT(UTexture2D*, Illustration)
+            SLATE_ARGUMENT(TArray<UTexture2D*>, Plates)
         SLATE_END_ARGS()
 
         void Construct(const FArguments& InArgs)
@@ -182,9 +188,14 @@ namespace SeaPresentation
             SceneWorld = InArgs._SceneWorld;
             BodyFont = ChineseFont(false);
             TitleFont = ChineseFont(true);
-            Cover.DrawAs = ESlateBrushDrawType::Image;
-            Cover.SetImageSize(FVector2f(DesignWidth, DesignHeight));
-            Cover.SetResourceObject(InArgs._Illustration);
+            for (UTexture2D* Texture : InArgs._Plates)
+            {
+                FSlateBrush& Brush=Plates.AddDefaulted_GetRef();
+                Brush.DrawAs=ESlateBrushDrawType::Image;
+                if (!Texture) continue;
+                Brush.SetImageSize(FVector2f(float(Texture->GetSizeX()),float(Texture->GetSizeY())));
+                Brush.SetResourceObject(Texture);
+            }
             SetVisibility(EVisibility::HitTestInvisible);
             ForceVolatile(true);
         }
@@ -204,14 +215,14 @@ namespace SeaPresentation
             const ASeaGameMode* GameMode = CurrentWorld->GetAuthGameMode<ASeaGameMode>();
             if (!GameMode) return LayerId;
 
-            FSeaCanvas Painter(AllottedGeometry, OutDrawElements, LayerId, Cover, BodyFont, TitleFont);
+            FSeaCanvas Painter(AllottedGeometry, OutDrawElements, LayerId, Plates, BodyFont, TitleFont);
             tide::drawHud(Painter, GameMode->Simulation);
             return Painter.LastLayer();
         }
 
     private:
         TWeakObjectPtr<UWorld> SceneWorld;
-        FSlateBrush Cover;
+        TArray<FSlateBrush> Plates;
         FSlateFontInfo BodyFont;
         FSlateFontInfo TitleFont;
     };
@@ -224,18 +235,23 @@ void ASeaHud::BeginPlay()
     UGameViewportClient* GameViewport = GetWorld()->GetGameViewport();
     if (!GameViewport || !FSlateApplication::IsInitialized()) return;
 
-    const FString ArtPath = FPaths::Combine(
-        FPaths::ProjectContentDir(), TEXT("Illustrations/LastBell.png"));
-    CoverTexture = FImageUtils::ImportFileAsTexture2D(ArtPath);
-    if (!CoverTexture)
+    TArray<UTexture2D*> Pages;
+    for (const wchar_t* Name : tide::folio)
     {
-        UE_LOG(LogTemp, Warning, TEXT("Could not load title illustration at %s"), *ArtPath);
+        const FString ArtPath=FPaths::Combine(FPaths::ProjectContentDir(),TEXT("Illustrations"),Name);
+        UTexture2D* Texture=FImageUtils::ImportFileAsTexture2D(ArtPath);
+        if (!Texture)
+        {
+            UE_LOG(LogTemp, Warning, TEXT("Could not load illustration at %s"), *ArtPath);
+        }
+        Illustrations.Add(Texture);
+        Pages.Add(Texture);
     }
 
     AttachedViewport = GameViewport;
     SeaOverlay = SNew(SeaPresentation::SSeaOverlay)
         .SceneWorld(GetWorld())
-        .Illustration(CoverTexture.Get());
+        .Plates(Pages);
     GameViewport->AddViewportWidgetContent(SeaOverlay.ToSharedRef(), 10);
 }
 
@@ -247,6 +263,6 @@ void ASeaHud::EndPlay(const EEndPlayReason::Type EndPlayReason)
     }
     SeaOverlay.Reset();
     AttachedViewport.Reset();
-    CoverTexture = nullptr;
+    Illustrations.Reset();
     Super::EndPlay(EndPlayReason);
 }

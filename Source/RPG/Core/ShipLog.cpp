@@ -1,4 +1,4 @@
-#include "Tide.h"
+#include "CardLayout.h"
 
 namespace tide {
 V3 billPoint(const Reach& area,int i){
@@ -78,8 +78,9 @@ int Game::bellHit(float x,float y)const{
         int item=int((y-204)/60)+(x>=800?9:0);
         return item<rows()?item:-1;
     }
-    if(x<410||x>1190||y<490||y>=490+86*rows())return -1;
-    return int((y-490)/86);
+    float left=cardLeft(mode);
+    if(x<left||x>left+cardWidth||y<cardTop||y>=cardTop+cardHeight*rows())return -1;
+    return int((y-cardTop)/cardHeight);
 }
 void Game::bellMenu(Input in){
     if(mode==Mode::Waybill&&in.armory){openLedger();cue("click");return;}

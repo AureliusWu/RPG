@@ -20,7 +20,7 @@ protected:
 
 private:
     UPROPERTY(Transient)
-    TObjectPtr<UTexture2D> CoverTexture;
+    TArray<TObjectPtr<UTexture2D>> Illustrations;
 
     TWeakObjectPtr<UGameViewportClient> AttachedViewport;
     TSharedPtr<SWidget> SeaOverlay;

@@ -25,7 +25,8 @@ Game crownFixture(int answer){
     VERIFY(old.mode==Mode::Victory&&old.save.unlocked);
     choose(old,3);
     VERIFY(old.mode==Mode::Wake&&old.saltChoice()==answer);
-    choose(old,0);
+    VERIFY(old.hover(250,512)==0&&old.hover(1130,512)<0);
+    if(answer==2)tick(old,{.click=true,.x=225.f,.y=526.f});else choose(old,0);
     VERIFY(old.below()&&old.save.trip.aftermath&&old.save.trip.lamps()==8);
     return old;
 }

@@ -9,6 +9,7 @@
 #include <wincodec.h>
 #include <DirectXMath.h>
 #include <map>
+#include <filesystem>
 #include <stdexcept>
 #include <cstdio>
 #pragma comment(lib,"d3d11")
@@ -104,7 +105,7 @@ struct Renderer:Canvas {
     ComPtr<ID3D11RasterizerState> raster;
     ComPtr<ID2D1Factory> factory;ComPtr<ID2D1RenderTarget> canvas;ComPtr<ID2D1SolidColorBrush> brush;
     ComPtr<IWICImagingFactory> wic;ComPtr<IDWriteFactory> write;
-    ComPtr<ID2D1Bitmap> cover;
+    std::array<ComPtr<ID2D1Bitmap>,int(Plate::Count)> plates;
     std::map<int,ComPtr<IDWriteTextFormat>> fonts;
     UINT w=0,h=0,rw=0,rh=0,total=0,used=0,capacity=0;
     int currentSea=-1;
@@ -152,7 +153,7 @@ struct Renderer:Canvas {
     }
     void resize(UINT width,UINT height){
         if(!width||!height||(w==width&&h==height))return;
-        if(w){ctx->ClearState();canvas.Reset();brush.Reset();cover.Reset();target.Reset();
+        if(w){ctx->ClearState();canvas.Reset();brush.Reset();for(auto& page:plates)page.Reset();target.Reset();
             check(swap->ResizeBuffers(0,width,height,DXGI_FORMAT_UNKNOWN,0));}
         w=width;h=height;
         ComPtr<ID3D11Texture2D> bb;
@@ -163,11 +164,14 @@ struct Renderer:Canvas {
         check(factory->CreateDxgiSurfaceRenderTarget(surface.Get(),props,&canvas));
         check(canvas->CreateSolidColorBrush(D2D1::ColorF(0u),&brush));
         canvas->SetTextAntialiasMode(D2D1_TEXT_ANTIALIAS_MODE_GRAYSCALE);
-        ComPtr<IWICBitmapDecoder> decoder;ComPtr<IWICBitmapFrameDecode> frame;ComPtr<IWICFormatConverter> convert;
-        check(wic->CreateDecoderFromFilename(background.c_str(),nullptr,GENERIC_READ,WICDecodeMetadataCacheOnLoad,&decoder));
-        check(decoder->GetFrame(0,&frame));check(wic->CreateFormatConverter(&convert));
-        check(convert->Initialize(frame.Get(),GUID_WICPixelFormat32bppPBGRA,WICBitmapDitherTypeNone,nullptr,0,WICBitmapPaletteTypeCustom));
-        check(canvas->CreateBitmapFromWicBitmap(convert.Get(),&cover));
+        for(size_t i=0;i<plates.size();++i){
+            auto file=std::filesystem::path(background).parent_path()/folio[i];
+            ComPtr<IWICBitmapDecoder> decoder;ComPtr<IWICBitmapFrameDecode> frame;ComPtr<IWICFormatConverter> convert;
+            check(wic->CreateDecoderFromFilename(file.c_str(),nullptr,GENERIC_READ,WICDecodeMetadataCacheOnLoad,&decoder));
+            check(decoder->GetFrame(0,&frame));check(wic->CreateFormatConverter(&convert));
+            check(convert->Initialize(frame.Get(),GUID_WICPixelFormat32bppPBGRA,WICBitmapDitherTypeNone,nullptr,0,WICBitmapPaletteTypeCustom));
+            check(canvas->CreateBitmapFromWicBitmap(convert.Get(),&plates[i]));
+        }
         const float quality=std::clamp(2220.f/w,1.f,1.6f);
         rw=UINT(w*quality);rh=UINT(h*quality);
         D3D11_TEXTURE2D_DESC t={};t.Width=rw;t.Height=rh;t.ArraySize=1;t.MipLevels=1;t.SampleDesc.Count=1;
@@ -257,7 +261,13 @@ struct Renderer:Canvas {
         brush->SetColor(D2D1::ColorF(c,alpha));float left=x-(align+1)*800.f;
         canvas->DrawText(str.c_str(),UINT(str.size()),font.Get(),D2D1::RectF(left,y-size,left+1600,y+size),brush.Get());
     }
-    void art()override{canvas->DrawBitmap(cover.Get(),D2D1::RectF(0,0,1600,900));}
+    void picture(Plate id,float x,float y,float width,float height)override{
+        auto* page=plates[int(id)].Get();
+        D2D1_SIZE_F source=page->GetSize();
+        float sx=w/1600.f,sy=h/900.f;
+        auto b=fitPlate(id,x*sx,y*sy,width*sx,height*sy,source.width,source.height);
+        canvas->DrawBitmap(page,D2D1::RectF(b.x/sx,b.y/sy,(b.x+b.w)/sx,(b.y+b.h)/sy));
+    }
     void capture(const std::wstring& path){
         ComPtr<ID3D11Texture2D> bb,tmp;check(swap->GetBuffer(0,IID_PPV_ARGS(bb.GetAddressOf())));
         D3D11_TEXTURE2D_DESC t;bb->GetDesc(&t);t.BindFlags=0;t.MiscFlags=0;t.Usage=D3D11_USAGE_STAGING;t.CPUAccessFlags=D3D11_CPU_ACCESS_READ;

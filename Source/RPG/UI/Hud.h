@@ -2,13 +2,25 @@
 #include "../Core/Tide.h"
 
 namespace tide {
+enum class Plate { Title, Apprentice, Gatekeeper, Bellkeeper, EmptyHull, Homecoming, Watchlights, Count };
+constexpr const wchar_t* folio[]={L"LastBell.png",L"Apprentice.png",L"Gatekeeper.png",L"Bellkeeper.png",
+                                   L"EmptyHull.png",L"Homecoming.png",L"Watchlights.png"};
+static_assert(sizeof(folio)/sizeof(folio[0])==int(Plate::Count));
+struct ImageBox {float x,y,w,h;};
+inline ImageBox fitPlate(Plate subject,float x,float y,float w,float h,float sourceW,float sourceH){
+    bool spread=subject==Plate::Title||subject>=Plate::EmptyHull;
+    float scale=spread?std::max(w/sourceW,h/sourceH):std::min(w/sourceW,h/sourceH);
+    float u=scale*sourceW,v=scale*sourceH;
+    return {x+(w-u)*(spread?.76f:.5f),y+(h-v)*.5f,u,v};
+}
 struct Canvas {
     virtual ~Canvas()=default;
     virtual void rect(float x,float y,float w,float h,Color c,float alpha=1)=0;
     virtual void line(float x,float y,float xx,float yy,Color c,float width=1,float alpha=1)=0;
     // x is the anchor point, y is the vertical center. -1 left, 0 center, +1 right.
     virtual void text(float x,float y,const std::wstring& value,float size,Color c,int align=0,bool serif=false,float alpha=1)=0;
-    virtual void art()=0;
+    virtual void picture(Plate id,float x,float y,float w,float h)=0;
+    void art(){picture(Plate::Title,0,0,1600,900);}
 };
 void drawHelm(Canvas& d,const Game& g);
 void drawVaultMenu(Canvas& d,const Game& g);

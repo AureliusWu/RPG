@@ -17,7 +17,10 @@ void earnLetter(Game& g,int who,int answer,bool reverse){
         int slot=putAt(g,Job::Mate);tick(g,{.use=true});
         VERIFY(g.mode==Mode::Letter&&g.echo.dialog%3==who);
         if(n==0){
-            VERIFY(g.rows()==3);choose(g,2);VERIFY(!g.sheet().cleared(slot));
+            VERIFY(g.rows()==3&&g.hover(443,536)<0&&g.hover(1388,715)==2);
+            tick(g,{.click=true,.x=443.f,.y=536.f});VERIFY(g.mode==Mode::Letter);
+            if(reverse)tick(g,{.click=true,.x=1392.f,.y=715.f});else choose(g,2);
+            VERIFY(!g.sheet().cleared(slot));
             tick(g,{.use=true});choose(g,answer-2);VERIFY(!g.save.bells.answered(who));
         }else{
             VERIFY(g.rows()==1);choose(g,0);VERIFY(g.save.bells.answered(who));
@@ -113,7 +116,9 @@ void cityChecks(){
                 g.inv=0;g.hurt(nullptr,37,{},false);VERIFY(g.hero.health<g.hero.cap);
                 g.finishStory();
                 VERIFY(g.mode==Mode::Dusk&&g.save.bells.finish==path&&g.save.purse==purse+(rep?0:800));
-                choose(g,2);VERIFY(g.mode==Mode::Cycle);tick(g,{.back=true});VERIFY(g.mode==Mode::Dusk);
+                VERIFY(g.hover(190,718)==2&&g.hover(1077,718)<0);
+                tick(g,{.click=true,.x=190.f,.y=718.f});VERIFY(g.mode==Mode::Cycle);
+                tick(g,{.back=true});VERIFY(g.mode==Mode::Dusk);
                 choose(g,2);choose(g,0);VERIFY(g.mode==Mode::Dusk);
                 Game restore;VERIFY(restore.restore(g.serialize()));choose(restore,0);
                 VERIFY(restore.below()&&restore.save.bells.finish==path&&restore.playing());
