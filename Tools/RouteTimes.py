@@ -10,7 +10,7 @@ METRICS = ['移动探索','重复经过','交战和机关','菜单和阅读','�
 def classify(row, previous):
     mode = int(row['mode'])
     stage = int(row['sea'])
-    if mode in (6,30):
+    if mode in (6,30,54):
         return '阵亡重试'
     if stage == 28 and mode == 46:
         return '移动探索'
@@ -46,6 +46,11 @@ def summarise(source):
             if stage==25 or mode==29:
                 route = int(r['course'])
                 key = f'夜航 {1+route}' if route<6 else f'远航 {route-5}'
+            elif stage==29:
+                old = int(r['oldSea'])
+                if not 1 <= old <= 8:
+                    raise ValueError(f'Unexpected old sea at frame {count}')
+                key=f'海主旧梦 {old}'
             elif stage==28:
                 key='候鸟号'
             elif stage==27:

@@ -82,15 +82,15 @@ void run(const Session& own,int pass,const fs::path& base,bool extended){
     RECT r={};GetClientRect(own.window,&r);
     std::printf("Startup pass=%d width=%ld height=%ld private pid=%lu\n",pass,r.right,r.bottom,own.pid);std::fflush(stdout);
     check((pass==1&&r.right==1280&&r.bottom==720)||(pass==2&&r.right==1024&&r.bottom==768)||
-          (pass==3&&r.right==2560&&r.bottom==1080)||(pass==4&&r.right==1920&&r.bottom==1080),"Window ignored requested resolution");
+          (pass==3&&r.right==2560&&r.bottom==1080)||(pass>=4&&r.right==1920&&r.bottom==1080),"Window ignored requested resolution");
     if(!IsWindowVisible(own.window))ShowWindowAsync(own.window,SW_SHOW);
     focus(own);
     auto button=[&](int key){press(own,key);};
-    current(base,0,0,pass==4?3:pass==1?1:2);
+    current(base,0,0,pass==4?3:pass==1||pass>=5?1:2);
     if(pass==1){
         check(!fs::exists(first),"Title wrote progress");
         button(VK_RETURN);Sleep(1100); // ASH5 victory
-        std::printf("Continue wrote an ASH12 profile = %d\n",int(fs::exists(first)));
+        std::printf("Continue wrote an ASH13 profile = %d\n",int(fs::exists(first)));
         button(VK_RETURN);Sleep(990); // travel to the salt port
         button(VK_RETURN);Sleep(1200); // disembark
         check(read(first).find(" BELLS 0 0 -1 1 ")!=std::string::npos,"ASH5 did not sail into shipyard");
@@ -104,16 +104,16 @@ void run(const Session& own,int pass,const fs::path& base,bool extended){
             button(VK_ESCAPE);current(base,39,0,1);
             button(VK_UP);button(VK_RETURN);current(base,12,2,1);
             button(VK_ESCAPE);button('F');button('B');current(base,12,2,1);button(VK_ESCAPE);
-            check(read(first).find(" EDGE 1 5 10 HOME 0 0 0 FORM 0 END")!=std::string::npos,"Reserve was lost after practice");
+            check(read(first).find(" EDGE 1 5 10 HOME 0 0 0 FORM 0 TALES ")!=std::string::npos,"Reserve was lost after practice");
             std::puts("PASS armory, two battle weapon switches, reserve pin, seventh lesson and exact return.");
             press(own,'D',574);press(own,'W',507);button('E');current(base,2,0,1);
             button('M');current(base,46,0,1);button('K');
             button('M');current(base,49,0,1);button(VK_RETURN);current(base,46,0,1);
             button('E');current(base,47,0,1);button(VK_RETURN);current(base,48,0,1);
             button(VK_ESCAPE);current(base,47,0,1);
-            check(read(first).find(" HOME 0 0 0 FORM 0 END")!=std::string::npos,"Cancel spent currency");
+            check(read(first).find(" HOME 0 0 0 FORM 0 TALES ")!=std::string::npos,"Cancel spent currency");
             button(VK_RETURN);button(VK_DOWN);button(VK_RETURN);current(base,47,1,1);
-            check(read(first).find(" HOME 1 0 1 FORM 0 END")!=std::string::npos,"Workshop not saved");
+            check(read(first).find(" HOME 1 0 1 FORM 0 TALES ")!=std::string::npos,"Workshop not saved");
             button(VK_ESCAPE);current(base,46,0,1);
             button(VK_ESCAPE);current(base,2,0,1);button(VK_ESCAPE);current(base,1,0,1);
             std::puts("PASS walk to lamp, board, map, cancel, build, equip gull, return.");
@@ -121,25 +121,25 @@ void run(const Session& own,int pass,const fs::path& base,bool extended){
             button(VK_UP);button('K');current(base,1,0,1);
             button('Q');Sleep(976);button('K');button(VK_ESCAPE);current(base,39,0,1);
             button(VK_UP);button(VK_RETURN);current(base,50,8,1);
-            check(read(first).find(" HOME 1 0 1 FORM 0 END")!=std::string::npos,"Shape trial changed the coast");
+            check(read(first).find(" HOME 1 0 1 FORM 0 TALES ")!=std::string::npos,"Shape trial changed the coast");
             button(VK_RETURN);current(base,1,0,1);
-            check(read(first).find(" HOME 1 0 1 FORM 8 END")!=std::string::npos,"Dragon was not equipped");
+            check(read(first).find(" HOME 1 0 1 FORM 8 TALES ")!=std::string::npos,"Dragon was not equipped");
             std::puts("PASS enter a borrowed shape, try dragon breath, leave without writes, then equip.");
         }
         button(VK_ESCAPE);
         for(int k=0;k<3;k++)button(VK_DOWN);
         button(VK_RETURN);Sleep(300); // save and title
         auto text=read(first);
-        check(text.starts_with("ASH12 1 3 "),"New profile missing");
+        check(text.starts_with("ASH13 1 3 "),"New profile missing");
         check(text.find(" BELLS 0 0 -1 1 0 0 0 0 0 0 0 0 1 0 0 ")!=std::string::npos,"Expected ebb after leaving ship");
         button(VK_RIGHT);button(VK_RETURN);Sleep(740);
-        check(read(second).starts_with("ASH12 1 0 "),"Slot two did not start");
+        check(read(second).starts_with("ASH13 1 0 "),"Slot two did not start");
         check(read(first)==text,"Slot two overwrote slot one");
         std::puts("PASS first launch, real Continue, victory, ebb, map, arsenal and a separate slot.");
     }else if(pass==2){
         std::string untouched=read(first);
         check(!untouched.empty(),"Missing slot one before reload");
-        if(extended)check(untouched.find(" EDGE 1 5 10 HOME 1 0 1 FORM 8 END")!=std::string::npos,"Reserve or helper missing at restart");
+        if(extended)check(untouched.find(" EDGE 1 5 10 HOME 1 0 1 FORM 8 TALES ")!=std::string::npos,"Reserve or helper missing at restart");
         button(VK_RETURN);Sleep(740); // latest save must be second
         if(extended){
             button(VK_ESCAPE);button(VK_UP);button(VK_RETURN); // Controls
@@ -151,7 +151,7 @@ void run(const Session& own,int pass,const fs::path& base,bool extended){
         Sleep(520);focus(own); // auto-pause on focus loss
         current(base,4,0,2);
         auto text=read(second);
-        check(text.starts_with("ASH12 1 0 "),"Second slot was not kept");
+        check(text.starts_with("ASH13 1 0 "),"Second slot was not kept");
         if(extended)check(text.find(" KEYS 25 ")!=std::string::npos,"Key binding was not saved");
         check(untouched==read(first),"Unexpected edit to slot one");
         std::puts("PASS reload, inactive and active messages, slot isolation.");
@@ -167,7 +167,7 @@ void run(const Session& own,int pass,const fs::path& base,bool extended){
         check(read(first)==a&&read(second)==b,"Returning from training changed an existing slot");
         button(VK_F1);button('K');button(VK_RETURN);current(base,1,0,2);
         std::puts("PASS ultrawide, persistent controls and gains, school entry, pause and return.");
-    }else{
+    }else if(pass==4){
         button(VK_RETURN);Sleep(1140);current(base,1,0,3);
         press(own,'A',587);button('E');current(base,21,14,3);
         for(int k=0;k<3;k++)button(VK_DOWN);
@@ -179,12 +179,29 @@ void run(const Session& own,int pass,const fs::path& base,bool extended){
         button(VK_ESCAPE);current(base,21,17,3);
         button(VK_RETURN);button(VK_RETURN);current(base,1,0,3);
         std::puts("PASS 1080p, walk to ferry, choose watch six, summon, pause, book, back and re-enter.");
+    }else{
+        button(VK_RETURN);Sleep(1080);current(base,1,0,1);
+        button('E');current(base,2,0,1);
+        button('K');current(base,51,0,1);
+        button(VK_RETURN);current(base,1,0,1);
+        button('M');current(base,52,1,1);
+        button(VK_ESCAPE);current(base,1,0,1);
+        button('Q');Sleep(630);button('Q');Sleep(690);
+        button(VK_ESCAPE);current(base,53,0,1);
+        if(pass==5){
+            button(VK_UP);button(VK_RETURN);current(base,2,0,1);
+            button('K');button(VK_RETURN);current(base,1,0,1);
+            std::puts("PASS Summit, enter a memory, switch forms twice, map, pause, wake and re-enter.");
+        }else{
+            button(VK_DOWN);button(VK_RETURN);current(base,52,1,1);
+            std::puts("PASS memory restart and map from pause.");
+        }
     }
     check(!fs::exists(dir/L"bell-01.sav.part")&&!fs::exists(dir/L"bell-02.sav.part"),"Staged file left behind");
 }
 }
 int wmain(int argc,wchar_t** argv){
-    if(argc<4){std::puts("InputCheck Shipping.exe victory.test new-folder [extended [night-6.test]]");return 2;}
+    if(argc<4){std::puts("InputCheck Shipping.exe victory.test new-folder [extended [night-6.test [tale-1.test]]]");return 2;}
     const fs::path exe=fs::absolute(argv[1]),area=fs::absolute(argv[3]);
     const fs::path dir=area/L"Saved"/L"SaveGames",profile=dir/L"eight-seas.sav";
     const auto old=read(argv[2]);
@@ -197,7 +214,7 @@ int wmain(int argc,wchar_t** argv){
         DESKTOP_CREATEWINDOW|DESKTOP_CREATEMENU|DESKTOP_READOBJECTS|DESKTOP_WRITEOBJECTS|DESKTOP_ENUMERATE,nullptr);
     if(!isolated||!SetThreadDesktop(isolated))return 2;
     int status=0;
-    for(int pass=1;pass<=(argc>5?4:argc>4?3:2)&&!status;++pass){
+    for(int pass=1;pass<=(argc>6?6:argc>5?4:argc>4?3:2)&&!status;++pass){
         const auto first=dir/L"bell-01.sav",second=dir/L"bell-02.sav";
         const std::string priorA=read(first),priorB=read(second);
         const auto third=dir/L"bell-03.sav";
@@ -205,12 +222,15 @@ int wmain(int argc,wchar_t** argv){
             if(fs::exists(third)||!fs::copy_file(argv[5],third))return 2;
             fs::last_write_time(third,fs::file_time_type::clock::now());
         }
+        const fs::path sandbox=pass>=5?area/L"OldTown":area;
+        const auto tale=sandbox/L"Saved"/L"SaveGames"/L"bell-01.sav";
+        if(pass==5&&(!fs::create_directories(tale.parent_path())||!fs::copy_file(argv[6],tale)))return 2;
         Session own;
         try{
             STARTUPINFOW si{};si.cb=sizeof(si);si.lpDesktop=name.data();
             si.dwFlags=STARTF_USESHOWWINDOW;si.wShowWindow=SW_HIDE;
             PROCESS_INFORMATION pi{};
-            std::wstring command=L"\""+exe.wstring()+L"\" -UserDir=\""+area.wstring()+
+            std::wstring command=L"\""+exe.wstring()+L"\" -UserDir=\""+sandbox.wstring()+
                 L"\" -windowed -nosound -unattended -VoyageWindowTest -NoSplash -NoCrashDialog -NoScreenMessages -ForceRes -VSync "+
                 (pass==1?L"-ResX=1280 -ResY=720":pass==2?L"-ResX=1024 -ResY=768":
                     pass==3?L"-ResX=2560 -ResY=1080":L"-ResX=1920 -ResY=1080");
@@ -221,8 +241,8 @@ int wmain(int argc,wchar_t** argv){
                 EnumDesktopWindows(isolated,locate,reinterpret_cast<LPARAM>(&own));
             }
             check(own.window,"No game window");Sleep(6400);
-            check(fs::is_directory(area/L"Saved"/L"Config"),"User dir not isolated");
-            run(own,pass,area,argc>4);
+            check(fs::is_directory(sandbox/L"Saved"/L"Config"),"User dir not isolated");
+            run(own,pass,sandbox,argc>4);
             send(own,WM_CLOSE);
         }catch(const std::exception& e){
             std::fprintf(stderr,"FAIL pass %d: %s\n",pass,e.what());status=1;
@@ -244,6 +264,15 @@ int wmain(int argc,wchar_t** argv){
             if(read(first)!=priorA||read(second)!=priorB||!sameExceptTime(read(argv[5]),read(third))){
                 std::fputs("Closing mid-watch changed a protected value.\n",stderr);status=1;
             }else if(!status)std::puts("PASS all three save records intact after closing mid-watch, except for elapsed time.");
+        }
+        if(pass>=5){
+            auto expected=read(argv[6]);
+            auto at=expected.find(" TALES 0 0 0 ");
+            if(at==std::string::npos)return 2;
+            expected[at+7]='1';
+            if(read(first)!=priorA||read(second)!=priorB||!sameExceptTime(expected,read(tale))){
+                std::fputs("Coastal items changed in the memory.\n",stderr);status=1;
+            }else if(!status)std::puts("PASS only memory progress and elapsed time persisted.");
         }
         if(read(profile)!=old){std::fprintf(stderr,"Legacy file altered\n");status=1;}
     }

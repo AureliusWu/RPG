@@ -416,6 +416,7 @@ struct Pilot : Route {
         return best<0?Throne:best;
     }
 #include "DelvePilot.inl"
+#include "TownPilot.inl"
     void region(int sea){
         const auto& map=chart(sea);
         if(completionist)speak();
@@ -440,6 +441,7 @@ struct Pilot : Route {
             if(g.log().won())break;
             if(sanctuary(here)&&camp!=here){
                 key({.use=true});shop();camp=here;
+                if(here==Summit&&dreams&&!g.past().decree)oldCourt();
                 if(here==Oasis&&exploreVaults&&!g.save.scraps.unlocked(sea)){
                     belowLamp();camp=-1;continue;
                 }
@@ -539,14 +541,14 @@ int inspectTrack(const char* file){
     proof::Playback track;
     VERIFY(track.read(data.data(),data.size()));
     Game g;
-    std::puts("frame,seconds,sea,zone,site,trial,mode,cursor,act,hp,arena,phase,pattern,enemy,tells,shots,course,leg,task,progress,hull,raiders,high,skill,rig,vault,inTrial,alert,onReturn,hook,rune,post,clock,notice,x,z,weapon,watch,round,duty,shade,links,embers,chain,purse,rooms,tuned,mate,workshop,assist,contact,score,mask,aspect,heat,strokes,paired,trialMask,after,cues");
+    std::puts("frame,seconds,sea,zone,site,trial,mode,cursor,act,hp,arena,phase,pattern,enemy,tells,shots,course,leg,task,progress,hull,raiders,high,skill,rig,vault,inTrial,alert,onReturn,hook,rune,post,clock,notice,x,z,weapon,watch,round,duty,shade,links,embers,chain,purse,rooms,tuned,mate,workshop,assist,contact,score,mask,aspect,heat,strokes,paired,trialMask,after,oldSea,oldRoom,lockStep,lockPart,locks,wall,banks,decree,retries,gate,cues");
     while(!track.done()){
         VERIFY(track.step(g));
         const Fighter* lord=nullptr;
         for(const auto& f:g.mobs)if(f.major()&&f.health>0&&f.alert){lord=&f;break;}
         const int trial=g.frontier()&&g.run.site>=0?int(chart(g.land()).trials[g.run.site]):-1;
         std::printf("%zu,%.5f,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%zu,%zu,",track.index,track.elapsed,
-            g.stage(),g.zone,g.below()?g.echo.active:g.run.site,trial,int(g.mode),g.cursor,int(g.hero.state),int(g.hero.health),int(g.arena),
+            g.stage(),g.dreaming()?g.town().locate(g.hero.p):g.zone,g.below()?g.echo.active:g.run.site,trial,int(g.mode),g.cursor,int(g.hero.state),int(g.hero.health),int(g.arena),
             lord?lord->phase:0,lord?int(lord->pattern):-1,lord?int(lord->state):-1,g.run.dangers.size(),g.shots.size());
         bool atSea=g.afloat();
         auto& s=g.boat;
@@ -557,11 +559,12 @@ int inspectTrack(const char* file){
         for(auto& e:g.mobs)if(e.alert&&e.health>0)alert=true;
         // Revisit counts only when physically standing on a previously cleared
         // platform with no live quest, threat, interaction or current boss.
-        int here=g.inVault()?g.cave().nearRoom(g.hero.p):g.below()?g.pier():g.frontier()?g.seaSite():-1;
-        bool localTrial=g.delve.room>=0||g.echo.mail||g.cryptActive;
+        int here=g.dreaming()?g.town().locate(g.hero.p):g.inVault()?g.cave().nearRoom(g.hero.p):g.below()?g.pier():g.frontier()?g.seaSite():-1;
+        bool localTrial=g.dream.room>=0||g.delve.room>=0||g.echo.mail||g.cryptActive;
         bool backtrack=false;
         if(here>=0&&!localTrial&&!alert&&!atSea&&!g.arena){
-            if(g.inVault())backtrack=g.carved().cleared(here)&&g.cliffPrompt().empty();
+            if(g.dreaming())backtrack=g.past().remembers(here)&&here!=g.past().camp;
+            else if(g.inVault())backtrack=g.carved().cleared(here)&&g.cliffPrompt().empty();
             else if(g.below())backtrack=g.sheet().cleared(here)&&g.bellPrompt().empty();
             else if(g.frontier())backtrack=g.log().done(here)&&g.nearby()<0;
         }
@@ -587,6 +590,9 @@ int inspectTrack(const char* file){
             g.save.house.friendId,g.aboard()?g.houseboat.station:0,g.pet.activations,g.pet.contacts,g.soundtrack());
         std::printf("%d,%d,%d,%zu,%d,%d,%.3f,",g.save.aspect,g.borrow.active,g.borrow.heat,
                     g.borrow.traces.size(),int(g.borrow.paired),g.school.aspect,g.borrow.left);
+        auto& d=g.dream;
+        std::printf("%d,%d,%d,%d,%d,%d,%u,%d,%d,%d,",g.dreaming()?g.land():0,d.room,d.step,d.part,d.locks,
+                    int(d.wall),g.past().visited,g.past().decree,d.failed,int(g.cooperate()));
         for(const auto& cue:g.sounds)std::printf("%s ",cue.c_str());
         std::putchar('\n');
     }
@@ -607,6 +613,8 @@ int campaign(int argc,char** argv){
         if(std::string(argv[i])=="school")school=true;
         if(std::string(argv[i])=="relay")pilot.relay=true;
         if(std::string(argv[i])=="home")pilot.homestead=true;
+        if(std::string(argv[i])=="dream")pilot.dreams=true;
+        if(std::string(argv[i])=="waking")pilot.dreams=pilot.interrupted=true;
         if(std::string(argv[i])=="masks")pilot.shapes=true;
         if(std::string(argv[i])=="trymasks")pilot.tryMasks=pilot.shapes=true;
         if(std::string(argv[i])=="mask"&&i+1<argc){
@@ -639,6 +647,10 @@ int campaign(int argc,char** argv){
     if(pilot.exploreVaults){VERIFY(pilot.g.save.scraps.total()==SeaCount);std::printf("VAULTS 8 time %.1f ropes %d\n",pilot.underground,pilot.ropes);}
     if(bells){BellRun route(pilot,weaponPlan);route.run();}
     if(vigil)NightRunner(pilot).play(hard);
+    if(pilot.dreams){
+        VERIFY(pilot.memories==SeaCount);
+        std::printf("OLD DREAMS %.3fs for %d records, %d seals.\n",pilot.dreamTime,pilot.memories,pilot.dreamShrines);
+    }
     if(pilot.homestead)pilot.reportDeck();
     if(pilot.shapes)pilot.reportMasks();
     if(pilot.relay){

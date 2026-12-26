@@ -1,20 +1,20 @@
 # Extract optional local practice slots from an ordinary full-route input
 # recording, never from a player's profile or an edited state.
 [CmdletBinding()]
-param([Parameter(Mandatory)][string]$Package,[Parameter(Mandatory)][string]$Replay,[switch]$Watch,[switch]$Deck)
-if ($Watch -and $Deck) {throw 'Choose either night watch or houseboat.'}
+param([Parameter(Mandatory)][string]$Package,[Parameter(Mandatory)][string]$Replay,[switch]$Watch,[switch]$Deck,[switch]$Tales)
+if (([int]$Watch.IsPresent + [int]$Deck.IsPresent + [int]$Tales.IsPresent) -gt 1) {throw 'Choose only one set of practice slots.'}
 $ErrorActionPreference='Stop'
 $Root=(Resolve-Path -LiteralPath $Package).Path
 $Source=(Resolve-Path -LiteralPath $Replay).Path
 $Checker=Join-Path (Split-Path $PSScriptRoot -Parent) 'Intermediate\Voyage\routecheck.exe'
 $Binary=Join-Path $Root 'AshTide-UE59\RPG\Binaries\Win64\RPG-Win64-Shipping.exe'
-$Folder=if($Deck){'LocalDeck'} elseif ($Watch) {'LocalNight'} else {'LocalWells'}
-$Entry=if($Deck){'从候鸟号开始.cmd'} elseif ($Watch) {'从借影灯塔开始.cmd'} else {'从灯下遗迹开始.cmd'}
+$Folder=if($Tales){'LocalTales'} elseif ($Deck){'LocalDeck'} elseif ($Watch) {'LocalNight'} else {'LocalWells'}
+$Entry=if($Tales){'从海主旧梦开始.cmd'} elseif ($Deck){'从候鸟号开始.cmd'} elseif ($Watch) {'从借影灯塔开始.cmd'} else {'从灯下遗迹开始.cmd'}
 $Saves=Join-Path $Root ($Folder+'\Saved\SaveGames')
 $Shortcut=Join-Path $Root $Entry
 if (!(Test-Path -LiteralPath $Binary -PathType Leaf)) {throw 'No Shipping executable'}
 if ((Test-Path -LiteralPath $Saves) -or (Test-Path -LiteralPath $Shortcut)) {throw 'Already prepared. Preserve this profile.'}
-$TestSlots=if ($Deck) {'deck-0','deck-4','deck-8'} elseif ($Watch) {'dusk','night-3','night-6'} else {'well-1','well-4','well-8'}
+$TestSlots=if ($Tales) {'tale-1','tale-6','tale-8'} elseif ($Deck) {'deck-0','deck-4','deck-8'} elseif ($Watch) {'dusk','night-3','night-6'} else {'well-1','well-4','well-8'}
 $Work=(New-Item -ItemType Directory -Path (Join-Path (Split-Path $Checker -Parent) ('Wells-'+[guid]::NewGuid().ToString('N')))).FullName
 for($i=0;$i -lt 3;$i++){
     $Name='bell-0'+($i+1)+'.sav'
@@ -96,6 +96,16 @@ if ($Deck) {
 在船上再按一次 M 选舱，按 Enter 到柜台，按 E 查看。第一间建好后伙伴会主动随行。
 Esc 离开柜台，回到甲板再按 Esc 返回灯火。切回日常档请关闭游戏并直接启动 RPG.exe。
 本入口的进度只保存在旁边的 LocalDeck\Saved\SaveGames 中。示例档不在发行 ZIP 内。
+'@
+}
+if ($Tales) {
+    $Name='旧梦入口说明.txt'
+    $Note=@'
+双击“从海主旧梦开始.cmd”，标题画面按左右键选档。三份进度分别在盐港、戏台、龙脊的海门灯台。
+按 E 休整，按 K 照镜，确认进入海主的往事。白环表示出招位置，金环是需要触及的目标。
+在旧街按 M 选路。刃路多得一瓶药，巧路延长破印后敌人的硬直，可两条都走。也可以去第八处找信物。
+按 Esc 最后一项返回海门，镜中进度独立保留。击败该海海主后，可在武库左页装备相应身躯。
+此入口只使用旁边的 LocalTales\Saved\SaveGames 存档，每份进度均从正常输入回放中取得。
 '@
 }
 [IO.File]::WriteAllText((Join-Path $Root $Name),$Note,[Text.UTF8Encoding]::new($true))

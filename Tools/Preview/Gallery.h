@@ -2,6 +2,28 @@
 // Reproducible rendering fixtures. --capture exits before loading any profile.
 namespace preview {
 template<class SaveImage> void gallery(Game& g,SaveImage take){
+    for(int i=1;i<=SeaCount;i++){
+        g.reset(true);g.save.seals=3;g.save.choice=5;g.save.trip.sea=i;
+        g.log().seen|=mark(Summit);g.log().camp=Summit;
+        g.reset(false);g.msgTime=g.areaTime=0;
+        auto scene=[&](const wchar_t* name){take((std::wstring(name)+std::to_wstring(i)+L".png").c_str());};
+        scene(L"reflection-");
+        g.enter(Mode::Rest);scene(L"old-invite-");g.openDream();scene(L"old-order-");
+        g.dreamMenu({.accept=true});g.msgTime=0;scene(L"old-begin-");
+        g.hero.p=g.eye=g.town().sites[1]+V3{.16f,0,4.27f};
+        g.approach(1);g.hero.dir={0,0,-1};
+        scene(L"old-step-");
+        g.past().visited=mark(9)-1;g.past().camp=8;
+        g.dream.room=-1;g.dream.last=8;g.enter(Mode::TownPlan);g.cursor=8;scene(L"old-map-");
+        g.enter(Mode::Run);
+        g.hero.p=g.eye=g.town().sites[9]+V3{0,0,5.54f};
+        g.approach(9);g.mobs.front().health=g.mobs.front().cap*.47f;
+        g.levy(.01f);g.msgTime=0;scene(L"old-siege-");
+        g.enter(Mode::Abandon);scene(L"old-rest-");
+        g.enter(Mode::Repeat);scene(L"old-retry-");
+        g.past().visited|=mark(9);g.enter(Mode::Verdict);scene(L"old-judge-");
+        g.leaveDream();
+    }
     g.reset(true);g.enter(Mode::Faces);take(L"keeper.png");
     for(int i=1;i<=8;i++){
         g.cursor=i;
@@ -32,6 +54,7 @@ template<class SaveImage> void gallery(Game& g,SaveImage take){
     g.update(.02f,{.journal=true});take(L"berths.png");
     for(int i=1;i<=8;i++){
         auto& c=g.save.trip.islands[i-1];c.request=2+(i%2);c.cleared|=mark(Throne);
+        g.save.past[i-1]={2047,9,i%2+1};
     }
     g.save.house={255,255,7};g.enter(Mode::Deck);g.houseboat={};
     for(int i=1;i<=8;i++){

@@ -30,7 +30,34 @@ def frames(trace):
             trying = int(row.get('trialMask', '0'))
             if mode == 50:
                 keep(f"form-page-{row['cursor']}")
-            if aspect and mode == 1:
+            if stage == 29:
+                old, room = int(row['oldSea']), int(row['oldRoom'])
+                if mode == 51:
+                    keep(f'past-mirror-{old}')
+                if mode == 52 and row['cursor'] == '8':
+                    keep(f'past-map-{old}')
+                if mode == 55:
+                    keep(f'past-ending-{old}')
+                if mode == 1:
+                    if room == -1 and row['banks'] == '1':
+                        keep(f'past-arrive-{old}', 6)
+                    if room == -1 and row['zone'] == '-1':
+                        keep(f'past-bridge-{old}', 12)
+                    if room == 1 and row['gate'] == '1':
+                        keep(f'past-puzzle-{old}', 4)
+                    if room == 1 and (int(row['lockPart']) > 0 or int(row['heat']) or int(row['paired'])):
+                        keep(f'past-combine-{old}', 6)
+                    if room == 6 and int(row['tells']):
+                        keep(f'past-trap-{old}')
+                    if room == 8 and int(row['lockStep']) == 2:
+                        keep(f'past-gift-{old}')
+                    if room == 9 and row['wall'] == '1':
+                        keep(f'past-seal-{old}', 25)
+                    if room == 9 and phase == 2:
+                        keep(f'past-fury-{old}', 22)
+                    if room == -1 and row['zone'] == '9':
+                        keep(f'past-bridge-end-{old}', 10)
+            if aspect and mode == 1 and stage != 29:
                 prefix = 'dress' if trying else 'incarnate'
                 keep(f'{prefix}-{aspect}', 26)
                 if int(row['strokes']) > 0:
@@ -148,7 +175,8 @@ def write(trace):
              'result-5', 'drill-6', 'result-6', 'arsenal-3', 'arsenal-4', 'swap-0', 'combo-1', 'menu41', 'menu42', 'menu43', 'menu44', 'menu45', 'watch-2-0',
              'watch-chain', 'watch-meteor', 'watch-whale-3', 'conclusion', 'workshop-1', 'refit-6',
              'deck-full', 'deck-manifest', 'menu48', 'helper-3', 'helper-7', 'form-page-8', 'incarnate-attack-6', 'dress-attack-2', 'raised-5'}
-    essential = ('incarnate-', 'form-page-', 'dress-', 'raised-', 'deck-', 'workshop-', 'refit-', 'helper-', 'arsenal-', 'swap-', 'combo-', 'watch-', 'blocked-', 'warning-', 'menu', 'landing-', 'letter-', 'delve-', 'cross-', 'vault-danger-', 'viceroy-',
+    shape.update({'past-puzzle-4','past-mirror-8','past-map-1','past-map-3','past-ending-8','past-combine-6','past-seal-5','past-trap-8','past-arrive-3','past-gift-2'})
+    essential = ('past-', 'incarnate-', 'form-page-', 'dress-', 'raised-', 'deck-', 'workshop-', 'refit-', 'helper-', 'arsenal-', 'swap-', 'combo-', 'watch-', 'blocked-', 'warning-', 'menu', 'landing-', 'letter-', 'delve-', 'cross-', 'vault-danger-', 'viceroy-',
                  'boss-', 'light-', 'parry-', 'arrival-', 'book-', 'drill-', 'result-', 'parried-')
     extras = {'signal-0-1', 'signal-1-2', 'signal-13-1', 'signal-22-2', 'title', 'conclusion', 'sail-0-0', 'sail-0-1', 'sail-0-3', 'sail-1-2', 'sail-1-3',
               'sail-3-4', 'sail-4-2', 'sail-4-3', 'sail-6-1', 'sail-7-2', 'sail-8-1', 'sail-10-1',

@@ -21,6 +21,11 @@ $Steps = [ordered]@{
     'emergency' = 'all 60 bells lights relay vigil emergency pace 150'
     'borrow' = 'all 60 bells lights vigil home school relay trymasks'
     'echoes' = 'all 60 bells alternate lights vigil masks'
+    'dream' = 'all 60 bells lights vigil home school relay trymasks dream'
+    'legacy-dream' = 'all 60 bells resume dream home relay masks'
+    'rain' = 'all 60 bells alternate lights nightplus masks waking'
+    'skill' = 'main 60 bells dream'
+    'alternate-dream' = 'main 60 bells alternate dream'
     'borrow-reload' = 'all 60 bells resume masks'
     'storm' = 'all 60 bells lights nightplus'
     'long' = 'all 60 bells'
@@ -43,6 +48,7 @@ if ($Extra) {
         $Steps["vigil-$hz"] = "main $hz bells lights vigil"
         $Steps["relay-$hz"] = "main $hz bells school relay jitter"
         $Steps["home-$hz"] = "all $hz bells lights relay jitter home"
+        $Steps["dream-$hz"] = "all $hz bells lights jitter dream masks"
         $Steps["borrow-$hz"] = "all $hz bells lights jitter masks"
         $Steps["storm-$hz"] = "all $hz bells lights jitter nightplus"
         $Steps["school-$hz"] = "main $hz bells school jitter"
@@ -60,7 +66,7 @@ function Invoke-RouteCheck {
     $Code = $LASTEXITCODE
     if ($Code) { Get-Content -LiteralPath $Output -Tail 15; throw "$Name failed with exit $Code" }
     $Lines = Get-Content -LiteralPath $Output
-    $Notes = $Lines | Where-Object {$_ -match '^(?: *ENDING|BELLS total|SHIPS |VAULTS |LAMPS |RELAY |HOUSE |VIGIL |MASK |Verified .+ frames)'}
+    $Notes = $Lines | Where-Object {$_ -match '^(?: *ENDING|BELLS total|SHIPS |VAULTS |LAMPS |RELAY |HOUSE |VIGIL |OLD DREAMS |MASK |Verified .+ frames)'}
     $Summary.Add([pscustomobject]@{Case=$Name; Controls=$Options -join ' '; Exit=$Code; Result=$Notes -join ' | '})
     $Summary | ConvertTo-Csv | Where-Object {$_ -notlike '#TYPE *'} | Set-Content -LiteralPath (Join-Path $Results 'checks.csv') -Encoding UTF8
     Write-Output ("PASS {0,-13} {1}" -f $Name, ($Notes | Where-Object {$_ -like 'BELLS total*'}))
@@ -79,7 +85,7 @@ if($Extra){
 }
 foreach ($Name in $Steps.Keys) {
     $Options = $Steps[$Name].Split(' ')
-    if ($Record -and $Name -in 'main','all','long','alt','school','short','storm','relay','home','emergency','borrow','echoes') {
+    if ($Record -and $Name -in 'main','all','long','alt','school','short','storm','relay','home','emergency','borrow','echoes','dream','rain','skill') {
         $Options += @('record', (Join-Path $Results "$Name.replay"))
     }
     Invoke-RouteCheck -Name $Name -Options $Options

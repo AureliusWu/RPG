@@ -11,7 +11,9 @@ Game figure(int id){
 void borrowedSpec(){
     Game origin=homecoming();origin.enter(Mode::Run);origin.reset(false);
     auto record=origin.serialize();Game reload;
-    VERIFY(record.starts_with("ASH12 ")&&reload.restore(record));
+    VERIFY(record.starts_with("ASH13 ")&&reload.restore(record));
+    const auto v12="ASH12"+record.substr(5,record.find(" TALES")-5)+" END";
+    VERIFY(reload.restore(v12)&&record==reload.serialize());
     const auto v11="ASH11"+record.substr(5,record.find(" FORM")-5)+" END";
     VERIFY(reload.restore(v11)&&record==reload.serialize());
     for(auto tail:{" FORM 9 END"," FORM -1 END"," FORM 7", " FORM 0 END ."," END"}){

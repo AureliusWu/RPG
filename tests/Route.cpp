@@ -429,18 +429,20 @@ void controlTests(){
 #include "EdgeSpec.inl"
 #include "HouseSpec.inl"
 #include "ShapeSpec.inl"
+#include "CourtSpec.inl"
 
 // Materialise only a state the main executable can actually reach. This
 // helper is not linked into the game or added to distribution archives.
 int waypoint(const char* source,const char* district,const char* path){
     std::string label=district;
     const bool shaft=label.starts_with("well-"),deck=label.starts_with("deck-");
+    const bool memory=label.starts_with("tale-");
     const bool night=label=="dusk"||label.starts_with("night-");
-    size_t skip=(shaft||deck)?5:night?6:0;
+    size_t skip=(shaft||deck||memory)?5:night?6:0;
     if(label!="dusk"&&(label.size()<=skip||label.size()>skip+2||label.find_first_not_of("0123456789",skip)!=std::string::npos))return 2;
     int d=label=="dusk"?1:std::atoi(district+skip);
     if(night&&(d<1||d>Vigils))return 2;
-    if(shaft&&(d<1||d>SeaCount))return 2;
+    if((shaft||memory)&&(d<1||d>SeaCount))return 2;
     if(deck&&(d<0||d>SeaCount))return 2;
     std::ifstream read(source,std::ios::binary);
     if(!read||d<0||d>maxDistrict||std::filesystem::exists(path))return 2;
@@ -450,7 +452,9 @@ int waypoint(const char* source,const char* district,const char* path){
     Game g;
     while(!player.done()){
         VERIFY(player.step(g));
-        if(deck){
+        if(memory){
+            if(g.mode!=Mode::Memory||g.land()!=d||g.past().visited)continue;
+        }else if(deck){
             if(g.mode!=Mode::Deck||countBits(g.save.house.berths)!=d)continue;
             if(d==8&&g.save.house.brass!=255)continue;
             if(d==0&&g.save.purse<360)continue;
@@ -464,7 +468,13 @@ int waypoint(const char* source,const char* district,const char* path){
         Game loaded;
         VERIFY(loaded.restore(g.serialize()));choose(loaded,0);
         VERIFY(loaded.playing());
-        if(deck){
+        if(memory){
+            VERIFY(loaded.land()==d&&loaded.zone==Summit&&loaded.nearby()==8);
+            Game hold=loaded;
+            tick(hold,{.use=true});VERIFY(hold.mode==Mode::Rest);
+            tick(hold,{.heavy=true});VERIFY(hold.mode==Mode::Memory);
+            choose(hold,0);VERIFY(hold.dreaming()&&hold.borrow.active==d&&hold.dream.last==0);
+        }else if(deck){
             VERIFY(loaded.serialize()==g.serialize());
             VERIFY(loaded.save.house.friendId==g.save.house.friendId);
             V3 target=loaded.below()?loaded.reachMap().ports[loaded.sheet().rest].pos()+wardPost(1):loaded.homePoint();
@@ -500,7 +510,7 @@ int main(int argc, char** argv)
     if(argc==3&&std::string(argv[1])=="inspect")return inspectTrack(argv[2]);
     if(argc==3&&std::string(argv[1])=="profile")return checkOldSave(argv[2]);
     if(argc>1)return campaign(argc,argv);
-    harbourChecks();impactSpec();watchChecks();edgeSpecs();houseChecks();companionChecks();borrowedSpec();
+    harbourChecks();impactSpec();watchChecks();edgeSpecs();houseChecks();companionChecks();borrowedSpec();courtChecks();
     bellChecks();cityChecks();skiffChecks();ruinChecks();lampChecks();schoolChecks();controlTests();
     menus();
     recovery();
