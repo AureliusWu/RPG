@@ -235,7 +235,11 @@ void Game::chartMenu(Input in){
     if(mode==Mode::Journal){
         const auto& map=chart(land());
         if(in.armory||in.help||(in.click&&hit==21)){enter(Mode::Log);cursor=land();return;}
-        if((in.mouseMoved||in.click)&&hit>=0&&hit<SiteCount)cursor=hit;
+        if((in.mouseMoved||in.click||in.rightClick)&&hit>=0&&hit<SiteCount)cursor=hit;
+        if(in.heavy){
+            if(!in.rightClick||(hit>=0&&hit<SiteCount))followLights(cursor);
+            return;
+        }
         if(dir>=0){
             V3 towards=heading(dir);int chosen=cursor;float nearest=1e8f;
             for(int i=0;i<SiteCount;i++){

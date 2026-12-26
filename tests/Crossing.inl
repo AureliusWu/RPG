@@ -44,7 +44,8 @@ void verifyCharts(){
 
 struct Pilot : Route {
     bool completionist=false,verbose=false,brute=false,alternate=false,gentle=false,jitter=false;
-    bool resume=false,legacy=false;
+    bool resume=false,legacy=false,lights=false;
+    int islandLights=0,bellLights=0;
     int restarts=0;
     int weapon=0,decisionMs=0;
     double walking=0,battle=0,menuTime=0,fallTime=0,whole=0;
@@ -373,6 +374,17 @@ struct Pilot : Route {
             int to=map.towards(here,dest,g.log());
             if(to<0||to==here)stuck("route broken");
             if(verbose)std::printf("   from %c to %c via %c\n",'A'+here,'A'+dest,'A'+to);
+            if(lights&&g.log().done(to)&&!sanctuary(to)){
+                key({.journal=true});
+                VERIFY(g.mode==Mode::Journal);
+                if(g.lampPath(to)==LampPath::Clear){
+                    V3 at=projectSite(map,map.sites[to]);
+                    key({.heavy=true,.x=at.x,.y=at.z,.rightClick=true});
+                    VERIFY(g.playing()&&g.seaSite()==to);++islandLights;
+                    continue;
+                }
+                key({.back=true});
+            }
             approach(map.sites[to]);
         }
         if(!g.log().won())stuck("failed to win");
@@ -495,6 +507,7 @@ int campaign(int argc,char** argv){
         if(std::string(argv[i])=="jitter")pilot.jitter=true;
         if(std::string(argv[i])=="alternate")pilot.alternate=true;
         if(std::string(argv[i])=="resume")pilot.resume=true;
+        if(std::string(argv[i])=="lights")pilot.lights=true;
         if(std::string(argv[i])=="legacy")pilot.legacy=true;
         if(std::string(argv[i])=="gentle")pilot.gentle=true;
         if(std::string(argv[i])=="hammer")pilot.weapon=1;
@@ -511,6 +524,10 @@ int campaign(int argc,char** argv){
     pilot.play();
     if(pilot.exploreVaults){VERIFY(pilot.g.save.scraps.total()==SeaCount);std::printf("VAULTS 8 time %.1f ropes %d\n",pilot.underground,pilot.ropes);}
     if(bells){BellRun route(pilot,weaponPlan);route.run();}
+    if(pilot.lights){
+        VERIFY(pilot.islandLights>0&&(!bells||pilot.bellLights>0));
+        std::printf("LAMPS %d island and %d bell transfers\n",pilot.islandLights,pilot.bellLights);
+    }
     if(!filename.empty()){
         recorded=nullptr;
         std::ofstream out(filename,std::ios::binary);

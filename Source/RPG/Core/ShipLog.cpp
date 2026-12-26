@@ -90,8 +90,12 @@ void Game::bellMenu(Input in){
     bool back=in.back||(mode==Mode::Waybill&&in.journal);
     if(back&&mode!=Mode::Dusk){enter(Mode::Run);cue("click");return;}
     int before=cursor,h=bellHit(in.x,in.y);
-    if((in.mouseMoved||in.click)&&h>=0)cursor=h;
+    if((in.mouseMoved||in.click||(mode==Mode::Waybill&&in.rightClick))&&h>=0)cursor=h;
     if(mode==Mode::Waybill){
+        if(in.heavy){
+            if(!in.rightClick||h>=0)followLights(cursor);
+            return;
+        }
         const auto& r=reachMap();
         int x=int(in.right)-int(in.left),z=int(in.down)-int(in.up);
         if(x||z){

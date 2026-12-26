@@ -64,6 +64,10 @@ void buttons(){
     REQUIRE(chord.attack && chord.parry);
     f.playing=false;
     for(auto key:menu)check(key);
+    f.poll(neutral);
+    REQUIRE(f.poll({true,0,0,0,0,.55f}).heavy);
+    REQUIRE(!f.poll({true,0,0,0,0,.55f}).heavy);
+    f.poll(neutral);
     REQUIRE(!f.button(Keys::B).roll);
     REQUIRE(!f.button(Keys::RB).attack);
     REQUIRE(f.button(Keys::A).accept);

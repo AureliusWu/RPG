@@ -148,6 +148,16 @@ struct BellRun {
             if(dest==pos&&g.canDepart()&&b.job==Job::Ferry)break;
             int next=g.nextPier(pos,dest);
             if(next==pos||next<0)stuck("no route to objective");
+            if(p.lights&&g.sheet().cleared(next)&&!map.ports[next].refuge()){
+                send({.journal=true});VERIFY(g.mode==Mode::Waybill);
+                if(g.lampPath(next)==LampPath::Clear){
+                    V3 q=billPoint(map,next);
+                    send({.heavy=true,.x=q.x,.y=q.z,.rightClick=true});
+                    VERIFY(g.playing()&&g.pier()==next);++p.bellLights;
+                    continue;
+                }
+                send({.back=true});
+            }
             visit(next);
         }
         if(!g.canDepart()||g.pier()!=map.find(Job::Ferry))stuck("no way out");

@@ -36,7 +36,7 @@ struct Frame {
     static constexpr bool Input::*bindings[]={
         &Input::attack,&Input::heavy,&Input::roll,&Input::parry,&Input::skill,&Input::heal,
         &Input::use,&Input::back,&Input::lock,&Input::up,&Input::down,&Input::accept,&Input::left,
-        &Input::right,&Input::click,&Input::mouseMoved,&Input::help,&Input::journal,&Input::armory,&Input::pad
+        &Input::right,&Input::click,&Input::mouseMoved,&Input::help,&Input::journal,&Input::armory,&Input::pad,&Input::rightClick
     };
     static Frame sample(float elapsed,const Input& in,const Game& game){
         Frame f{elapsed,in.move.x,in.move.z,in.x,in.y,0,state(game)};
@@ -46,7 +46,7 @@ struct Frame {
     }
     bool valid()const{
         return dt>=.002f&&dt<=.1f&&std::abs(mx)<512.f&&std::abs(mz)<512.f&&
-            x>=-1&&x<=1600&&y>=-1&&y<=900&&buttons<(1u<<20);
+            x>=-1&&x<=1600&&y>=-1&&y<=900&&buttons<(1u<<21);
     }
     Input controls()const{
         Input user;

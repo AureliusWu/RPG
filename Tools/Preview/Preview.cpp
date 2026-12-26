@@ -30,7 +30,7 @@ LRESULT CALLBACK procedure(HWND wnd,UINT msg,WPARAM k,LPARAM l){
     if(msg==WM_SETFOCUS)active=true;
     if(msg==WM_GETMINMAXINFO){auto a=reinterpret_cast<MINMAXINFO*>(l);a->ptMinTrackSize={800,480};return 0;}
     if(msg==WM_LBUTTONDOWN){input.attack=true;input.click=true;}
-    if(msg==WM_RBUTTONDOWN)input.heavy=true;
+    if(msg==WM_RBUTTONDOWN)input.heavy=input.rightClick=true;
     if(msg==WM_MBUTTONDOWN)input.lock=true;
     if(msg==WM_MOUSEMOVE)input.mouseMoved=true;
     if(msg==WM_KEYDOWN&&!(l&(1<<30))){

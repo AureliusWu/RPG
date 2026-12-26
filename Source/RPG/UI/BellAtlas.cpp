@@ -115,6 +115,8 @@ void unfolded(Canvas& d,const Game& g){
             g.echo.pin==g.cursor?L"取消标记":L"标记目的地";
     d.rect(1070,673,411,57,amber,.15f);
     d.text(1276,701,action,24,amber);
+    W route=g.lampHint(g.cursor);
+    if(!route.empty())d.text(1276,764,route,19,g.lampPath(g.cursor)==LampPath::Clear?salt:fog);
     d.text(100,799,r.hint,20,salt,-1);
     d.text(100,851,g.gamepad?L"方向键  选地点       A  确认       B  返回":L"方向键  选地点       Enter  确认       M / Esc  返回",18,fog,-1);
     d.text(1480,851,g.gamepad?L"Y    泊岸手记  /  船印":L"B    泊岸手记  /  船印",20,amber,1);

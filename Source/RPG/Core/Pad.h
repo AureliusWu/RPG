@@ -111,6 +111,7 @@ public:
                                            &Input::heal,&Input::use,&Input::lock,&Input::journal,&Input::armory};
             for(int i=0;i<10;i++)if(edge&layout[buttons[i]])in.*action[i]=true;
         }else{
+            if(edge&triggerR)in.heavy=true;
             if(edge&Keys::View)in.journal=true;
             if(edge&Keys::Y)in.armory=true;
             if(edge&Keys::A)in.accept=true;

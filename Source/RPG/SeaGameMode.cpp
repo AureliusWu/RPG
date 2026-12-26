@@ -199,7 +199,7 @@ tide::Input ASeaGameMode::ReadKeys(APlayerController& PC, float DeltaSeconds)
     if (Simulation.playing()) In.move = {Movement(3)-Movement(2), 0, Movement(1)-Movement(0)};
     In.click = Press(EKeys::LeftMouseButton);
     In.attack = In.click;
-    In.heavy = Press(EKeys::RightMouseButton);
+    In.heavy = In.rightClick = Press(EKeys::RightMouseButton);
     In.lock = Press(EKeys::MiddleMouseButton);
     In.back = Press(EKeys::Escape);
     In.help = Press(EKeys::F1);

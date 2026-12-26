@@ -4,6 +4,7 @@
 #include <array>
 
 namespace tide {
+enum class LampPath { None, Here, Busy, Bridge, Blocked, Clear };
 enum class Mode { Title, Run, Rest, Choose, Pause, Guide, Fallen, Victory, Confirm, Journal, Ferry, Offering, Arsenal, Atlas, Request, Riddle, Relics, Log, Cycle, Wake, Waybill, Passage, Letter, Coda, Dusk, Station, Ledger, Postcard, Controls, Charter, Wreck, Refit, Landfall, Pilot, VaultDoor, Survey, Reward, Runes };
 struct Input {
     V3 move{};
@@ -13,6 +14,7 @@ struct Input {
     float x=-1,y=-1;
     bool journal=false,armory=false,pad=false;
     int keyCode=-1,padCode=-1;
+    bool rightClick=false;
 };
 inline constexpr std::array<int,14> usualKeys={22,18,0,3,9,10,28,26,16,17,4,27,12,1};
 inline constexpr std::array<int,10> usualPad={0,1,2,3,4,5,6,7,8,9};
@@ -224,6 +226,9 @@ struct Game {
     bool bearing(V3& target)const;
     std::wstring task()const;
     bool navigating()const;
+    LampPath lampPath(int to)const;
+    std::wstring lampHint(int to)const;
+    void followLights(int to);
     void chartMenu(Input in);
     int chartRows()const;
     int chartHover(float x,float y)const;

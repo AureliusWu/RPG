@@ -137,7 +137,9 @@ void islandPage(Canvas& d,const Game& g){
     d.text(1051,630,L"每湾六处选五，须含红冠守门人。",19,fog,-1);
     bool warp=camp&&lit&&g.run.site<0;
     W action=!open?L"尚未开放":g.run.pin==i?L"取消标记":warp?L"传送至灯台":L"标记目的地";
-    d.text(1052,697,(open?prompt(g):L"")+action,22,brass,-1,true);
+    W route=g.lampHint(i);
+    d.text(1052,route.empty()?697.f:680.f,(open?prompt(g):L"")+action,22,brass,-1,true);
+    if(!route.empty())d.text(1052,722,route,19,g.lampPath(i)==LampPath::Clear?green:fog,-1);
     strip(d,1050,758,455,66,true,green);
     d.text(1277,790,g.gamepad?L"Y     心愿簿":L"B    /    F1      心愿簿",21,white,0,true);
     d.text(95,825,g.gamepad?L"方向键   选点      A   确认      B   返回":L"方向键   选点      单击或 Enter   确认      M / Esc   返回",20,fog,-1);
