@@ -90,7 +90,7 @@ void run(const Session& own,int pass,const fs::path& base,bool extended){
     if(pass==1){
         check(!fs::exists(first),"Title wrote progress");
         button(VK_RETURN);Sleep(1100); // ASH5 victory
-        std::printf("Continue wrote an ASH11 profile = %d\n",int(fs::exists(first)));
+        std::printf("Continue wrote an ASH12 profile = %d\n",int(fs::exists(first)));
         button(VK_RETURN);Sleep(990); // travel to the salt port
         button(VK_RETURN);Sleep(1200); // disembark
         check(read(first).find(" BELLS 0 0 -1 1 ")!=std::string::npos,"ASH5 did not sail into shipyard");
@@ -104,34 +104,42 @@ void run(const Session& own,int pass,const fs::path& base,bool extended){
             button(VK_ESCAPE);current(base,39,0,1);
             button(VK_UP);button(VK_RETURN);current(base,12,2,1);
             button(VK_ESCAPE);button('F');button('B');current(base,12,2,1);button(VK_ESCAPE);
-            check(read(first).find(" EDGE 1 5 10 HOME 0 0 0 END")!=std::string::npos,"Reserve was lost after practice");
+            check(read(first).find(" EDGE 1 5 10 HOME 0 0 0 FORM 0 END")!=std::string::npos,"Reserve was lost after practice");
             std::puts("PASS armory, two battle weapon switches, reserve pin, seventh lesson and exact return.");
             press(own,'D',574);press(own,'W',507);button('E');current(base,2,0,1);
             button('M');current(base,46,0,1);button('K');
             button('M');current(base,49,0,1);button(VK_RETURN);current(base,46,0,1);
             button('E');current(base,47,0,1);button(VK_RETURN);current(base,48,0,1);
             button(VK_ESCAPE);current(base,47,0,1);
-            check(read(first).find(" HOME 0 0 0 END")!=std::string::npos,"Cancel spent currency");
+            check(read(first).find(" HOME 0 0 0 FORM 0 END")!=std::string::npos,"Cancel spent currency");
             button(VK_RETURN);button(VK_DOWN);button(VK_RETURN);current(base,47,1,1);
-            check(read(first).find(" HOME 1 0 1 END")!=std::string::npos,"Workshop not saved");
+            check(read(first).find(" HOME 1 0 1 FORM 0 END")!=std::string::npos,"Workshop not saved");
             button(VK_ESCAPE);current(base,46,0,1);
             button(VK_ESCAPE);current(base,2,0,1);button(VK_ESCAPE);current(base,1,0,1);
             std::puts("PASS walk to lamp, board, map, cancel, build, equip gull, return.");
+            button('B');button(VK_LEFT);current(base,50,0,1);
+            button(VK_UP);button('K');current(base,1,0,1);
+            button('Q');Sleep(976);button('K');button(VK_ESCAPE);current(base,39,0,1);
+            button(VK_UP);button(VK_RETURN);current(base,50,8,1);
+            check(read(first).find(" HOME 1 0 1 FORM 0 END")!=std::string::npos,"Shape trial changed the coast");
+            button(VK_RETURN);current(base,1,0,1);
+            check(read(first).find(" HOME 1 0 1 FORM 8 END")!=std::string::npos,"Dragon was not equipped");
+            std::puts("PASS enter a borrowed shape, try dragon breath, leave without writes, then equip.");
         }
         button(VK_ESCAPE);
         for(int k=0;k<3;k++)button(VK_DOWN);
         button(VK_RETURN);Sleep(300); // save and title
         auto text=read(first);
-        check(text.starts_with("ASH11 1 3 "),"New profile missing");
+        check(text.starts_with("ASH12 1 3 "),"New profile missing");
         check(text.find(" BELLS 0 0 -1 1 0 0 0 0 0 0 0 0 1 0 0 ")!=std::string::npos,"Expected ebb after leaving ship");
         button(VK_RIGHT);button(VK_RETURN);Sleep(740);
-        check(read(second).starts_with("ASH11 1 0 "),"Slot two did not start");
+        check(read(second).starts_with("ASH12 1 0 "),"Slot two did not start");
         check(read(first)==text,"Slot two overwrote slot one");
         std::puts("PASS first launch, real Continue, victory, ebb, map, arsenal and a separate slot.");
     }else if(pass==2){
         std::string untouched=read(first);
         check(!untouched.empty(),"Missing slot one before reload");
-        if(extended)check(untouched.find(" EDGE 1 5 10 HOME 1 0 1 END")!=std::string::npos,"Reserve or helper missing at restart");
+        if(extended)check(untouched.find(" EDGE 1 5 10 HOME 1 0 1 FORM 8 END")!=std::string::npos,"Reserve or helper missing at restart");
         button(VK_RETURN);Sleep(740); // latest save must be second
         if(extended){
             button(VK_ESCAPE);button(VK_UP);button(VK_RETURN); // Controls
@@ -143,7 +151,7 @@ void run(const Session& own,int pass,const fs::path& base,bool extended){
         Sleep(520);focus(own); // auto-pause on focus loss
         current(base,4,0,2);
         auto text=read(second);
-        check(text.starts_with("ASH11 1 0 "),"Second slot was not kept");
+        check(text.starts_with("ASH12 1 0 "),"Second slot was not kept");
         if(extended)check(text.find(" KEYS 25 ")!=std::string::npos,"Key binding was not saved");
         check(untouched==read(first),"Unexpected edit to slot one");
         std::puts("PASS reload, inactive and active messages, slot isolation.");

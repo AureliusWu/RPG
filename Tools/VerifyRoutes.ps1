@@ -19,6 +19,9 @@ $Steps = [ordered]@{
     'home' = 'all 60 bells lights school relay vigil home'
     'home-alt' = 'all 60 bells alternate lights home'
     'emergency' = 'all 60 bells lights relay vigil emergency pace 150'
+    'borrow' = 'all 60 bells lights vigil home school relay trymasks'
+    'echoes' = 'all 60 bells alternate lights vigil masks'
+    'borrow-reload' = 'all 60 bells resume masks'
     'storm' = 'all 60 bells lights nightplus'
     'long' = 'all 60 bells'
     'school' = 'main 60 bells lights school'
@@ -40,6 +43,7 @@ if ($Extra) {
         $Steps["vigil-$hz"] = "main $hz bells lights vigil"
         $Steps["relay-$hz"] = "main $hz bells school relay jitter"
         $Steps["home-$hz"] = "all $hz bells lights relay jitter home"
+        $Steps["borrow-$hz"] = "all $hz bells lights jitter masks"
         $Steps["storm-$hz"] = "all $hz bells lights jitter nightplus"
         $Steps["school-$hz"] = "main $hz bells school jitter"
         $Steps["all-$hz"] = "all $hz bells lights jitter"
@@ -56,7 +60,7 @@ function Invoke-RouteCheck {
     $Code = $LASTEXITCODE
     if ($Code) { Get-Content -LiteralPath $Output -Tail 15; throw "$Name failed with exit $Code" }
     $Lines = Get-Content -LiteralPath $Output
-    $Notes = $Lines | Where-Object {$_ -match '^(?: *ENDING|BELLS total|SHIPS |VAULTS |LAMPS |RELAY |HOUSE |VIGIL |Verified .+ frames)'}
+    $Notes = $Lines | Where-Object {$_ -match '^(?: *ENDING|BELLS total|SHIPS |VAULTS |LAMPS |RELAY |HOUSE |VIGIL |MASK |Verified .+ frames)'}
     $Summary.Add([pscustomobject]@{Case=$Name; Controls=$Options -join ' '; Exit=$Code; Result=$Notes -join ' | '})
     $Summary | ConvertTo-Csv | Where-Object {$_ -notlike '#TYPE *'} | Set-Content -LiteralPath (Join-Path $Results 'checks.csv') -Encoding UTF8
     Write-Output ("PASS {0,-13} {1}" -f $Name, ($Notes | Where-Object {$_ -like 'BELLS total*'}))
@@ -70,10 +74,12 @@ if($Extra){
     & $Tool pairs | Set-Content -LiteralPath (Join-Path $Results 'pairs.csv') -Encoding Ascii
     if ($LASTEXITCODE) { throw 'Paired comparison fixture failed' }
     if ((Import-Csv -LiteralPath (Join-Path $Results 'pairs.csv')).Count -ne 3920) { throw 'Incomplete paired comparison' }
+    & $Tool aspects | Set-Content -LiteralPath (Join-Path $Results 'aspects.csv') -Encoding Ascii
+    if ($LASTEXITCODE -or (Import-Csv -LiteralPath (Join-Path $Results 'aspects.csv')).Count -ne 7840) { throw 'Incomplete shape comparison' }
 }
 foreach ($Name in $Steps.Keys) {
     $Options = $Steps[$Name].Split(' ')
-    if ($Record -and $Name -in 'main','all','long','alt','school','short','storm','relay','home','emergency') {
+    if ($Record -and $Name -in 'main','all','long','alt','school','short','storm','relay','home','emergency','borrow','echoes') {
         $Options += @('record', (Join-Path $Results "$Name.replay"))
     }
     Invoke-RouteCheck -Name $Name -Options $Options

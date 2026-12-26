@@ -2,6 +2,27 @@
 // Reproducible rendering fixtures. --capture exits before loading any profile.
 namespace preview {
 template<class SaveImage> void gallery(Game& g,SaveImage take){
+    g.reset(true);g.enter(Mode::Faces);take(L"keeper.png");
+    for(int i=1;i<=8;i++){
+        g.cursor=i;
+        auto scene=[&](const wchar_t* name){take((std::wstring(name)+std::to_wstring(i)+L".png").c_str());};
+        scene(L"face-");
+        g.tryShape(i);g.update(.02f,{.skill=true});
+        for(int j=0;j<57;j++)g.update(.016f,{});
+        g.hero.act(Act::Heavy,.92f);g.hero.elapsed=.5f;g.hero.hit=true;
+        if(i==6){g.borrow.paired=true;g.borrow.post=g.hero.p+V3{4,0,-4};}
+        g.shapeSwing();g.wearTick(.137f);
+        scene(L"try-");
+        if(i==4){g.enter(Mode::Interlude);scene(L"frozen-");}
+        g.closeSchool();
+        g.save.trip.islands[i-1].cleared|=mark(Throne);g.save.aspect=i;
+        scene(L"aspect-");g.enter(Mode::Run);
+        g.hero.p=g.eye={0,0,5.7f};g.areaTime=0;
+        g.become(i);g.wearTick(.69f);g.hero.dir={-.46f,0,-.888f};
+        if(i==6){g.borrow.paired=true;g.borrow.post=g.hero.p+V3{3.5f,0,-1.85f};}
+        scene(L"guise-");
+        g.borrow={};g.enter(Mode::Faces);
+    }
     g.reset(true);g.save.choice=5;g.save.seals=3;g.save.purse=39579;
     g.enter(Mode::Rest);take(L"call.png");g.boardHome();take(L"empty-deck.png");
     g.houseboat.p=visiting(1);g.houseboat.eye=g.houseboat.p;

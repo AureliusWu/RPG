@@ -46,7 +46,37 @@ struct Pilot : Route {
     bool completionist=false,verbose=false,brute=false,alternate=false,gentle=false,jitter=false;
     bool resume=false,legacy=false,lights=false;
     int islandLights=0,bellLights=0;
-    bool relay=false;
+    bool relay=false,shapes=false,tryMasks=false;
+    int fixedAspect=0;
+    std::array<int,9> borrowings{},quickForms{},strongForms{};
+    void equipMask(int id){
+        if(!shapes||g.save.aspect==id||!g.save.ownsAspect(id))return;
+        if(g.borrow.on()||!g.playing()||g.hero.state!=Act::Idle)return;
+        key({.armory=true});VERIFY(g.mode==Mode::Arsenal);
+        key({.left=true});VERIFY(g.mode==Mode::Faces);
+        pick(id);VERIFY(g.save.aspect==id&&g.playing());checkpoint();
+    }
+    void masks(){
+        key({.armory=true});key({.left=true});VERIFY(g.mode==Mode::Faces);
+        const auto before=g.serialize();
+        for(int id=1;id<=8;id++){
+            key({.down=true});VERIFY(g.cursor==id);
+            key({.heavy=true});VERIFY(g.playing()&&g.practicing());
+            for(int i=0;i<fps*122&&g.playing();i++)key(react(true));
+            if(g.mode!=Mode::Report||!g.school.passed||g.school.defeats!=6){
+                std::fprintf(stderr,"School %d stopped at wave %d, kills %d, mode %d\n",id,g.school.round,g.school.defeats,int(g.mode));
+                stuck("shape drill");
+            }
+            key({.back=true});VERIFY(g.mode==Mode::Faces&&g.serialize()==before);
+        }
+        key({.back=true});key({.back=true});VERIFY(g.playing());
+    }
+    void reportMasks(){
+        for(int i=1;i<=8;++i){
+            std::printf("MASK %d activations %d light %d heavy %d\n",i,borrowings[i],quickForms[i],strongForms[i]);
+            if(!fixedAspect)VERIFY(borrowings[i]&&quickForms[i]+strongForms[i]>0);
+        }
+    }
     int handoffs=0,hitsAfterSwitch=0;
     int restarts=0;
     int weapon=0,decisionMs=0;
@@ -79,7 +109,16 @@ struct Pilot : Route {
         bool changing=relay&&g.playing()&&g.paired()&&!g.practicing()&&g.exchange.offer>0&&g.exchange.primed<=0;
         if(changing&&updates%std::max(1,decisionMs*fps/1000)==0&&!input.roll&&!input.parry&&!input.heal&&!input.use)input.switchArm=true;
         const auto countPet=g.pet.activations,contacts=g.pet.contacts;
+        bool held=g.borrow.on();
+        Act actionBefore=g.hero.state;
         tick(g,input,float(dt));
+        if(shapes&&g.borrow.on()&&!g.practicing()){
+            if(!held)++borrowings[g.borrow.active];
+            if(g.hero.state!=actionBefore){
+                if(g.hero.state==Act::Attack)++quickForms[g.borrow.active];
+                if(g.hero.state==Act::Heavy)++strongForms[g.borrow.active];
+            }
+        }
         if(g.save.house.friendId&&g.mode==Mode::Run&&!g.watching()&&!g.practicing()){
             if(g.pet.activations>countPet)actions[g.save.house.friendId]+=int(g.pet.activations-countPet);
             if(g.pet.contacts>contacts)reached[g.save.house.friendId]+=int(g.pet.contacts-contacts);
@@ -321,6 +360,15 @@ struct Pilot : Route {
             }
         }
         if(!foe)return action;
+        if(g.borrow.on()){
+            int id=g.borrow.active;
+            bool useForce=foe->broken||foe->structure()||foe->role==Role::Bulwark||
+                g.borrow.heat==2||g.borrow.paired||((id==3||id==4||id==7)&&dist>3.4f);
+            const auto& face=aspectOf(id);
+            if(!risky&&g.stamina>=28&&useForce&&dist<face.force.span+.62f)action.heavy=true;
+            else if(!risky&&g.stamina>=13&&dist<face.quick.span+.28f)action.attack=true;
+            return action;
+        }
         if(g.spirit>=g.skillCost()&&dist<5.8f){action.skill=true;return action;}
         if(foe->broken&&dist<(equipped==2?2.78f:3.12f)&&g.stamina>=(equipped==1?40:31)){action.heavy=true;return action;}
         if(!risky){
@@ -446,11 +494,13 @@ struct Pilot : Route {
             choose(g,0);
             VERIFY(g.playing()&&!g.save.won&&g.save.checkpoint==1&&g.land()==0);
         }else run(completionist);
+        if(tryMasks)masks();
         double prelude=g.clock;
         for(int i=1;i<=SeaCount;i++){
             constexpr int secondRoute[]={2,1,5,4,3,7,6,8};
             int sea=alternate?secondRoute[i-1]:i;
             passage(sea);
+            if(i>1)equipMask(fixedAspect?fixedAspect:alternate?secondRoute[i-2]:i-1);
             if(i==1&&weapon){key({.armory=true});pick(weapon);VERIFY(g.save.weapon==weapon);}
             if(i==1&&gentle){key({.back=true});pick(4);pick(0);VERIFY(g.save.trip.gentle);}
             region(sea);VERIFY(g.save.trip.lamps()==i);
@@ -459,7 +509,7 @@ struct Pilot : Route {
             VERIFY(restarts>=SeaCount*11);
             std::printf("%d pause, save, reload and continue checks.\n",restarts);
         }
-        passage(0);king();checkSave();
+        passage(0);equipMask(fixedAspect?fixedAspect:8);king();checkSave();
         if(completionist)VERIFY(g.save.trip.returned()==SeaCount&&g.save.trip.stars()==SeaCount&&g.save.quest>=3);
         VERIFY(g.save.loot==7);
         std::printf("COMPLETE %.2fs, active %.2fs, prelude %.2f, travel %.2f, encounters %.2f (boss %.2f), menus %.2f, falls %.2f. kills %d parries %d deaths %d.\n",
@@ -489,7 +539,7 @@ int inspectTrack(const char* file){
     proof::Playback track;
     VERIFY(track.read(data.data(),data.size()));
     Game g;
-    std::puts("frame,seconds,sea,zone,site,trial,mode,cursor,act,hp,arena,phase,pattern,enemy,tells,shots,course,leg,task,progress,hull,raiders,high,skill,rig,vault,inTrial,alert,onReturn,hook,rune,post,clock,notice,x,z,weapon,watch,round,duty,shade,links,embers,chain,purse,rooms,tuned,mate,workshop,assist,contact,score,cues");
+    std::puts("frame,seconds,sea,zone,site,trial,mode,cursor,act,hp,arena,phase,pattern,enemy,tells,shots,course,leg,task,progress,hull,raiders,high,skill,rig,vault,inTrial,alert,onReturn,hook,rune,post,clock,notice,x,z,weapon,watch,round,duty,shade,links,embers,chain,purse,rooms,tuned,mate,workshop,assist,contact,score,mask,aspect,heat,strokes,paired,trialMask,after,cues");
     while(!track.done()){
         VERIFY(track.step(g));
         const Fighter* lord=nullptr;
@@ -535,6 +585,8 @@ int inspectTrack(const char* file){
             int(w.hasShade),w.links,w.cinders.size(),w.wards);
         std::printf("%d,%u,%u,%d,%d,%u,%u,%d,",g.save.purse,g.save.house.berths,g.save.house.brass,
             g.save.house.friendId,g.aboard()?g.houseboat.station:0,g.pet.activations,g.pet.contacts,g.soundtrack());
+        std::printf("%d,%d,%d,%zu,%d,%d,%.3f,",g.save.aspect,g.borrow.active,g.borrow.heat,
+                    g.borrow.traces.size(),int(g.borrow.paired),g.school.aspect,g.borrow.left);
         for(const auto& cue:g.sounds)std::printf("%s ",cue.c_str());
         std::putchar('\n');
     }
@@ -555,6 +607,11 @@ int campaign(int argc,char** argv){
         if(std::string(argv[i])=="school")school=true;
         if(std::string(argv[i])=="relay")pilot.relay=true;
         if(std::string(argv[i])=="home")pilot.homestead=true;
+        if(std::string(argv[i])=="masks")pilot.shapes=true;
+        if(std::string(argv[i])=="trymasks")pilot.tryMasks=pilot.shapes=true;
+        if(std::string(argv[i])=="mask"&&i+1<argc){
+            pilot.fixedAspect=std::clamp(std::atoi(argv[++i]),1,8);pilot.shapes=true;
+        }
         if(std::string(argv[i])=="emergency")pilot.emergency=pilot.homestead=true;
         if(std::string(argv[i])=="vigil")vigil=bells=true;
         if(std::string(argv[i])=="nightplus")hard=vigil=bells=true;
@@ -583,6 +640,7 @@ int campaign(int argc,char** argv){
     if(bells){BellRun route(pilot,weaponPlan);route.run();}
     if(vigil)NightRunner(pilot).play(hard);
     if(pilot.homestead)pilot.reportDeck();
+    if(pilot.shapes)pilot.reportMasks();
     if(pilot.relay){
         std::printf("RELAY combat switches=%d strikes=%d\n",pilot.handoffs,pilot.hitsAfterSwitch);
         VERIFY(pilot.handoffs>=25&&pilot.hitsAfterSwitch>=4&&pilot.hitsAfterSwitch<=pilot.handoffs);

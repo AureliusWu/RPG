@@ -2,9 +2,11 @@
 // Identical positions, equipment, stats, decision cadence and cooldown on each matchup.
 // A decision interval gates button edges only. Movement/aim still track every tick.
 namespace {
-int compareArms(bool pair=false){
+int compareArms(bool pair=false,bool shapes=false){
+    if(shapes)std::printf("aspect,");
     std::puts("district,score,weapon,decision_ms,offset,ring,clear,seconds,lastHp,lastFlasks,light,heavy,parries,rolls,casts,hits,breaks,followups,tides,heals,interrupted,reserve,switches,relay_hits");
     int failures=0;
+    for(int face=shapes?1:0;face<=(shapes?8:0);++face)
     for(int region:{Breakwater,LookingGlass,Zenith})for(int cadence:{0,100,150,200})for(int arm=0;arm<5;arm++)
     for(int spare=pair?0:-1;spare<(pair?5:0);++spare)
     for(int bells=0;bells<=(region>=Belfry?2:0);bells++)for(int delay=0;delay<std::max(1,60*cadence/1000);++delay){
@@ -18,6 +20,7 @@ int compareArms(bool pair=false){
         g.save.stats={8,8,8};
         g.save.weapon=pilot.weapon=arm;g.save.reserve=spare;
         g.sailTo(region);
+        VERIFY(g.save.ownsAspect(face));g.save.aspect=face;
         int arena=-1;
         auto& r=g.reachMap();
         for(int i=0;i<int(r.ports.size());i++)if(r.ports[i].boss())arena=i;
@@ -60,10 +63,11 @@ int compareArms(bool pair=false){
         }
         VERIFY(g.echo.active<0||!g.playing());
         bool win=g.sheet().cleared(arena);
+        if(shapes)std::printf("%d,",face);
         std::printf("%d,%d,%d,%d,%d,%d,%d,%.3f,%.1f,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d\n",region,
             r.ports[arena].score,arm,cadence,delay,bells,int(win),pilot.whole,lastHP,lastFlasks,
             light,heavy,pilot.parries,rolls,casts,hits,breaks,counters,tides,heals,interrupted,spare,pilot.handoffs,pilot.hitsAfterSwitch);
-        if(!win&&cadence==0&&!bells)failures++;
+        if(!shapes&&!win&&cadence==0&&!bells)failures++;
     }
     return failures!=0;
 }

@@ -24,7 +24,7 @@ void safeProfiles(){
     Game g;
     VERIFY(g.restore(old3)&&g.save.lost==32&&!g.save.won);
     VERIFY(g.restore(old4)&&!g.save.won&&g.save.checkpoint==1&&g.save.weapon==1&&g.save.quest==3);
-    auto data=g.serialize();VERIFY(data.rfind("ASH11 ",0)==0&&g.restore(data));
+    auto data=g.serialize();VERIFY(data.rfind("ASH12 ",0)==0&&g.restore(data));
     auto reject=[&](const Game& invalid){
         VERIFY(!g.restore(invalid.serialize()));
         VERIFY(g.serialize()==data);
@@ -94,6 +94,8 @@ void navigationChecks(){
     tick(g,{.use=true});choose(g,5);hit(400,733);
     VERIFY(g.mode==Mode::Atlas&&g.land()==1&&!g.save.trip.unlocked(8));
     tick(g,{.back=true});tick(g,{.armory=true});tick(g,{.left=true});
+    VERIFY(g.mode==Mode::Faces);tick(g,{.back=true});VERIFY(g.mode==Mode::Arsenal);
+    tick(g,{.right=true});
     VERIFY(g.mode==Mode::Relics);choose(g,3);VERIFY(!g.save.trip.charm&&g.mode==Mode::Relics);
     tick(g,{.right=true});VERIFY(g.mode==Mode::Arsenal);tick(g,{.back=true});
     tick(g,{.back=true});choose(g,4);choose(g,5);
@@ -176,15 +178,15 @@ int checkOldSave(const char* file){
     std::string bytes((std::istreambuf_iterator<char>(f)),std::istreambuf_iterator<char>());
     if(bytes.rfind("\xEF\xBB\xBF",0)==0)bytes.erase(0,3);
     Game original;
-    VERIFY(bytes.size()>5&&bytes.starts_with("ASH")&&((bytes[3]>='3'&&bytes[3]<='9'&&bytes[4]==' ')||bytes.starts_with("ASH10 ")||bytes.starts_with("ASH11 ")));
+    VERIFY(bytes.size()>5&&bytes.starts_with("ASH")&&((bytes[3]>='3'&&bytes[3]<='9'&&bytes[4]==' ')||bytes.starts_with("ASH10 ")||bytes.starts_with("ASH11 ")||bytes.starts_with("ASH12 ")));
     VERIFY(original.restore(bytes)&&original.hasSave);
     std::string after=original.serialize();
-    VERIFY(after.rfind("ASH11 ",0)==0);
+    VERIFY(after.rfind("ASH12 ",0)==0);
     Game copy;VERIFY(copy.restore(after)&&copy.serialize()==after);
     choose(copy,0);choose(original,0);
     VERIFY(original.mode!=Mode::Title&&original.mode==copy.mode&&original.serialize()==copy.serialize());
     VERIFY(original.save.stats==copy.save.stats&&copy.save.cycle==original.save.cycle);
-    std::printf("Imported %.5s into ASH11, reload and continue OK. No files written.\n",bytes.c_str());
+    std::printf("Imported %.5s into ASH12, reload and continue OK. No files written.\n",bytes.c_str());
     return 0;
 }
 void keyTravelChecks(){

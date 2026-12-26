@@ -88,6 +88,8 @@ struct BellRun {
         stuck("battle timeout");
     }
     void arm(){
+        if(g.borrow.on())return;
+        if(p.shapes&&g.below())p.equipMask(p.fixedAspect?p.fixedAspect:1+g.save.bells.place%8);
         int target=preference>=0?preference:g.armed(4)?4:g.armed(3)?3:0;
         if(target==g.save.weapon||!g.armed(target)||g.hero.state!=Act::Idle)return;
         send({.armory=true});

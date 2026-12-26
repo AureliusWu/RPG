@@ -428,6 +428,7 @@ void controlTests(){
 #include "WatchSpec.inl"
 #include "EdgeSpec.inl"
 #include "HouseSpec.inl"
+#include "ShapeSpec.inl"
 
 // Materialise only a state the main executable can actually reach. This
 // helper is not linked into the game or added to distribution archives.
@@ -492,13 +493,14 @@ int waypoint(const char* source,const char* district,const char* path){
 int main(int argc, char** argv)
 {
     if(argc==2&&std::string(argv[1])=="balance")return compareArms();
+    if(argc==2&&std::string(argv[1])=="aspects")return compareArms(false,true);
     if(argc==2&&std::string(argv[1])=="pairs")return compareArms(true);
     if(argc==5&&std::string(argv[1])=="waypoint")return waypoint(argv[2],argv[3],argv[4]);
     if(argc==3&&std::string(argv[1])=="disk")return fileChecks(argv[2]);
     if(argc==3&&std::string(argv[1])=="inspect")return inspectTrack(argv[2]);
     if(argc==3&&std::string(argv[1])=="profile")return checkOldSave(argv[2]);
     if(argc>1)return campaign(argc,argv);
-    harbourChecks();impactSpec();watchChecks();edgeSpecs();houseChecks();companionChecks();
+    harbourChecks();impactSpec();watchChecks();edgeSpecs();houseChecks();companionChecks();borrowedSpec();
     bellChecks();cityChecks();skiffChecks();ruinChecks();lampChecks();schoolChecks();controlTests();
     menus();
     recovery();
