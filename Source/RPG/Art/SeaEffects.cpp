@@ -152,6 +152,7 @@ void seaEffects(const Game& g,Mesh& m){
         if(length(p-g.hero.p)>32||!log.allows(i))continue;
         if(i==Harbour){
             crossing(m,p+mooring,g);pilgrim(m,p+passenger,g);
+            if(g.mailOpen())yard::portLetters(m,p,g);
             if(g.land()==1&&g.save.trip.aftermath){
                 disk(m,p+seventeenth+Y*.118f,1.48f,.082f,fire,34,.08f);
                 yard::greatBell(m,p+seventeenth+Y*1.83f,.91f,fire,.12f*std::sin(t*2));

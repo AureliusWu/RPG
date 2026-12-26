@@ -30,8 +30,11 @@ int Reach::find(Job job)const{
     return -1;
 }
 bool spanOpen(const Crossing& street,const PierRecord& state,int answer){
+    if((state.done&street.required)!=street.required)return false;
     if(street.state==Span::Names||street.state==Span::Pay)
-        return answer==(street.state==Span::Names?2:3)||state.cleared(street.latch);
+        return (answer&3)==(street.state==Span::Names?2:3)||state.cleared(street.latch);
+    if(street.state>=Span::CrewA&&street.state<=Span::CrewC)
+        return (answer&mark(2+int(street.state)-int(Span::CrewA)))||state.cleared(street.latch);
     if(street.latch>=0&&!state.cleared(street.latch))return false;
     switch(street.state){
     case Span::Low:return !state.high;

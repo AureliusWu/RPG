@@ -8,6 +8,8 @@ int Game::nearby()const{
         int i=seaSite();
         if(i<0)return -1;
         V3 p=hero.p-chart(land()).sites[i];
+        if(i==Harbour&&mailOpen()&&length(hero.p-mailPoint())<2.42f)return 15;
+        if(echo.mail)return -1;
         if(i==Harbour&&land()==1&&save.trip.aftermath&&length(p-seventeenth)<2.27f)return 14;
         if(i==Harbour&&length(p-passenger)<2.55f)return 9;
         if(i==Harbour&&length(p-mooring)<2.55f)return 7;
@@ -136,7 +138,7 @@ void Game::menu(Input in){
     if(in.back&&mode==Mode::Rest){enter(Mode::Run);return;}
     if(mode==Mode::Guide&&(in.back||choose||in.help)){enter(previous);return;}
     if(in.back&&mode==Mode::Confirm){enter(Mode::Title);return;}
-    if(in.back&&mode==Mode::Cycle){enter(Mode::Victory);return;}
+    if(in.back&&mode==Mode::Cycle){enter(below()?Mode::Dusk:Mode::Victory);return;}
     if(mode==Mode::Pause&&cursor==2&&(choose||in.left||in.right)){
         volume=std::round(volume*10.f+(in.left?-1:1))/10.f;
         if(volume>1)volume=0;else if(volume<0)volume=1;
@@ -186,7 +188,7 @@ void Game::menu(Input in){
         bool west=(save.seals&1)&&!(save.choice&3);
         save.choice|=(west?1:4)<<cursor;
         cue("level");dirty=true;enter(Mode::Run);
-        message(std::wstring(west?L"霜墓重锤":L"烬羽双刀")+L"已解锁   ·   B 换装   /   M 绘卷",3.7f);
+        message(std::wstring(west?L"霜墓重锤":L"烬羽双刀")+L"已解锁   ·   "+bindLabel(13)+L" 换装   /   "+bindLabel(12)+L" 绘卷",3.7f);
         break;}
     case Mode::Fallen:
         if(cursor==1)save.trip.gentle=true;
@@ -208,7 +210,7 @@ void Game::menu(Input in){
             save.cycle=cycle;save.stats=stats;save.unlocked=unlocked;save.ivory=unlocked;
             reset(false);cue("start");
         }
-        else enter(Mode::Victory);
+        else enter(below()?Mode::Dusk:Mode::Victory);
         break;
     default:break;
     }

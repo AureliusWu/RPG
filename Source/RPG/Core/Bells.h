@@ -8,12 +8,12 @@ constexpr int ReachCount=16, BerthLimit=18;
 constexpr int Breakwater=4, Belfry=5, Zenith=13, LookingGlass=14, HiddenPort=15;
 constexpr float PierSpacing=32.f;
 constexpr V3 seventeenth={0.f,0.f,6.3f};
-constexpr V3 quaySign={-4.6f,0,2.4f}, bellStand={0,0,0};
+constexpr V3 quaySign={4.68f,0,-5.41f}, bellStand={0,0,0};
 enum class Job {
     Dock, Camp, Wheel, Ferry, Hull, Cache, Guard, Hunt, Relay, Choir, Glass, Flare,
-    Tow, Kiln, Ransom, Seal, Wake, Needle, Tower, Mate, Duel, LastBell, Slipway
+    Tow, Kiln, Ransom, Seal, Wake, Needle, Tower, Mate, Duel, LastBell, Slipway, Orrery, Rescue, Carillon, Bastion
 };
-enum class Span { Open, Low, High, Ratchet, Names, Pay, After };
+enum class Span { Open, Low, High, Ratchet, Names, Pay, CrewA, CrewB, CrewC };
 struct Berth {
     int x=0,z=0;
     Job job=Job::Dock;
@@ -29,6 +29,7 @@ struct Crossing {
     int a,b;
     Span state=Span::Open;
     int latch=-1;
+    unsigned required=0;
     int other(int here)const{return a==here?b:b==here?a:-1;}
 };
 struct Reach {
@@ -42,6 +43,9 @@ struct Reach {
     int find(Job j)const;
 };
 const Reach& reach(int index);
+const Reach& cityReach(int index);
+bool echoTask(Job job);
+V3 mirrorStone(int k);
 V3 billPoint(const Reach& area,int i);
 struct PierRecord {
     unsigned done=0,seen=1;
@@ -56,17 +60,39 @@ struct BellBook {
     int finish=0,craft=0;
     std::array<PierRecord,ReachCount> maps{};
     bool opened(int i)const{return i>=0&&i<ReachCount&&(discovered&mark(i));}
-    int stories()const{return int(vows[0]>=2)+int(vows[1]>=2)+int(vows[2]>=2);}
+    bool answered(int who)const{return (gifts&mark(10+who))!=0;}
+    int stories()const{return int(answered(0))+int(answered(1))+int(answered(2));}
+    // A traveller ashore and one at sea can pass a message between them.
+    bool relay(int a,int b)const{return answered(a)&&answered(b)&&vows[a]!=vows[b];}
+    bool defeated(int d)const{
+        const auto& area=reach(d);
+        return opened(d)&&(maps[d].done&area.required)==area.required;
+    }
+};
+struct Returning {
+    const wchar_t *name,*intro,*ending,*token,*bonus;
+};
+const Returning& cargo(int sea);
+struct BellShock {
+    V3 where{};
+    float left=0,duration=0,radius=0;
+    int kind=0;
 };
 struct Resonance {
     int active=-1,step=0,round=0,pin=-1,dialog=0,option=0;
-    bool rematch=false,armed=false,channel=false;
+    bool rematch=false,armed=false,channel=false,mail=false,ward=false;
+    bool protectedFromChime()const{return ward||shieldTime>0;}
     float crest=1,shift=0,age=0,warning=0,pulse=0,melody=0,cool=0;
     V3 object{},trail{};
     unsigned switches=0;
     float rush=0,aimTime=0,shieldTime=0;
     V3 rushDir{};
-    std::vector<V3> memory;
+    std::vector<BellShock> blasts;
+    float delay=0,lastStep=0,shutter=0,respite=0,helpTime=0;
+    int stumbles=0,chorus=0,ending=0,door=-1;
+    float doorTime=0;
+    unsigned notes=0;
+    V3 feint{},recall{},captive{};
 };
 bool spanOpen(const Crossing& street,const PierRecord& state,int answer);
 bool pierFloor(const Reach& r,const PierRecord& state,int answer,V3 p);
@@ -74,10 +100,9 @@ float pierHeight(const Reach& r,const PierRecord& state,V3 p);
 int shortestPier(const Reach& r,const PierRecord& state,int answer,int from,int to,bool anyTide);
 constexpr V3 sideBell={0,0,5.24f};
 constexpr V3 wardPost(int which){return which?V3{4.6f,0,-2.2f}:V3{-4.6f,0,2.2f};}
-constexpr int maxDistrict=Breakwater; // Highest open district in the first playable build.
+constexpr int maxDistrict=HiddenPort;
 struct Game;
 V3 catchPoint(int id,bool high);
 void buildWharf(int area,Mesh& m);
 void wharfLive(const Game& g,Mesh& m);
-void bellActor(const Game& g,Mesh& m);
 }

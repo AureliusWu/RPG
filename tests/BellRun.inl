@@ -63,7 +63,7 @@ struct BellRun {
         for(int tickNo=0;tickNo<p.fps*280;++tickNo){
             if(!g.playing()||g.echo.active<0){
                 if(p.verbose||b.boss())std::printf("  %d:%d job=%d score=%d %s in %.2fs HP=%.1f flasks=%d\n",g.save.bells.place,at,
-                    int(b.job),b.score,g.playing()?"clear":"died",p.whole-began,g.hero.health,g.flasks);
+                    int(b.job),b.score,g.playing()||g.mode==Mode::Dusk?"clear":"died",p.whole-began,g.hero.health,g.flasks);
                 if(g.playing()){
                     VERIFY(g.sheet().cleared(at));p.checkpoint();battles++;
                 }
@@ -135,12 +135,14 @@ struct BellRun {
                 walk(b.pos());p.checkpoint();
             }
             if(!g.sheet().cleared(pos)&&(b.job==Job::Wheel||b.job==Job::Cache)){
-                send({.use=true});VERIFY(g.sheet().cleared(pos));p.checkpoint();
+                send({.use=true});
+                if(g.echo.door>=0)for(int t=0;t<p.fps*2&&g.echo.door>=0;t++)send();
+                VERIFY(g.sheet().cleared(pos));p.checkpoint();
                 if(p.resume&&b.job==Job::Wheel){p.resumeRun();lastShop=-1;continue;}
             }
             if(p.completionist&&!g.sheet().cleared(pos)&&b.job==Job::Mate){
                 send({.use=true});VERIFY(g.mode==Mode::Letter);
-                p.pick(p.alternate?1:0);p.checkpoint();
+                p.pick(p.alternate&&g.rows()>1?1:0);p.checkpoint();
             }
             int dest=goal();
             if(dest==pos&&g.canDepart()&&b.job==Job::Ferry)break;
@@ -159,6 +161,44 @@ struct BellRun {
         std::printf("  district %d time %.1f travel %.1f encounters %.1f kills %d deaths %d shifts %d trials %d HP %.0f\n",id,
             p.whole-start,explore-oldWalk,active-oldActive,g.save.kills-kills,g.save.deaths-oldDeaths,bells-oldBells,battles-oldBattles,g.hero.health);
     }
+    void ashore(){
+        double began=p.whole;
+        int first=g.save.bells.place;
+        auto& map=g.reachMap();
+        auto safe=map.ports[g.sheet().rest].pos();
+        walk(safe+wardPost(0));send({.use=true});VERIFY(g.mode==Mode::Passage);
+        p.pick(0);VERIFY(g.frontier()&&g.mailOpen());
+        for(int i=1;i<=SeaCount;i++){
+            if(g.land()!=i)p.passage(i);
+            auto base=chart(i).sites[Harbour];
+            p.approach(base+quaySign);send({.use=true});
+            VERIFY(g.mode==Mode::Postcard);
+            p.pick(0);VERIFY(g.echo.mail);
+            for(int sec=0;sec<90*p.fps&&g.playing();sec++){
+                auto in=p.react(false);
+                auto gap=g.mailPoint()-g.hero.p;
+                if(!in.roll&&!in.parry&&!in.heal){
+                    in.move=gap;in.use=length(gap)<.35f;
+                }
+                send(in);
+            }
+            VERIFY(g.mode==Mode::Postcard&&(g.save.bells.post&mark(i-1)));
+            p.pick(0);p.checkpoint();
+        }
+        p.passage(1);p.approach(chart(1).sites[Harbour]+seventeenth);
+        send({.use=true});VERIFY(g.mode==Mode::Wake);p.pick(0);
+        VERIFY(g.below()&&g.save.bells.place==first);
+        send({.journal=true});send({.armory=true});VERIFY(g.mode==Mode::Ledger);
+        p.pick(p.alternate?9:5);send({.back=true});send({.back=true});
+        VERIFY(g.playing()&&g.save.bells.craft==(p.alternate?7:3));
+        std::printf("  all eight return cargoes, craft %d, %.2fs\n",g.save.bells.craft,p.whole-began);
+    }
+    void destination(int branch){
+        send({.use=true});
+        if(g.mode!=Mode::Station)stuck("no terminal");
+        p.pick(branch);
+        VERIFY(g.below()&&g.save.bells.place==Zenith+branch);
+    }
     void run(){
         double start=p.whole;
         VERIFY(g.mode==Mode::Victory);
@@ -166,11 +206,29 @@ struct BellRun {
         VERIFY(g.mode==Mode::Wake&&g.land()==1&&g.save.trip.aftermath);
         p.pick(0);
         VERIFY(g.below()&&g.pier()==0);
-        for(int i=0;i<=maxDistrict;++i){
+        for(int i=0;i<=12;++i){
             VERIFY(g.save.bells.place==i);
+            if(i==Belfry&&p.completionist)ashore();
             area();
-            if(i<maxDistrict)send({.use=true});
+            if(i<12)send({.use=true});
         }
+        if(p.completionist){
+            destination(p.alternate?2:1);area();
+            destination(p.alternate?1:2);area();
+        }
+        destination(0);area();
+        for(int i=0;i<5;i++){
+            send({.use=true});VERIFY(g.mode==Mode::Coda);p.pick(p.alternate?1:0);
+            VERIFY(g.echo.ending==(p.alternate?2:1));battle();
+            if(g.mode==Mode::Dusk)break;
+            if(g.mode!=Mode::Fallen)stuck("no ending");
+            p.revive();area();
+        }
+        VERIFY(g.mode==Mode::Dusk&&g.save.bells.finish==(p.alternate?2:1));
+        VERIFY(g.save.bells.stories()==(p.completionist?3:0));
+        if(p.completionist)VERIFY(g.save.bells.post==255&&g.save.bells.defeated(HiddenPort)&&g.save.bells.defeated(LookingGlass));
+        p.checkpoint();
+        std::printf("  ENDING %d letters %d post %x loaded %d\n",g.save.bells.finish,g.save.bells.stories(),g.save.bells.post,p.restarts);
         std::printf("BELLS total %.2fs encounters %.2f travel %.2f choices %.2f areas %d battles %d tide switches %d deaths %d kills %d\n",
             p.whole-start,active,explore,choices,finished,battles,bells,g.save.deaths,g.save.kills);
     }

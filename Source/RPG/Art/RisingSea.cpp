@@ -30,7 +30,7 @@ void spans(const Game& g,Mesh& m,const Swatch& c){
         if(length(mid-g.hero.p)>36)continue;
         V3 axis=unit(b.pos()-a.pos()),side=cross(Y,axis);
         V3 first=a.pos()+axis*a.size(),last=b.pos()-axis*b.size();
-        bool opened=spanOpen(link,g.sheet(),g.saltChoice());
+        bool opened=spanOpen(link,g.sheet(),g.passageKey());
         const bool high=link.state==Span::High,low=link.state==Span::Low;
         const float dist=length(last-first);
         float drop=high?(tide*2.91f-2.18f):low?-1.32f:0;
@@ -95,6 +95,7 @@ void wharfLive(const Game& g,Mesh& m){
     const auto& r=g.reachMap();const auto& page=g.sheet();
     const float t=g.worldTime;
     surface(m,g.hero.p,c,t,g.echo.crest);spans(g,m,c);
+    if(g.save.bells.place>=Belfry)skyMotion(m,g,c);
     for(int i=0;i<int(r.ports.size());i++){
         auto& b=r.ports[i];V3 p=b.pos();
         if(length(g.hero.p-p)>30.f)continue;
@@ -112,7 +113,7 @@ void wharfLive(const Game& g,Mesh& m){
             ship(m,p+X*5.11f-Z*2.4f,.77f,.32f,c,true);
             hullMark(m,p+Y*.099f,2.78f,g.canDepart()?foam:c.trim);
         }else if(b.job==Job::Mate){
-            ferryman(m,p,t,ready);disk(m,p+Y*.08f,1.49f,.064f,foam);
+            passengerModel(m,p,t,b.score%3,g.save.bells.vows[b.score%3],false);disk(m,p+Y*.08f,1.49f,.064f,foam);
         }else if(!ready&&b.job==Job::Wheel){
             m.rod(p,p+Y*.86f,.72f,.6f,c.base,8);
             for(int j=0;j<4;j++)m.rod(p+Y*.65f,p+Y*.68f+ray(t*.24f+j*tau/4)*1.44f,.081f,.066f,gilt,6);
@@ -122,16 +123,19 @@ void wharfLive(const Game& g,Mesh& m){
             m.box(p+Y*.35f,{1.74f,.68f,.96f},c.deck);
             for(float s:{-1.f,1.f})m.box(p+X*.52f*s+Y*.35f,{.105f,.82f,1.08f},gilt);
             gem(m,p+Y*1.41f,.146f,.52f,fire);
-        }else if(b.job!=Job::Slipway){
+        }else if(b.job==Job::Slipway){
+            lift(m,p,c,t,g.save.bells.opened(b.score));
+        }else{
             bool striking=g.echo.shift>0||g.echo.pulse>.82f;
             dial(m,p,t,g.echo.active==i?.58f:1.f,page.high?foam:fire,striking);
-            if(b.boss()&&ready)shrine(m,p+wardPost(0),0xffb191ee);
-            if(g.echo.active==i){
+            if(b.boss()&&ready&&g.echo.active<0)shrine(m,p+wardPost(0),0xffb191ee);
+            if(g.echo.active==i&&(!g.echo.armed||(b.job!=Job::Carillon&&b.job!=Job::Orrery))){
                 for(float s:{-1.f,1.f})dial(m,p+Z*(s*7.f),t,.74f,page.high?foam:fire,striking);
             }
         }
     }
     if(g.echo.active>=0){
+        if(g.save.bells.place>=Belfry)clockSignals(m,g);
         if(g.echo.armed){
             V3 q=g.bellTarget();
             disk(m,q+Y*.132f,1.82f,.106f,foam,32,.064f);

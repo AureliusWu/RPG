@@ -79,6 +79,8 @@ void belledKnight(Mesh& m,const Game& g,const Fighter& f){
     if(f.role==Role::Chainhand||f.role==Role::Mariner){
         diver(m,f,t,f.lord());
         scale=f.lord()?1.f:.68f;
+    }else if(f.role==Role::Cantor){
+        chorister(m,g,f);
     }else if(f.structure()){
         marineModel(m,f,g);return;
     }else{
@@ -105,14 +107,16 @@ void belledKnight(Mesh& m,const Game& g,const Fighter& f){
         }else if(f.role==Role::Scribe||f.role==Role::Widow){
             for(int i=0;i<5;i++)gem(m,at+ray(t+i*tau/5)*.94f,.083f,.36f,i%2?0xfff598ad:pearl);
             m.rod(at,at+Y*.48f,.83f,.12f,cloth,9);
+        }else if(mirror){
+            scale=1.26f;
+            brokenMirror(m,g,f);
         }else{
-            if(mirror){scale=1.26f;at=Y*1.69f+Z*.33f;}
-            orbit(m,at,X*1.38f,Y*1.38f,.072f,mirror?foam:gilt,18,.13f);
+            orbit(m,at,X*1.38f,Y*1.38f,.072f,gilt,18,.13f);
             int n=f.lord()?7:3;
             for(int i=0;i<n;++i){
                 float a=(i-(n-1)*.5f)*.48f+.16f*std::sin(g.worldTime);
                 V3 pos=at+(X*std::sin(a)+Y*std::cos(a))*1.66f;
-                greatBell(m,pos,.37f,mirror?foam:fire);
+                greatBell(m,pos,.37f,fire);
             }
         }
     }

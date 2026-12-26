@@ -259,6 +259,7 @@ void drawHud(Canvas& d,const Game& g){
         label(ferry.x,ferry.y,L"摆渡人",19,teal);
     }
     label(54,806,g.bindLabel(13)+L"   "+weapons[g.save.weapon],19,g.weaponFlow>0?teal:gold,-1);
+    if(g.save.bells.craft)label(54,743,W(L"船印   ")+cargo(g.save.bells.craft).token,17,teal,-1);
     if(g.save.trip.charm)label(54,774,W(L"护符   ")+legend(g.save.trip.charm).charm,17,teal,-1);
     if(g.ashHere()&&!g.cryptActive){
         V3 v=proj(g.save.grave);
@@ -279,6 +280,7 @@ void drawHud(Canvas& d,const Game& g){
         if(use==7||use==12)s=L"E     远航  /  八海航图";
         if(use==9)s=L"E     交谈    ·    "+W(legend(g.land()).npc);
         if(use==10)s=L"E     检查机关";
+        if(use==15)s=g.echo.mail?L"E     收回信标":L"E     港口邮筒";
         if(use==14)s=L"E     听船底的钟声";
         if(use==13)s=L"E     归钟    /    回看结局";
         if(use==11)s=chart(g.land()).trials[g.run.site]==Trial::Circuit?L"E     敲响铜钟":g.run.carrying?L"E     送入灯火":L"E     拾取灯火";

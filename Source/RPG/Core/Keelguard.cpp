@@ -52,6 +52,8 @@ void Game::bellBait(Fighter& f){
     f.act(Act::Windup,1.49f);f.variant=2;
     cue("roar");shake=.42f;
     if(f.role==R::Mariner)message(f.phase==2?L"主锚已松动  ·  把金线引向白桩，或在钟旁换潮":L"断链  ·  收锚后还会横扫，请留意脚下",3.1f);
+    if(f.role==R::Double){message(L"自己踏入白镜出刀，再闪离落点。倒影将承受这一击。",3.3f);cue("glass");}
+    if(f.role==R::Cantor){message(L"鸣钟换潮获得护盾，可抵消一次迟来的钟锤。",3.3f);cue("peal");}
     wave(f.p,0xffef8b5a,4.2f,.53f);
 }
 void Game::bellBlow(Fighter& f){
@@ -90,8 +92,9 @@ void Game::bellBlow(Fighter& f){
     }else attackPattern(f);
 }
 void Game::bellAI(Fighter& f,float dt){
-    f.elapsed+=dt;
     if(f.health<=0)return;
+    if(f.shift>0){f.shift=std::max(0.f,f.shift-dt);f.moving=0;return;}
+    f.elapsed+=dt;
     f.flash=std::max(0.f,f.flash-6*dt);f.cool=std::max(0.f,f.cool-dt);
     f.stagger=std::max(0.f,f.stagger-6*dt);f.moving=0;
     if(f.structure())return;

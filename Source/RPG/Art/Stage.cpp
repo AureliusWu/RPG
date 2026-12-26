@@ -90,11 +90,17 @@ namespace {
 void showThrough(const Game& g,const Mesh& world,size_t begin,size_t end,Mesh& front){
     if(g.hero.health<=0)return;
     bool masked=g.below()&&g.pier()>=0&&length(g.hero.p-g.reachMap().ports[g.pier()].pos())<2.8f;
+    if(g.below()&&g.save.bells.place>=Belfry&&g.pier()>=0){
+        auto& berth=g.reachMap().ports[g.pier()];
+        V3 local=g.hero.p-berth.pos();
+        masked|=std::abs(local.x)>berth.size()-1.61f||std::abs(local.z)>berth.size()-1.61f;
+        if(g.echo.armed)masked|=length(g.hero.p-g.bellTarget())<3.1f;
+    }
     for(const Fighter& foe:g.mobs){
         if(foe.health<=0&&foe.elapsed>.78f)continue;
         const V3 gap=foe.p-g.hero.p;
         const bool large=foe.major()||foe.kind==Kind::Boss;
-        if(gap.z<-.3f||gap.z>(large?5.4f:3.2f)||std::abs(gap.x)>(large?2.64f:1.31f))continue;
+        if(gap.z<-.3f||gap.z>(foe.role==Role::Cantor?7.2f:large?5.4f:3.2f)||std::abs(gap.x)>(foe.role==Role::Cantor?3.9f:large?2.64f:1.31f))continue;
         masked=true;break;
     }
     if(!masked)return;

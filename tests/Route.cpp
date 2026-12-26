@@ -418,15 +418,42 @@ void controlTests(){
 #include "Crossing.inl"
 #include "Harbour.inl"
 #include "BellSpec.inl"
+#include "CitySpec.inl"
+
+// Materialise only a state the main executable can actually reach. This
+// helper is not linked into the game or added to distribution archives.
+int waypoint(const char* source,const char* district,const char* path){
+    int d=std::atoi(district);
+    std::ifstream read(source,std::ios::binary);
+    if(!read||d<0||d>maxDistrict||std::filesystem::exists(path))return 2;
+    std::string raw(std::istreambuf_iterator<char>(read),{});
+    proof::Playback player;
+    VERIFY(player.read(raw.data(),raw.size()));
+    Game g;
+    while(!player.done()){
+        VERIFY(player.step(g));
+        if(!g.playing()||g.save.bells.place!=d||g.echo.active>=0)continue;
+        Game loaded;
+        VERIFY(loaded.restore(g.serialize()));choose(loaded,0);
+        VERIFY(loaded.playing()&&loaded.save.bells.place==d&&loaded.sheet().rest==g.sheet().rest);
+        VERIFY(loaded.serialize()==g.serialize());
+        std::ofstream file(path,std::ios::binary);file<<g.serialize();file.close();
+        VERIFY(file.good());
+        std::printf("Verified arrival at %d after %zu inputs (%.3fs)\n",d,player.index,player.elapsed);
+        return 0;
+    }
+    return 3;
+}
 
 int main(int argc, char** argv)
 {
+    if(argc==5&&std::string(argv[1])=="waypoint")return waypoint(argv[2],argv[3],argv[4]);
     if(argc==3&&std::string(argv[1])=="disk")return fileChecks(argv[2]);
     if(argc==3&&std::string(argv[1])=="inspect")return inspectTrack(argv[2]);
     if(argc==3&&std::string(argv[1])=="profile")return checkOldSave(argv[2]);
     if(argc>1)return campaign(argc,argv);
     harbourChecks();
-    bellChecks();controlTests();
+    bellChecks();cityChecks();controlTests();
     menus();
     recovery();
     defense();

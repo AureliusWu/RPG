@@ -137,6 +137,7 @@ void buildWharf(int area,Mesh& m){
         shellFloor(m,b,c,area,rand);
         if(area<Belfry)quayDress(m,b,c,area,k);
         if(area<Belfry)slips(m,b.pos(),c,r0,area,k);
+        else clockCity(m,b,c,area,k);
     }
 }
 }

@@ -4,17 +4,20 @@ namespace tide {
 namespace {
 enum class Response { None, Reflect, Dodge };
 Response threat(const Game& g){
-    if(g.inv>.11f)return Response::None;
+    if(g.inv>.11f||g.echo.ward)return Response::None;
     V3 p=g.hero.p;
     for(const auto& h:g.run.dangers){
         if(h.life<=.28f&&h.life>=-h.linger&&hazardCovers(h,p))return Response::Dodge;
+    }
+    if(g.echo.shieldTime<=0)for(const auto& hit:g.echo.blasts){
+        if(hit.kind!=1&&hit.left>0&&hit.left<=.31f&&length(hit.where-p)<=hit.radius)return Response::Dodge;
     }
     bool reflect=false;
     for(const auto& foe:g.mobs){
         if(foe.health<=0||!foe.alert)continue;
         bool ready=foe.state==Act::Windup||(!foe.hit&&foe.state==Act::Attack);
         if(!ready||foe.kind==Kind::Archer)continue;
-        float remaining=(foe.state==Act::Windup?foe.duration:0)-foe.elapsed+.085f;
+        float remaining=(foe.state==Act::Windup?foe.duration:0)-foe.elapsed+.085f+std::max(0.f,foe.shift);
         V3 d=p-foe.p;
         if(foe.pattern==Pattern::Wheel&&length(d)<(foe.major()?5.2f:3.75f)&&remaining<.28f)return Response::Dodge;
         if(remaining>.219f)continue;

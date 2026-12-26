@@ -142,7 +142,7 @@ void Game::control(float dt,Input in){
         }
         locked=next;cue("click");
     }
-    if(regen<=0)stamina=std::min(maxStamina(),stamina+dt*(perk(8)?55.f:38.f));
+    if(regen<=0)stamina=std::min(maxStamina(),stamina+dt*((perk(8)?55.f:38.f)+(save.bells.craft==3?10.f:0.f)));
     V3 dir=unit(in.move);float pace=std::min(length(in.move),1.f);bool walk=pace>.01f;
     h.elapsed+=dt;
     if(!h.hit){
@@ -226,6 +226,7 @@ void Game::control(float dt,Input in){
     else if(h.state==Act::Heal)move(h,dir*dt*1.2f);
 }
 void Game::swing(){
+    echoSwing();
     bool heavy=hero.state==Act::Heavy,skill=hero.state==Act::Skill;
     float damage=(heavy?47.f:skill?78.f:combo==2?33.f:21.f)*(1+.145f*save.stats[1]);
     bool hammer=save.weapon==1,twins=save.weapon==2;
@@ -277,6 +278,7 @@ void Game::strike(Fighter& f,float damage,float poise,V3 dir){
     }
     if(f.structure()&&hero.state==Act::Heavy)damage*=1.62f;
     if(f.structure()&&damage>=180&&hero.state!=Act::Heavy)damage*=1.6f;
+    if(hero.state==Act::Heavy&&save.bells.craft==2)poise*=1.25f;
     int points=int(std::round(damage*(critical?1.85f:1.f)));
     f.health=std::max(0.f,f.health-points);f.flash=1;f.stagger+=poise;f.alert=true;
     if(hero.state!=Act::Skill)spirit=std::min(100.f,spirit+(perk(4)?19.f:12.f));
@@ -313,16 +315,23 @@ void Game::strike(Fighter& f,float damage,float poise,V3 dir){
 void Game::hurt(Fighter* source,int damage,V3 from,bool blockable){
     if(inv>0){
         if(hero.state==Act::Dodge&&!hero.hit&&hero.elapsed<.24f){
+            if(save.bells.craft==5)hero.health=std::min(hero.cap,hero.health+10);
             hero.hit=true;dodgeGlow=.61f;if(save.weapon==4||save.weapon==0)weaponFlow=1.32f;
             stamina=std::min(maxStamina(),stamina+18);spirit=std::min(100.f,spirit+((save.bells.gifts&mark(9))?24.f:14.f));
             wave(hero.p,0xff87edfe,1.77f,.34f);cue("pickup");
         }
         return;
     }
+    if(echo.ward&&echo.ending){
+        echo.ward=false;inv=.56f;
+        wave(hero.p,0xffaeffde,3.46f,.45f);cue("shrine");
+        message(L"无名港的船替你挡下了这一击。",2.f);return;
+    }
     if(blockable&&hero.state==Act::Parry&&hero.elapsed<.255f){
         if(source){source->act(Act::Stun,1.72f);source->broken=true;source->stagger=0;}
         hero.act(Act::Idle,1);inv=.4f;parryGlow=.52f;
         if(save.weapon==0||save.weapon==3)weaponFlow=1.65f;
+        if(save.bells.craft==1)hero.health=std::min(hero.cap,hero.health+8);
         stamina=maxStamina();spirit=std::min(100.f,spirit+46);
         if(charm(1)){
             if(hero.health>=hero.cap)spirit=std::min(100.f,spirit+10);
@@ -333,6 +342,7 @@ void Game::hurt(Fighter* source,int damage,V3 from,bool blockable){
         wave(hero.p,0xff92ffee,2.5f,.42f);return;
     }
     float scale=save.trip.gentle?.58f:1.f;
+    if(save.bells.craft==8&&hero.health<hero.cap*.5f)scale*=.85f;
     if(charm(4)&&veil){
         scale*=.3f;veil=false;spirit=std::min(100.f,spirit+15);wave(hero.p,0xff8af9ff,2.6f,.35f);
     }
@@ -355,7 +365,9 @@ void Game::hurt(Fighter* source,int damage,V3 from,bool blockable){
         save.grave=cryptActive?boatman+V3{1.f,0,-1.f}:hero.p;save.purse=0;
         if(below()){
             if(reachMap().locate(save.grave)<0)save.grave=reachMap().ports[reachMap().nearest(save.grave)].pos();
-            if(arena)lesson=L"堤上的白桩能截下锚链。利用收链的空当，靠近重击。";
+            if(arena)lesson=save.bells.place==Breakwater?L"白桩能截下锚链。利用收链的空当，靠近重击。":
+                save.bells.place==LookingGlass?L"第一刀会引来回声。在白镜附近出手再撤走，让倒影替你受击。":
+                L"换潮后的护盾能挡住一次钟锤。把唱钟人引到你脚下的圆圈内。";
         }
         enter(Mode::Fallen);cue("death");dirty=true;
     }

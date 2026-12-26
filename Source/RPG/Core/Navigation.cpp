@@ -60,6 +60,7 @@ int Game::guideStep(int goal)const{
 }
 bool Game::bearing(V3& target)const{
     if(!save.trip.tracker||arena||cryptActive)return false;
+    if(echo.mail){target=mailPoint();return length(target-hero.p)>1.4f;}
     if(below()){target=routeMark();return length(target-hero.p)>1.4f;}
     if(!frontier()){
         if(save.seals==3){
@@ -98,6 +99,8 @@ void Game::refreshPin(){
 }
 std::wstring Game::task()const{
     if(below())return objective();
+    if(echo.mail)return std::wstring(cargo(land()).name)+L"    "+std::to_wstring(echo.step)+L" / "+std::to_wstring(mailCount());
+    if(mailOpen()&&zone==Harbour&&!(save.bells.post&mark(land()-1)))return L"归岸来信    ·    港口东北的邮筒";
     if(save.trip.aftermath&&land()==1&&zone==Harbour)return L"第十七声钟    ·    南侧的空船";
     using W=std::wstring;
     if(!frontier()){
@@ -127,7 +130,8 @@ void Game::embark(int sea,int camp){
     save.trip.sea=sea;save.checkpoint=1;
     if(sea)log().camp=camp;
     reset(false);cue("start");
-    if(sea)message(L"每湾点亮五处，须含守门人   ·   打开绘卷选路",4.2f);
+    if(mailOpen()&&!(save.bells.post&mark(land()-1)))message(L"归岸来信   ·   "+std::wstring(cargo(land()).name)+L"   /   东北侧邮筒",4.2f);
+    else if(sea)message(L"每湾点亮五处，须含守门人   ·   打开绘卷选路",4.2f);
     else message(seaComplete()?L"城门已开   ·   向北敲响归钟":L"可在北桥的星盘前继续远航",3.f);
 }
 void Game::challengeAgain(int sea){

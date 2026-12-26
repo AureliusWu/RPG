@@ -89,5 +89,62 @@ template<class SaveImage> void gallery(Game& g,SaveImage take){
     Fighter& mariner=g.mobs[0];mariner.pattern=Pattern::Charge;mariner.phase=2;
     mariner.act(Act::Windup,1);mariner.elapsed=.57f;
     take(L"catch.png");
+    auto& book=g.save.bells;
+    book.discovered=mark(ReachCount)-1;book.gifts=3;g.save.weapon=3;
+    book.maps[Breakwater].done=reach(Breakwater).required;
+    auto stage=[&](int district,int idx){
+        g.sailTo(district);
+        g.hero.p=g.eye=g.reachMap().ports[idx].pos()+V3{1.7f,0,2.79f};
+        g.zone=idx;g.worldTime=6.7f;g.areaTime=g.msgTime=0;
+    };
+    for(int i=Belfry;i<ReachCount;i++){
+        stage(i,0);take((L"arrive"+std::to_wstring(i)+L".png").c_str());
+        g.enter(Mode::Waybill);g.cursor=g.bellGoal();
+        take((L"atlas"+std::to_wstring(i)+L".png").c_str());
+    }
+    stage(5,1);take(L"elevator.png");
+    for(Job job:{Job::Choir,Job::Needle,Job::Orrery,Job::Carillon,Job::Rescue}){
+        for(int i=Belfry;i<ReachCount;i++){
+            int id=reach(i).find(job);
+            if(id<0)continue;
+            stage(i,id);g.bellFight(id);g.msgTime=g.areaTime=0;
+            if(job==Job::Choir){
+                g.hero.p=g.clockTarget();g.tryNote();
+                g.hero.p=g.eye=g.center()+V3{.83f,0,1.23f};g.echo.delay*=.52f;take(L"choir.png");
+            }else if(job==Job::Rescue){
+                g.hero.p=g.clockTarget();g.tryNote();
+                g.hero.p=g.eye=g.center()+V3{1.5f,0,2.f};
+                g.echo.captive=g.hero.p+V3{1.4f,0,-.61f};take(L"rescue.png");
+            }else if(job==Job::Needle){
+                g.echoMark(g.hero.p,1.32f,3.63f,0);g.strikingClock(1.08f);take(L"needle.png");
+            }else if(job==Job::Orrery)take(L"orrery.png");
+            else{g.echo.step=2;take(L"carillon.png");}
+            break;
+        }
+    }
+    g.save.weapon=4;
+    for(int i:{LookingGlass,Zenith}){
+        int id=reach(i).find(i==Zenith?Job::LastBell:Job::Duel);
+        stage(i,id);g.bellFight(id);g.areaTime=g.msgTime=0;
+        auto& enemy=g.mobs.front();enemy.phase=3;enemy.health=enemy.cap*.28f;
+        enemy.dir=unit(g.hero.p-enemy.p);enemy.pattern=Pattern::Sweep;
+        enemy.act(Act::Windup,1.2f);enemy.elapsed=.63f;g.locked=0;
+        g.echoMark(g.hero.p+V3{-.84f,0,-.7f},1.83f,3.71f,2);
+        g.echoMark(g.center()+V3{6,0,-3},2.13f,3.85f,2);g.strikingClock(.79f);
+        take(i==Zenith?L"cantor.png":L"mirror.png");
+    }
+    stage(5,3);g.ledgerOffer(2);take(L"offer.png");
+    book.vows={3,2,2};book.gifts|=mark(12);
+    stage(10,0);g.ledgerOffer(5);take(L"response.png");
+    g.openLedger();g.cursor=2;take(L"ledger.png");g.cursor=7;take(L"cargo.png");
+    g.openPassage();take(L"passage.png");
+    g.enter(Mode::Station);take(L"station.png");
+    stage(Zenith,0);g.sheet().done=g.reachMap().required;
+    g.enter(Mode::Coda);take(L"coda.png");
+    g.beginFarewell(1);g.msgTime=0;take(L"lastboat.png");
+    g.finishStory();take(L"ending.png");
+    g.embark(1,Harbour);g.areaTime=g.msgTime=0;take(L"home.png");
+    g.enter(Mode::Postcard);take(L"postcard.png");g.readPostcard(0);take(L"mail.png");
+    book.finish=2;g.echo.mail=false;g.msgTime=0;take(L"lanterns.png");
 }
 }

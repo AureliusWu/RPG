@@ -4,7 +4,7 @@
 #include <array>
 
 namespace tide {
-enum class Mode { Title, Run, Rest, Choose, Pause, Guide, Fallen, Victory, Confirm, Journal, Ferry, Offering, Arsenal, Atlas, Request, Riddle, Relics, Log, Cycle, Wake, Waybill, Passage, Letter, Coda, Dusk, Controls, Profiles };
+enum class Mode { Title, Run, Rest, Choose, Pause, Guide, Fallen, Victory, Confirm, Journal, Ferry, Offering, Arsenal, Atlas, Request, Riddle, Relics, Log, Cycle, Wake, Waybill, Passage, Letter, Coda, Dusk, Station, Ledger, Postcard, Controls };
 struct Input {
     V3 move{};
     bool attack=false, heavy=false, roll=false, parry=false, skill=false, heal=false;
@@ -82,6 +82,11 @@ struct Game {
     bool below()const{return save.bells.place>=0;}
     int stage()const{return below()?SeaCount+1+save.bells.place:land();}
     int saltChoice()const{return save.trip.islands[0].request;}
+    int passageKey()const{
+        int key=saltChoice();
+        for(int i=0;i<3;i++)if(save.bells.vows[i]==2)key|=mark(2+i);
+        return key;
+    }
     const Reach& reachMap()const{return reach(save.bells.place);}
     PierRecord& sheet(){return save.bells.maps[std::max(save.bells.place,0)];}
     const PierRecord& sheet()const{return save.bells.maps[std::max(save.bells.place,0)];}
@@ -89,7 +94,7 @@ struct Game {
     V3 center()const{return reachMap().ports[std::max(0,echo.active)].pos();}
     bool ashHere()const{return save.lost>0&&save.bells.ashes==save.bells.place&&land()==save.trip.graveSea;}
     bool canDepart()const{return (sheet().done&reachMap().required)==reachMap().required;}
-    bool bellMenuOpen()const{return mode>=Mode::Wake&&mode<=Mode::Dusk;}
+    bool bellMenuOpen()const{return mode>=Mode::Wake&&mode<=Mode::Postcard;}
     void sailTo(int area);
     void meetShip();
     void belowStep(float dt,Input in);
@@ -118,6 +123,28 @@ struct Game {
     bool sideDial(int id)const;
     bool wantTide()const;
     V3 bellTarget()const;
+    int stationCount()const;
+    int noteAt(int step)const;
+    V3 notePos(int note)const;
+    V3 clockTarget()const;
+    void startClockwork();
+    void echoMark(V3 where,float delay,float radius,int kind);
+    void strikingClock(float dt);
+    bool tryNote();
+    void cityPulse(float dt);
+    void cityConductor(float dt);
+    void echoSwing();
+    void beginFarewell(int path);
+    void farewellTick(float dt,Input in);
+    V3 farewellTarget()const;
+    void finishStory();
+    void finishLetter(int who);
+    void openLedger();
+    void readPostcard(int index);
+    bool mailOpen()const{return frontier()&&save.trip.aftermath&&save.bells.defeated(Breakwater);}
+    int mailCount()const{return 4+(land()-1)%3;}
+    V3 mailPoint()const;
+    void lettersAtSea(float dt,Input in);
     bool tryStation(int port);
     void ledgerOffer(int passenger);
     void chooseLetter(int choice);
@@ -160,7 +187,7 @@ struct Game {
     void warned(HazardKind kind,V3 p,V3 axis,float radius,float span,float delay,int damage,float linger=0);
     void hazards(float dt);
     void breakWave(V3 origin,int count,float speed,int damage,float offset=0);
-    int skillCost()const{return charm(7)?80:100;}
+    int skillCost()const{return (charm(7)?80:100)-(save.bells.craft==7?10:0);}
     int maxHealth()const{return 120+save.stats[0]*24+save.trip.stars()*5;}
     V3 lightPoint()const;
     int lightsNeeded()const;
@@ -176,7 +203,7 @@ struct Game {
     bool cryptActive=false;
     int encounter=0;
     float intermission=0,weaponFlow=0;
-    int maxFlasks()const{return 3+((save.loot&1)?1:0)+(save.quest==3?1:0);}
+    int maxFlasks()const{return 3+(save.bells.craft==4?1:0)+((save.loot&1)?1:0)+(save.quest==3?1:0);}
     bool armed(int index)const{return index==0||(index>0&&index<=2&&(save.seals&index)!=0)||(index>=3&&index<=4&&(save.bells.gifts&mark(index-3)));}
     void ferry();
     void challenge();

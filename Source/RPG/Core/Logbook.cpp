@@ -56,7 +56,7 @@ bool Game::restore(const std::string& data){
             if(end!="BELLS"||!(s>>b.place>>b.last>>b.ashes>>b.discovered>>b.gifts>>b.post>>b.finish>>b.craft))return false;
             if(b.place< -1||b.place>maxDistrict||b.last<0||b.last>maxDistrict||b.ashes< -1||b.ashes>maxDistrict||
                b.discovered>=mark(maxDistrict+1)||b.gifts>=mark(20)||b.post>=mark(8)||b.finish<0||b.finish>2||
-               b.craft<0||b.craft>8)return false;
+               b.craft<0||b.craft>8||(b.craft>0&&!(b.post&mark(b.craft-1))))return false;
             if(b.place>=0&&(!b.opened(b.place)||trip.sea||p.won))return false;
             if(b.ashes>=0&&(!b.opened(b.ashes)||trip.graveSea))return false;
             if(b.discovered&&(!b.opened(0)||!b.opened(b.last)||!trip.aftermath))return false;
@@ -83,6 +83,11 @@ bool Game::restore(const std::string& data){
                 return true;
             };
             if(!bindings(buttons,29)||!bindings(controller,10)||!(s>>end))return false;
+        }
+        if(tag=="ASH6"){
+            auto& journey=p.bells;
+            if((journey.post&&!journey.defeated(Breakwater))||(journey.finish&&!journey.defeated(Zenith)))return false;
+            for(int i=0;i<3;i++)if(journey.answered(i)&&journey.vows[i]<2)return false;
         }
         if(end!="END"||(s>>end))return false;
         if(!trip.unlocked(trip.sea)||!trip.unlocked(trip.graveSea)||!trip.owns(trip.charm))return false;

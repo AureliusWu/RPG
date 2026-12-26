@@ -74,7 +74,7 @@ struct Pilot : Route {
         else menuTime+=dt;
         tick(g,input,float(dt));
         updates++;
-        if(whole>9000||g.save.deaths>30)stuck("timeout");
+        if(whole>36000||g.save.deaths>30)stuck("timeout");
         if(g.mode==Mode::Victory)wins++;
         if(was>=0&&g.run.site<0&&g.frontier()&&g.log().done(was)){
             if(verbose)std::printf("   site %c clear, HP %.1f/%.1f, bottles %d at %.2f\n",'A'+was,g.hero.health,g.hero.cap,g.flasks,whole);
@@ -95,7 +95,7 @@ struct Pilot : Route {
     }
     void pick(int id){
         if(g.playing()||id>=g.rows())stuck("invalid choice");
-        for(int i=0;i<12&&g.cursor!=id;i++)key({.down=true});
+        for(int i=0;i<32&&g.cursor!=id;i++)key({.down=true});
         if(g.cursor!=id)stuck("bad menu cursor");
         key({.accept=true});
     }
@@ -256,6 +256,11 @@ struct Pilot : Route {
                 risky=true;
                 if(h.life<=.18f)dodge=true;
             }
+        }
+        for(const auto& ring:g.echo.blasts){
+            if(ring.kind==1||length(point-ring.where)>ring.radius||ring.left>.43f)continue;
+            risky=true;
+            if(ring.left<.18f)dodge=true;
         }
         const Fighter* foe=closest<0?nullptr:&g.mobs[closest];
         V3 to=foe?foe->p-point:V3{};

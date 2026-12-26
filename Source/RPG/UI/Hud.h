@@ -12,6 +12,7 @@ struct Canvas {
 };
 void drawControls(Canvas& d,const Game& g);
 void drawHud(Canvas& draw,const Game& g);
+void drawBellCards(Canvas& d,const Game& g);
 void drawBellMenu(Canvas& d,const Game& g);
 void drawBellHud(Canvas& d,const Game& g);
 void drawNavigation(Canvas& d,const Game& g);
