@@ -2,6 +2,27 @@
 // Reproducible rendering fixtures. --capture exits before loading any profile.
 namespace preview {
 template<class SaveImage> void gallery(Game& g,SaveImage take){
+    g.reset(true);g.save.choice=5;g.save.seals=3;g.save.purse=39579;
+    g.enter(Mode::Rest);take(L"call.png");g.boardHome();take(L"empty-deck.png");
+    g.houseboat.p=visiting(1);g.houseboat.eye=g.houseboat.p;
+    g.update(.02f,{.use=true});take(L"preview-pet.png");
+    g.update(.02f,{.accept=true});take(L"price.png");
+    g.update(.02f,{.down=true,.accept=true});take(L"bought.png");
+    g.update(.02f,{.journal=true});take(L"berths.png");
+    for(int i=1;i<=8;i++){
+        auto& c=g.save.trip.islands[i-1];c.request=2+(i%2);c.cleared|=mark(Throne);
+    }
+    g.save.house={255,255,7};g.enter(Mode::Deck);g.houseboat={};
+    for(int i=1;i<=8;i++){
+        g.houseboat.p=visiting(i);g.houseboat.eye=g.houseboat.p*.68f;
+        if(i%2)take((std::wstring(L"house-")+std::to_wstring(i)+L".png").c_str());
+        g.update(.02f,{.use=true});take((std::wstring(L"pet-")+std::to_wstring(i)+L".png").c_str());
+        g.update(.02f,{.back=true});
+    }
+    g.update(.02f,{.journal=true});take(L"manifest.png");
+    g.update(.02f,{.back=true});g.update(.02f,{.back=true});g.update(.02f,{.back=true});
+    g.hero.p=g.eye={0,0,6};g.zone=0;g.areaTime=0;take(L"ray.png");
+    g.save.house.friendId=3;g.helpPet(Pet::Doe);take(L"garden.png");
     g.reset(true);g.save.choice=5;g.save.seals=3;
     g.save.bells.gifts=mark(0)|mark(1);
     for(int i=0;i<5;i++){

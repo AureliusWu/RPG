@@ -15,6 +15,7 @@ def frames(trace):
     lesson = -1
     early = False
     last_weapon = -1
+    last_trigger = 0
     handoff = -1000
     with trace.open(encoding='utf-8-sig', newline='') as inp:
         for row in csv.DictReader(inp):
@@ -25,6 +26,23 @@ def frames(trace):
             stage, mode, site, phase = (int(row[k]) for k in ('sea', 'mode', 'site', 'phase'))
             cues = row['cues'].split()
             weapon = int(row.get('weapon', -1))
+            if stage == 28:
+                room = int(row['workshop'])
+                built, brass = int(row['rooms']), int(row['tuned'])
+                if mode == 46:
+                    keep(f'deck-{room}')
+                    if built == 255:
+                        keep('deck-full')
+                if mode == 47:
+                    keep(f'workshop-{room}')
+                    if brass & (1 << (room-1)):
+                        keep(f'refit-{room}')
+                if mode == 49 and brass == 255:
+                    keep('deck-manifest')
+            trigger = int(row.get('assist', '0'))
+            if trigger > last_trigger and mode == 1 and row.get('mate', '0') != '0':
+                keep(f"helper-{row['mate']}", 9)
+            last_trigger = trigger
             if mode == 12:
                 keep(f"arsenal-{row['cursor']}")
             if stage < 27 and not early and mode == prev == 1 and weapon >= 0:
@@ -117,8 +135,9 @@ def write(trace):
              'menu19', 'sail-0-1', 'menu31', 'boss-boat-3', 'boss-22-2',
              'light-island', 'light-city', 'menu38', 'drill-0', 'book-1', 'book-2',
              'result-5', 'drill-6', 'result-6', 'arsenal-3', 'arsenal-4', 'swap-0', 'combo-1', 'menu41', 'menu42', 'menu43', 'menu44', 'menu45', 'watch-2-0',
-             'watch-chain', 'watch-meteor', 'watch-whale-3', 'conclusion'}
-    essential = ('arsenal-', 'swap-', 'combo-', 'watch-', 'blocked-', 'warning-', 'menu', 'landing-', 'letter-', 'delve-', 'cross-', 'vault-danger-', 'viceroy-',
+             'watch-chain', 'watch-meteor', 'watch-whale-3', 'conclusion', 'workshop-1', 'refit-6',
+             'deck-full', 'deck-manifest', 'menu48', 'helper-3', 'helper-7'}
+    essential = ('deck-', 'workshop-', 'refit-', 'helper-', 'arsenal-', 'swap-', 'combo-', 'watch-', 'blocked-', 'warning-', 'menu', 'landing-', 'letter-', 'delve-', 'cross-', 'vault-danger-', 'viceroy-',
                  'boss-', 'light-', 'parry-', 'arrival-', 'book-', 'drill-', 'result-', 'parried-')
     extras = {'signal-0-1', 'signal-1-2', 'signal-13-1', 'signal-22-2', 'title', 'conclusion', 'sail-0-0', 'sail-0-1', 'sail-0-3', 'sail-1-2', 'sail-1-3',
               'sail-3-4', 'sail-4-2', 'sail-4-3', 'sail-6-1', 'sail-7-2', 'sail-8-1', 'sail-10-1',

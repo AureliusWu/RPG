@@ -16,6 +16,9 @@ $Steps = [ordered]@{
     'alt' = 'all 60 bells alternate lights vigil'
     'short' = 'all 60 bells lights'
     'relay' = 'all 60 bells lights school relay vigil'
+    'home' = 'all 60 bells lights school relay vigil home'
+    'home-alt' = 'all 60 bells alternate lights home'
+    'emergency' = 'all 60 bells lights relay vigil emergency pace 150'
     'storm' = 'all 60 bells lights nightplus'
     'long' = 'all 60 bells'
     'school' = 'main 60 bells lights school'
@@ -36,6 +39,7 @@ if ($Extra) {
     foreach ($hz in 30,60,144) {
         $Steps["vigil-$hz"] = "main $hz bells lights vigil"
         $Steps["relay-$hz"] = "main $hz bells school relay jitter"
+        $Steps["home-$hz"] = "all $hz bells lights relay jitter home"
         $Steps["storm-$hz"] = "all $hz bells lights jitter nightplus"
         $Steps["school-$hz"] = "main $hz bells school jitter"
         $Steps["all-$hz"] = "all $hz bells lights jitter"
@@ -52,7 +56,7 @@ function Invoke-RouteCheck {
     $Code = $LASTEXITCODE
     if ($Code) { Get-Content -LiteralPath $Output -Tail 15; throw "$Name failed with exit $Code" }
     $Lines = Get-Content -LiteralPath $Output
-    $Notes = $Lines | Where-Object {$_ -match '^(?: *ENDING|BELLS total|SHIPS |VAULTS |LAMPS |RELAY |VIGIL |Verified .+ frames)'}
+    $Notes = $Lines | Where-Object {$_ -match '^(?: *ENDING|BELLS total|SHIPS |VAULTS |LAMPS |RELAY |HOUSE |VIGIL |Verified .+ frames)'}
     $Summary.Add([pscustomobject]@{Case=$Name; Controls=$Options -join ' '; Exit=$Code; Result=$Notes -join ' | '})
     $Summary | ConvertTo-Csv | Where-Object {$_ -notlike '#TYPE *'} | Set-Content -LiteralPath (Join-Path $Results 'checks.csv') -Encoding UTF8
     Write-Output ("PASS {0,-13} {1}" -f $Name, ($Notes | Where-Object {$_ -like 'BELLS total*'}))
@@ -69,7 +73,7 @@ if($Extra){
 }
 foreach ($Name in $Steps.Keys) {
     $Options = $Steps[$Name].Split(' ')
-    if ($Record -and $Name -in 'main','all','long','alt','school','short','storm','relay') {
+    if ($Record -and $Name -in 'main','all','long','alt','school','short','storm','relay','home','emergency') {
         $Options += @('record', (Join-Path $Results "$Name.replay"))
     }
     Invoke-RouteCheck -Name $Name -Options $Options

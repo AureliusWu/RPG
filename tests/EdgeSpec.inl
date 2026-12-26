@@ -35,7 +35,9 @@ void edgeSpecs(){
     h.enter(Mode::Run);input={};h.bindPress(input,22);VERIFY(input.switchArm);
     // Import a slot using F for movement in ASH9. Assign another unused key.
     h.pads=usualPad;
-    auto v10=h.serialize();
+    auto now=h.serialize();
+    auto v10="ASH10"+now.substr(5,now.find(" HOME")-5)+" END";
+    VERIFY(reload.restore(v10)&&reload.serialize()==now);
     auto v9="ASH9"+v10.substr(5,v10.find(" EDGE")-5)+" END";
     VERIFY(reload.restore(v9)&&reload.keys[0]==5&&reload.keys[14]!=5&&reload.save.reserve==-1);
     VERIFY(reload.restore(reload.serialize()));

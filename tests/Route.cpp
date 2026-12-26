@@ -427,18 +427,20 @@ void controlTests(){
 #include "ImpactSpec.inl"
 #include "WatchSpec.inl"
 #include "EdgeSpec.inl"
+#include "HouseSpec.inl"
 
 // Materialise only a state the main executable can actually reach. This
 // helper is not linked into the game or added to distribution archives.
 int waypoint(const char* source,const char* district,const char* path){
     std::string label=district;
-    const bool shaft=label.starts_with("well-");
+    const bool shaft=label.starts_with("well-"),deck=label.starts_with("deck-");
     const bool night=label=="dusk"||label.starts_with("night-");
-    size_t skip=shaft?5:night?6:0;
+    size_t skip=(shaft||deck)?5:night?6:0;
     if(label!="dusk"&&(label.size()<=skip||label.size()>skip+2||label.find_first_not_of("0123456789",skip)!=std::string::npos))return 2;
     int d=label=="dusk"?1:std::atoi(district+skip);
     if(night&&(d<1||d>Vigils))return 2;
     if(shaft&&(d<1||d>SeaCount))return 2;
+    if(deck&&(d<0||d>SeaCount))return 2;
     std::ifstream read(source,std::ios::binary);
     if(!read||d<0||d>maxDistrict||std::filesystem::exists(path))return 2;
     std::string raw(std::istreambuf_iterator<char>(read),{});
@@ -447,7 +449,11 @@ int waypoint(const char* source,const char* district,const char* path){
     Game g;
     while(!player.done()){
         VERIFY(player.step(g));
-        if(night){
+        if(deck){
+            if(g.mode!=Mode::Deck||countBits(g.save.house.berths)!=d)continue;
+            if(d==8&&g.save.house.brass!=255)continue;
+            if(d==0&&g.save.purse<360)continue;
+        }else if(night){
             if(g.mode!=Mode::Dusk&&g.mode!=Mode::NightChart)continue;
             if(!g.save.bells.finish||g.save.vigil.complete()!=d-1)continue;
         }else if(!g.playing()||g.afloat())continue;
@@ -457,7 +463,16 @@ int waypoint(const char* source,const char* district,const char* path){
         Game loaded;
         VERIFY(loaded.restore(g.serialize()));choose(loaded,0);
         VERIFY(loaded.playing());
-        if(night){
+        if(deck){
+            VERIFY(loaded.serialize()==g.serialize());
+            VERIFY(loaded.save.house.friendId==g.save.house.friendId);
+            V3 target=loaded.below()?loaded.reachMap().ports[loaded.sheet().rest].pos()+wardPost(1):loaded.homePoint();
+            for(int k=0;k<150&&length(target-loaded.hero.p)>.24f;k++)tick(loaded,{.move=unit(target-loaded.hero.p)});
+            tick(loaded,{.use=true});VERIFY(loaded.mode==Mode::Rest);
+            tick(loaded,{.journal=true});VERIFY(loaded.mode==Mode::Deck&&loaded.stage()==HomeStage);
+            std::printf("Deck shore=%d ash=%d rooms=%u gear=%u active=%d\n",g.below()?g.save.bells.place:g.land(),g.save.purse,
+                g.save.house.berths,g.save.house.brass,g.save.house.friendId);
+        }else if(night){
             VERIFY(loaded.below()&&loaded.save.bells.finish);
             loaded.openPassage();choose(loaded,17);
             VERIFY(loaded.mode==Mode::NightChart&&loaded.cursor==d-1);
@@ -465,7 +480,7 @@ int waypoint(const char* source,const char* district,const char* path){
             VERIFY(loaded.inVault()&&loaded.land()==d&&loaded.zone==g.carved().camp);
             VERIFY(length(loaded.hero.p-loaded.cave().rooms[loaded.zone].spot())<4.f);
         }else VERIFY(loaded.save.bells.place==d&&loaded.sheet().rest==g.sheet().rest);
-        VERIFY(loaded.serialize()==g.serialize());
+        if(!deck)VERIFY(loaded.serialize()==g.serialize());
         std::ofstream file(path,std::ios::binary);file<<g.serialize();file.close();
         VERIFY(file.good());
         std::printf("Verified arrival at %s after %zu inputs (%.3fs)\n",district,player.index,player.elapsed);
@@ -483,7 +498,7 @@ int main(int argc, char** argv)
     if(argc==3&&std::string(argv[1])=="inspect")return inspectTrack(argv[2]);
     if(argc==3&&std::string(argv[1])=="profile")return checkOldSave(argv[2]);
     if(argc>1)return campaign(argc,argv);
-    harbourChecks();impactSpec();watchChecks();edgeSpecs();
+    harbourChecks();impactSpec();watchChecks();edgeSpecs();houseChecks();companionChecks();
     bellChecks();cityChecks();skiffChecks();ruinChecks();lampChecks();schoolChecks();controlTests();
     menus();
     recovery();

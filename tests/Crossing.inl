@@ -78,7 +78,12 @@ struct Pilot : Route {
         const int hand=g.save.weapon;
         bool changing=relay&&g.playing()&&g.paired()&&!g.practicing()&&g.exchange.offer>0&&g.exchange.primed<=0;
         if(changing&&updates%std::max(1,decisionMs*fps/1000)==0&&!input.roll&&!input.parry&&!input.heal&&!input.use)input.switchArm=true;
+        const auto countPet=g.pet.activations,contacts=g.pet.contacts;
         tick(g,input,float(dt));
+        if(g.save.house.friendId&&g.mode==Mode::Run&&!g.watching()&&!g.practicing()){
+            if(g.pet.activations>countPet)actions[g.save.house.friendId]+=int(g.pet.activations-countPet);
+            if(g.pet.contacts>contacts)reached[g.save.house.friendId]+=int(g.pet.contacts-contacts);
+        }
         // A buffered attack can consume the counter in this same tick. Count
         // the actual in-combat change even when the primed timer is already 0.
         if(relay&&g.save.weapon!=hand&&g.playing()&&g.paired()&&!g.practicing()&&
@@ -142,8 +147,10 @@ struct Pilot : Route {
         std::fprintf(stderr,"target xz %.2f %.2f\n",goal.x,goal.z);
         stuck("blocked");
     }
+#include "DeckPilot.inl"
     void shop(){
         if(g.mode!=Mode::Rest)stuck("missing rest");
+        fitOut(true);
         constexpr int budget[]={0,1,0,2,1,0,1,2,0,1,0,2,0,1,0,2,1,0,1,2,2,2,2,1};
         while(g.save.purse>=g.cost()){
             int k=g.save.stats[0]+g.save.stats[1]+g.save.stats[2];
@@ -152,7 +159,7 @@ struct Pilot : Route {
             for(int tries=0;tries<3&&g.save.stats[which]==8;tries++)which=(which+1)%3;
             pick(which);
         }
-        pick(3);VERIFY(g.playing());
+        fitOut(false);pick(3);VERIFY(g.playing());
     }
     void seaMenu(int sea,int target=0){
         if(g.mode!=Mode::Atlas)stuck("not on atlas");
@@ -283,6 +290,13 @@ struct Pilot : Route {
         bool cancel=hero.state==Act::Attack&&hero.pct()>.60f;
         if(g.freeze>0)return {};
         // These inputs use the ordinary stamina/invincibility/cancel tests.
+        // A deliberate input-only safety exercise. Miss the first few
+        // defenses while testing the spring and the rescue at low health.
+        bool testingHerbs=emergency&&g.save.house.friendId==3&&reached[3]==0;
+        bool testingRescue=emergency&&g.save.house.friendId==8&&reached[8]==0;
+        if(testingRescue&&foe){action.move=unit(to);return action;}
+        if(testingHerbs&&foe&&hero.health>=hero.cap*.82f){action.move=unit(to);return action;}
+        if(testingHerbs&&hero.health<hero.cap*.82f&&g.flasks&&idle){action.heal=true;action.move={};return action;}
         if(g.inv<.095f&&(idle||cancel)){
             if(dodge&&g.stamina>=22){
                 action.roll=true;action.move=length(to)>0?unit(to):V3{1,0,0};return action;
@@ -475,7 +489,7 @@ int inspectTrack(const char* file){
     proof::Playback track;
     VERIFY(track.read(data.data(),data.size()));
     Game g;
-    std::puts("frame,seconds,sea,zone,site,trial,mode,cursor,act,hp,arena,phase,pattern,enemy,tells,shots,course,leg,task,progress,hull,raiders,high,skill,rig,vault,inTrial,alert,onReturn,hook,rune,post,clock,notice,x,z,weapon,watch,round,duty,shade,links,embers,chain,cues");
+    std::puts("frame,seconds,sea,zone,site,trial,mode,cursor,act,hp,arena,phase,pattern,enemy,tells,shots,course,leg,task,progress,hull,raiders,high,skill,rig,vault,inTrial,alert,onReturn,hook,rune,post,clock,notice,x,z,weapon,watch,round,duty,shade,links,embers,chain,purse,rooms,tuned,mate,workshop,assist,contact,score,cues");
     while(!track.done()){
         VERIFY(track.step(g));
         const Fighter* lord=nullptr;
@@ -519,6 +533,8 @@ int inspectTrack(const char* file){
         const auto& w=g.watch;
         std::printf("%d,%d,%d,%d,%d,%zu,%d,",g.watching()?w.chapter:-1,w.round,g.watching()?int(w.duty()):-1,
             int(w.hasShade),w.links,w.cinders.size(),w.wards);
+        std::printf("%d,%u,%u,%d,%d,%u,%u,%d,",g.save.purse,g.save.house.berths,g.save.house.brass,
+            g.save.house.friendId,g.aboard()?g.houseboat.station:0,g.pet.activations,g.pet.contacts,g.soundtrack());
         for(const auto& cue:g.sounds)std::printf("%s ",cue.c_str());
         std::putchar('\n');
     }
@@ -538,6 +554,8 @@ int campaign(int argc,char** argv){
         if(std::string(argv[i])=="bells")bells=true;
         if(std::string(argv[i])=="school")school=true;
         if(std::string(argv[i])=="relay")pilot.relay=true;
+        if(std::string(argv[i])=="home")pilot.homestead=true;
+        if(std::string(argv[i])=="emergency")pilot.emergency=pilot.homestead=true;
         if(std::string(argv[i])=="vigil")vigil=bells=true;
         if(std::string(argv[i])=="nightplus")hard=vigil=bells=true;
         if(std::string(argv[i])=="arm"&&i+1<argc)weaponPlan=std::clamp(std::atoi(argv[++i]),0,4);
@@ -564,6 +582,7 @@ int campaign(int argc,char** argv){
     if(pilot.exploreVaults){VERIFY(pilot.g.save.scraps.total()==SeaCount);std::printf("VAULTS 8 time %.1f ropes %d\n",pilot.underground,pilot.ropes);}
     if(bells){BellRun route(pilot,weaponPlan);route.run();}
     if(vigil)NightRunner(pilot).play(hard);
+    if(pilot.homestead)pilot.reportDeck();
     if(pilot.relay){
         std::printf("RELAY combat switches=%d strikes=%d\n",pilot.handoffs,pilot.hitsAfterSwitch);
         VERIFY(pilot.handoffs>=25&&pilot.hitsAfterSwitch>=4&&pilot.hitsAfterSwitch<=pilot.handoffs);

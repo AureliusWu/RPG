@@ -12,6 +12,8 @@ def classify(row, previous):
     stage = int(row['sea'])
     if mode in (6,30):
         return '阵亡重试'
+    if stage == 28 and mode == 46:
+        return '移动探索'
     if mode != 1:
         return '菜单和阅读'
     if stage == 27 and int(row.get('watch', -1)) >= 0:
@@ -44,6 +46,8 @@ def summarise(source):
             if stage==25 or mode==29:
                 route = int(r['course'])
                 key = f'夜航 {1+route}' if route<6 else f'远航 {route-5}'
+            elif stage==28:
+                key='候鸟号'
             elif stage==27:
                 night=int(r['watch'])
                 if not 0 <= night <= 5:

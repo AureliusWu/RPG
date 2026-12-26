@@ -16,7 +16,7 @@ namespace {
 using namespace tide;
 size_t step=0;
 #define REQUIRE(e) do { if(!(e)){std::fprintf(stderr,"Frame %zu, line %d: %s\n",step,__LINE__,#e);std::exit(2);} }while(0)
-constexpr int landscapes=WatchScenery+Vigils;
+constexpr int landscapes=SceneryCount;
 bool finite(V3 v){return std::abs(v.x)<10000.f&&std::abs(v.z)<10000.f&&std::abs(v.y)<10000.f;}
 void verify(const Mesh& m){
     for(auto& f:m.faces)REQUIRE(finite(f.a)&&finite(f.b)&&finite(f.c));

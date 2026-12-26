@@ -1,19 +1,20 @@
 # Extract optional local practice slots from an ordinary full-route input
 # recording, never from a player's profile or an edited state.
 [CmdletBinding()]
-param([Parameter(Mandatory)][string]$Package,[Parameter(Mandatory)][string]$Replay,[switch]$Watch)
+param([Parameter(Mandatory)][string]$Package,[Parameter(Mandatory)][string]$Replay,[switch]$Watch,[switch]$Deck)
+if ($Watch -and $Deck) {throw 'Choose either night watch or houseboat.'}
 $ErrorActionPreference='Stop'
 $Root=(Resolve-Path -LiteralPath $Package).Path
 $Source=(Resolve-Path -LiteralPath $Replay).Path
 $Checker=Join-Path (Split-Path $PSScriptRoot -Parent) 'Intermediate\Voyage\routecheck.exe'
 $Binary=Join-Path $Root 'AshTide-UE59\RPG\Binaries\Win64\RPG-Win64-Shipping.exe'
-$Folder=if ($Watch) {'LocalNight'} else {'LocalWells'}
-$Entry=if ($Watch) {'从借影灯塔开始.cmd'} else {'从灯下遗迹开始.cmd'}
+$Folder=if($Deck){'LocalDeck'} elseif ($Watch) {'LocalNight'} else {'LocalWells'}
+$Entry=if($Deck){'从候鸟号开始.cmd'} elseif ($Watch) {'从借影灯塔开始.cmd'} else {'从灯下遗迹开始.cmd'}
 $Saves=Join-Path $Root ($Folder+'\Saved\SaveGames')
 $Shortcut=Join-Path $Root $Entry
 if (!(Test-Path -LiteralPath $Binary -PathType Leaf)) {throw 'No Shipping executable'}
 if ((Test-Path -LiteralPath $Saves) -or (Test-Path -LiteralPath $Shortcut)) {throw 'Already prepared. Preserve this profile.'}
-$TestSlots=if ($Watch) {'dusk','night-3','night-6'} else {'well-1','well-4','well-8'}
+$TestSlots=if ($Deck) {'deck-0','deck-4','deck-8'} elseif ($Watch) {'dusk','night-3','night-6'} else {'well-1','well-4','well-8'}
 $Work=(New-Item -ItemType Directory -Path (Join-Path (Split-Path $Checker -Parent) ('Wells-'+[guid]::NewGuid().ToString('N')))).FullName
 for($i=0;$i -lt 3;$i++){
     $Name='bell-0'+($i+1)+'.sav'
@@ -84,6 +85,17 @@ if($Watch){
 
 本入口独立保存在 LocalNight\Saved\SaveGames。再次从这里启动可继续，不会覆盖日常存档。
 本地体验入口和示例档仅供内测，不在两个 ZIP 内。
+'@
+}
+if ($Deck) {
+    $Name='候鸟号入口说明.txt'
+    $Note=@'
+双击“从候鸟号开始.cmd”，进入后用左右键选择存档。三份进度均来自自动按键通关录像。
+一号位和二号位在八海的灯台旁。直接按 E 休整，再按 M 登船。一号位可先建补帆台，二号位已修建四间。
+三号位在第十七声钟的灯台，八间舱已完成精制。往右上走到暖色灯旁按 E，按 M 登船。
+在船上再按一次 M 选舱，按 Enter 到柜台，按 E 查看。第一间建好后伙伴会主动随行。
+Esc 离开柜台，回到甲板再按 Esc 返回灯火。切回日常档请关闭游戏并直接启动 RPG.exe。
+本入口的进度只保存在旁边的 LocalDeck\Saved\SaveGames 中。示例档不在发行 ZIP 内。
 '@
 }
 [IO.File]::WriteAllText((Join-Path $Root $Name),$Note,[Text.UTF8Encoding]::new($true))
