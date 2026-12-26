@@ -152,6 +152,8 @@ struct BellRun {
                 send({.journal=true});VERIFY(g.mode==Mode::Waybill);
                 if(g.lampPath(next)==LampPath::Clear){
                     V3 q=billPoint(map,next);
+                    send({.mouseMoved=true,.x=q.x,.y=q.z});
+                    VERIFY(g.cursor==next&&!g.lampHint(next).empty());
                     send({.heavy=true,.x=q.x,.y=q.z,.rightClick=true});
                     VERIFY(g.playing()&&g.pier()==next);++p.bellLights;
                     continue;

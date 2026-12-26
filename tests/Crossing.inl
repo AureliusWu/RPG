@@ -379,6 +379,8 @@ struct Pilot : Route {
                 VERIFY(g.mode==Mode::Journal);
                 if(g.lampPath(to)==LampPath::Clear){
                     V3 at=projectSite(map,map.sites[to]);
+                    key({.mouseMoved=true,.x=at.x,.y=at.z});
+                    VERIFY(g.cursor==to&&!g.lampHint(to).empty());
                     key({.heavy=true,.x=at.x,.y=at.z,.rightClick=true});
                     VERIFY(g.playing()&&g.seaSite()==to);++islandLights;
                     continue;
@@ -449,6 +451,7 @@ struct Pilot : Route {
 };
 }
 #include "BellRun.inl"
+#include "../Source/RPG/Core/Impact.h"
 #include "Drills.inl"
 // Inspect a recording without changing inputs. Index 1 is the frame just
 // after the first control sample, matching editor captures in -ProofCuts.
@@ -459,7 +462,7 @@ int inspectTrack(const char* file){
     proof::Playback track;
     VERIFY(track.read(data.data(),data.size()));
     Game g;
-    std::puts("frame,seconds,sea,zone,site,trial,mode,cursor,act,hp,arena,phase,pattern,enemy,tells,shots,course,leg,task,progress,hull,raiders,high,skill,rig,vault,inTrial,alert,onReturn,hook,rune,cues");
+    std::puts("frame,seconds,sea,zone,site,trial,mode,cursor,act,hp,arena,phase,pattern,enemy,tells,shots,course,leg,task,progress,hull,raiders,high,skill,rig,vault,inTrial,alert,onReturn,hook,rune,post,clock,notice,x,z,weapon,cues");
     while(!track.done()){
         VERIFY(track.step(g));
         const Fighter* lord=nullptr;
@@ -486,6 +489,20 @@ int inspectTrack(const char* file){
             else if(g.frontier())backtrack=g.log().done(here)&&g.nearby()<0;
         }
         std::printf("%d,%d,%d,%d,%d,%d,",g.save.scraps.inside,int(localTrial),int(alert),int(backtrack),int(g.delve.flying()),g.save.scraps.rune);
+        int post=-1,notice=0;
+        if(g.playing()&&!atSea){
+            for(const auto& f:g.mobs){
+                if(f.role==Role::Mariner&&f.state==Act::Windup&&f.pct()>.45f)
+                    post=blockedAnchor(g,f,contactTide(g,f));
+                notice=std::max(notice,int(counterFor(g,f)));
+            }
+        }
+        float next=0;
+        if(g.arena&&g.below())for(const auto& sfx:g.echo.blasts){
+            if(sfx.kind!=1&&sfx.left>0&&(next==0||sfx.left<next)&&length(sfx.where-g.hero.p)<=sfx.radius)
+                next=sfx.left;
+        }
+        std::printf("%d,%.3f,%d,%.2f,%.2f,%d,",post,next,notice,g.hero.p.x,g.hero.p.z,g.save.weapon);
         for(const auto& cue:g.sounds)std::printf("%s ",cue.c_str());
         std::putchar('\n');
     }

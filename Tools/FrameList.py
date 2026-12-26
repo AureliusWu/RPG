@@ -22,6 +22,12 @@ def frames(trace):
 
             stage, mode, site, phase = (int(row[k]) for k in ('sea', 'mode', 'site', 'phase'))
             cues = row['cues'].split()
+            if int(row.get('post', -1)) >= 0:
+                keep(f"blocked-{row['high']}", 2)
+            if float(row.get('clock', 0)) > 1.29:
+                keep(f'warning-{stage}', 4)
+            if int(row.get('notice', 0)) > 0:
+                keep(f"signal-{stage}-{row['notice']}", 1)
             if mode == 38:
                 early = True
                 keep('school')
@@ -88,9 +94,9 @@ def write(trace):
              'menu19', 'sail-0-1', 'menu31', 'boss-boat-3', 'boss-22-2',
              'light-island', 'light-city', 'menu38', 'drill-0', 'book-1', 'book-2',
              'result-5', 'conclusion'}
-    essential = ('menu', 'landing-', 'letter-', 'delve-', 'cross-', 'vault-danger-', 'viceroy-',
+    essential = ('blocked-', 'warning-', 'menu', 'landing-', 'letter-', 'delve-', 'cross-', 'vault-danger-', 'viceroy-',
                  'boss-', 'light-', 'parry-', 'arrival-', 'book-', 'drill-', 'result-', 'parried-')
-    extras = {'title', 'conclusion', 'sail-0-0', 'sail-0-1', 'sail-0-3', 'sail-1-2', 'sail-1-3',
+    extras = {'signal-0-1', 'signal-1-2', 'signal-13-1', 'signal-22-2', 'title', 'conclusion', 'sail-0-0', 'sail-0-1', 'sail-0-3', 'sail-1-2', 'sail-1-3',
               'sail-3-4', 'sail-4-2', 'sail-4-3', 'sail-6-1', 'sail-7-2', 'sail-8-1', 'sail-10-1',
               'sail-11-4', 'sail-13-1', 'sea-parry-1', 'sea-fan-3', 'sea-peal-6', 'sea-drag-2',
               'peal-22', 'glass-23', 'peal-23', 'ebb-14', 'lance-10', 'fan-16', 'flood-10'}
