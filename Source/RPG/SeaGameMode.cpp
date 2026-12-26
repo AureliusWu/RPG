@@ -10,6 +10,9 @@
 #include "Engine/ExponentialHeightFog.h"
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
+#include "Framework/Application/SlateApplication.h"
+#include "Misc/CommandLine.h"
+#include "Misc/Parse.h"
 #include "HAL/FileManager.h"
 #include "InputCoreTypes.h"
 #include "Kismet/KismetSystemLibrary.h"
@@ -84,6 +87,12 @@ void ASeaGameMode::BeginPlay()
     {
         const FString Home = FPaths::ConvertRelativePathToFull(FPaths::Combine(FPaths::ProjectSavedDir(), TEXT("SaveGames")));
         Profiles.open(Simulation, *Home);
+        const TCHAR* Cmd = FCommandLine::Get();
+        FString TestRoot;
+        bPrivateWindow = FParse::Param(Cmd, TEXT("VoyageWindowTest")) &&
+            FParse::Param(Cmd, TEXT("unattended")) &&
+            FParse::Value(Cmd, TEXT("UserDir="), TestRoot) && !TestRoot.IsEmpty() &&
+            FPaths::IsSamePath(Home, FPaths::ConvertRelativePathToFull(TestRoot / TEXT("Saved/SaveGames")));
     }
     BuildStage();
     Audio = NewObject<USeaAudio>(this);
@@ -238,7 +247,11 @@ void ASeaGameMode::Tick(float DeltaSeconds)
     Super::Tick(DeltaSeconds);
     APlayerController* PC = GetWorld()->GetFirstPlayerController();
     if (!PC || !View || !Audio) return;
-    if (!Proof.Active() && !FApp::HasFocus())
+    // An isolated desktop cannot be the user's foreground desktop. In the
+    // opt-in Windows integration test use its own Slate activation events.
+    const bool bFocused = bPrivateWindow && FSlateApplication::IsInitialized() ?
+        FSlateApplication::Get().IsActive() : FApp::HasFocus();
+    if (!Proof.Active() && !bFocused)
     {
         if (bWasActive && Simulation.playing()) Simulation.enter(tide::Mode::Pause);
         if (bWasActive) Audio->Volume(0.f);
@@ -257,6 +270,18 @@ void ASeaGameMode::Tick(float DeltaSeconds)
     else Simulation.update(DeltaSeconds, ReadKeys(*PC, DeltaSeconds));
     RefreshStage();
     if (!Proof.Active()) Profiles.sync(Simulation, DeltaSeconds);
+    if (bPrivateWindow)
+    {
+        const int32 State = (int32(Simulation.mode) * 32 + Simulation.cursor) * 3 + Simulation.slot;
+        if (LastInputState != State)
+        {
+            LastInputState = State;
+            const FString Event = FString::Printf(TEXT("mode=%d row=%d slot=%d stage=%d%s"), int32(Simulation.mode),
+                Simulation.cursor, Simulation.slot + 1, Simulation.stage(), LINE_TERMINATOR);
+            FFileHelper::SaveStringToFile(Event, *(FPaths::ProjectSavedDir() / TEXT("window-test.log")),
+                FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM, &IFileManager::Get(), FILEWRITE_Append);
+        }
+    }
     if (Simulation.quit)
     {
         UKismetSystemLibrary::QuitGame(this, PC, EQuitPreference::Quit, false);

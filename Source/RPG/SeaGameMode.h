@@ -40,4 +40,6 @@ private:
     UPROPERTY() TObjectPtr<USeaAudio> Audio;
     FVector2D LastMouse = FVector2D(-1, -1);
     bool bWasActive = true;
+    bool bPrivateWindow = false;
+    int32 LastInputState = -1;
 };

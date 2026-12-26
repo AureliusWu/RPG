@@ -1,0 +1,152 @@
+// Windows integration check. Only sends events to the process created here,
+// on a new private desktop. Never switches the interactive desktop.
+#define UNICODE
+#define _UNICODE
+#define NOMINMAX
+#define WIN32_LEAN_AND_MEAN
+#include <windows.h>
+#include <filesystem>
+#include <fstream>
+#include <cstdio>
+#include <cstdlib>
+#include <sstream>
+#include <stdexcept>
+#include <iterator>
+#include <string>
+#include <vector>
+#pragma comment(lib,"user32.lib")
+namespace fs=std::filesystem;
+namespace {
+struct Session {
+    DWORD pid=0;
+    HWND window=nullptr;
+    HANDLE process=nullptr;
+};
+void check(bool ok,const char* error){if(!ok)throw std::runtime_error(error);}
+BOOL CALLBACK locate(HWND h,LPARAM data){
+    Session& own=*reinterpret_cast<Session*>(data);
+    DWORD id=0;GetWindowThreadProcessId(h,&id);
+    if(id!=own.pid)return TRUE;
+    wchar_t name[80]={};RECT r={};
+    GetClassNameW(h,name,80);GetClientRect(h,&r);
+    if(r.right>=640&&r.bottom>=360&&wcscmp(name,L"UnrealWindow")==0){own.window=h;return FALSE;}
+    return TRUE;
+}
+void send(const Session& own,UINT msg,WPARAM key=0,LPARAM event=0){
+    DWORD id=0;GetWindowThreadProcessId(own.window,&id);
+    check(own.window&&id==own.pid,"Unexpected handle");
+    check(PostMessageW(own.window,msg,key,event)!=FALSE,"Window message failed");
+}
+void press(const Session& own,int key){
+    LPARAM scan=1|(MapVirtualKeyW(key,MAPVK_VK_TO_VSC)<<16);
+    if(key>=VK_LEFT&&key<=VK_DOWN)scan|=1U<<24;
+    send(own,WM_KEYDOWN,key,scan);Sleep(96);
+    send(own,WM_KEYUP,key,scan|(3U<<30));Sleep(206);
+}
+void focus(const Session& own){
+    // Our thread is attached to a private desktop throughout this check.
+    send(own,WM_ACTIVATEAPP,TRUE);send(own,WM_ACTIVATE,WA_ACTIVE);send(own,WM_SETFOCUS);
+    Sleep(740);
+    std::printf("Process window foreground=%d\n", GetForegroundWindow()==own.window);
+}
+std::string read(const fs::path& p){
+    std::ifstream f(p,std::ios::binary);
+    return {std::istreambuf_iterator<char>(f),{}};
+}
+void run(const Session& own,int pass,const fs::path& base,bool extended){
+    const auto dir=base/L"Saved"/L"SaveGames",first=dir/L"bell-01.sav",second=dir/L"bell-02.sav";
+    RECT r={};GetClientRect(own.window,&r);
+    std::printf("Startup pass=%d width=%ld height=%ld private pid=%lu\n",pass,r.right,r.bottom,own.pid);std::fflush(stdout);
+    if(!IsWindowVisible(own.window))ShowWindowAsync(own.window,SW_SHOW);
+    focus(own);
+    auto button=[&](int key){press(own,key);};
+    if(pass==1){
+        check(!fs::exists(first),"Title wrote progress");
+        button(VK_RETURN);Sleep(1100); // ASH5 victory
+        std::printf("Continue wrote an ASH6 profile = %d\n",int(fs::exists(first)));
+        button(VK_RETURN);Sleep(990); // travel to the salt port
+        button(VK_RETURN);Sleep(1200); // disembark
+        check(read(first).find(" BELLS 0 0 -1 1 ")!=std::string::npos,"ASH5 did not sail into shipyard");
+        button('E');Sleep(1290);
+        button('M');button(VK_ESCAPE);button('B');button(VK_ESCAPE);
+        button(VK_ESCAPE);
+        for(int k=0;k<3;k++)button(VK_DOWN);
+        button(VK_RETURN);Sleep(300); // save and title
+        auto text=read(first);
+        check(text.starts_with("ASH6 1 3 "),"New profile missing");
+        check(text.find(" BELLS 0 0 -1 1 0 0 0 0 0 0 0 0 1 0 0 ")!=std::string::npos,"Expected ebb after leaving ship");
+        button(VK_RIGHT);button(VK_RETURN);Sleep(740);
+        check(read(second).starts_with("ASH6 1 0 "),"Slot two did not start");
+        check(read(first)==text,"Slot two overwrote slot one");
+        std::puts("PASS first launch, real Continue, victory, ebb, map, arsenal and a separate slot.");
+    }else{
+        std::string untouched=read(first);
+        check(!untouched.empty(),"Missing slot one before reload");
+        button(VK_RETURN);Sleep(740); // latest save must be second
+        if(extended){
+            button(VK_ESCAPE);button(VK_UP);button(VK_RETURN); // Controls
+            button(VK_LEFT);button(VK_DOWN);button(VK_LEFT);
+            button(VK_DOWN);button(VK_RETURN);button('Z'); // W -> Z
+            button(VK_ESCAPE);button(VK_ESCAPE);Sleep(430);
+        }
+        send(own,WM_KILLFOCUS);send(own,WM_ACTIVATE,WA_INACTIVE);send(own,WM_ACTIVATEAPP,FALSE);
+        Sleep(520);focus(own); // auto-pause on focus loss
+        auto text=read(second);
+        check(text.starts_with("ASH6 1 0 "),"Second slot was not kept");
+        if(extended)check(text.find(" KEYS 25 ")!=std::string::npos,"Key binding was not saved");
+        check(untouched==read(first),"Unexpected edit to slot one");
+        std::puts("PASS reload, inactive and active messages, slot isolation.");
+    }
+    check(!fs::exists(dir/L"bell-01.sav.part")&&!fs::exists(dir/L"bell-02.sav.part"),"Staged file left behind");
+}
+}
+int wmain(int argc,wchar_t** argv){
+    if(argc<4){std::puts("InputCheck Shipping.exe victory.test new-folder [extended]");return 2;}
+    const fs::path exe=fs::absolute(argv[1]),area=fs::absolute(argv[3]);
+    const fs::path dir=area/L"Saved"/L"SaveGames",profile=dir/L"eight-seas.sav";
+    const auto old=read(argv[2]);
+    if(!old.starts_with("ASH5 1 3 ")||fs::exists(area)||!fs::is_regular_file(exe)||
+        exe.filename()!=L"RPG-Win64-Shipping.exe"||!fs::create_directories(dir))return 2;
+    std::ofstream(profile,std::ios::binary)<<old;
+    const auto original=GetThreadDesktop(GetCurrentThreadId());
+    std::wstring name=L"AshTideTest"+std::to_wstring(GetCurrentProcessId())+L"_"+std::to_wstring(GetTickCount64());
+    HDESK isolated=CreateDesktopW(name.c_str(),nullptr,nullptr,0,
+        DESKTOP_CREATEWINDOW|DESKTOP_CREATEMENU|DESKTOP_READOBJECTS|DESKTOP_WRITEOBJECTS|DESKTOP_ENUMERATE,nullptr);
+    if(!isolated||!SetThreadDesktop(isolated))return 2;
+    int status=0;
+    for(int pass=1;pass<=2&&!status;++pass){
+        Session own;
+        try{
+            STARTUPINFOW si{};si.cb=sizeof(si);si.lpDesktop=name.data();
+            si.dwFlags=STARTF_USESHOWWINDOW;si.wShowWindow=SW_HIDE;
+            PROCESS_INFORMATION pi{};
+            std::wstring command=L"\""+exe.wstring()+L"\" -UserDir=\""+area.wstring()+
+                L"\" -windowed -nosound -unattended -VoyageWindowTest -NoSplash -NoCrashDialog -NoScreenMessages -ForceRes -VSync "+
+                (pass==1?L"-ResX=1280 -ResY=720":L"-ResX=1024 -ResY=768");
+            check(CreateProcessW(exe.c_str(),command.data(),nullptr,nullptr,FALSE,0,nullptr,exe.parent_path().c_str(),&si,&pi)!=FALSE,"Launch failed");
+            CloseHandle(pi.hThread);own.pid=pi.dwProcessId;own.process=pi.hProcess;
+            for(int i=0;i<450&&!own.window;i++){
+                check(WaitForSingleObject(own.process,100)==WAIT_TIMEOUT,"Exit on startup");
+                EnumDesktopWindows(isolated,locate,reinterpret_cast<LPARAM>(&own));
+            }
+            check(own.window,"No game window");Sleep(6400);
+            check(fs::is_directory(area/L"Saved"/L"Config"),"User dir not isolated");
+            run(own,pass,area,argc>4);
+            send(own,WM_CLOSE);
+        }catch(const std::exception& e){
+            std::fprintf(stderr,"FAIL pass %d: %s\n",pass,e.what());status=1;
+            if(own.window)try{send(own,WM_CLOSE);}catch(...){}
+        }
+        if(own.process){
+            if(WaitForSingleObject(own.process,15000)==WAIT_TIMEOUT){
+                std::fprintf(stderr,"Unresponsive child pid %lu\n",own.pid);
+                TerminateProcess(own.process,4);WaitForSingleObject(own.process,3500);status=1;
+            }
+            DWORD code=1;GetExitCodeProcess(own.process,&code);CloseHandle(own.process);
+            if(code)status=1;
+        }
+        if(read(profile)!=old){std::fprintf(stderr,"Legacy file altered\n");status=1;}
+    }
+    SetThreadDesktop(original);CloseDesktop(isolated);
+    return status;
+}
