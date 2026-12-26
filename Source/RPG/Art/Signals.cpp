@@ -1,4 +1,4 @@
-#include "ArchArt.h"
+#include "Carvings.h"
 namespace tide {
 namespace arch {
 namespace {
@@ -137,11 +137,12 @@ void marineModel(Mesh& m,const Fighter& f,const Game& g){
                 }
             }
         }else{
-            Color dye=f.role==Role::Warden?pal.edge:f.role==Role::Bulwark?0x8a4b47:pal.floor;
+            const bool keeper=g.inVault()&&f.role==Role::Warden;
+            Color dye=keeper?basalt::colours(g.land()).accent:f.role==Role::Warden?pal.edge:f.role==Role::Bulwark?0x8a4b47:pal.floor;
             for(size_t j=first;j<m.faces.size();j++){
                 auto& face=m.faces[j];
                 if(face.color>>24)face.color=c;
-                else face.color=mix(face.color,dye,.29f);
+                else face.color=mix(face.color,dye,keeper?.51f:.29f);
             }
             V3 at=Y*(f.major()?2.82f:f.kind==Kind::Brute?2.16f:1.77f)+Z*.23f+Y*(.06f*std::sin(t*4));
             if(f.role==Role::Lancer){
@@ -153,6 +154,8 @@ void marineModel(Mesh& m,const Fighter& f,const Game& g){
             }else if(f.role==Role::Seer){
                 m.rod(at,at+Y*.73f,.48f,.02f,deep,7);
                 m.rod(at-Y*.04f,at+Y*.089f,.81f,.54f,pal.edge,7);
+            }else if(keeper){
+                basalt::insignia(m,g,f,at);
             }else if(f.role==Role::Warden){
                 Color hue=g.run.site==Secret?0xffd186ff:g.run.site==FirstWarden?c:fire;
                 for(float s:{-1.f,1.f}){

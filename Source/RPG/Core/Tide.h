@@ -1,10 +1,10 @@
 #pragma once
-#include "Soundings.h"
+#include "Lanterns.h"
 #include <string>
 #include <array>
 
 namespace tide {
-enum class Mode { Title, Run, Rest, Choose, Pause, Guide, Fallen, Victory, Confirm, Journal, Ferry, Offering, Arsenal, Atlas, Request, Riddle, Relics, Log, Cycle, Wake, Waybill, Passage, Letter, Coda, Dusk, Station, Ledger, Postcard, Controls, Charter, Wreck, Refit, Landfall, Pilot };
+enum class Mode { Title, Run, Rest, Choose, Pause, Guide, Fallen, Victory, Confirm, Journal, Ferry, Offering, Arsenal, Atlas, Request, Riddle, Relics, Log, Cycle, Wake, Waybill, Passage, Letter, Coda, Dusk, Station, Ledger, Postcard, Controls, Charter, Wreck, Refit, Landfall, Pilot, VaultDoor, Survey, Reward, Runes };
 struct Input {
     V3 move{};
     bool attack=false, heavy=false, roll=false, parry=false, skill=false, heal=false;
@@ -45,6 +45,7 @@ struct Profile {
     Journey trip{};
     BellBook bells{};
     Charts charts{};
+    Scraps scraps{};
     bool won=false,vow=false,unlocked=false,ivory=false;
     int quest=0,weapon=0;
 };
@@ -67,6 +68,34 @@ struct Game {
     int zone=0;
     Expedition run{};
     Resonance echo{};
+    Delve delve{};
+    Residue resonance{};
+    bool inVault()const{return save.scraps.inside!=0;}
+    bool vaultMenuOpen()const{return mode>=Mode::VaultDoor&&mode<=Mode::Runes;}
+    const Grotto& cave()const{return grotto(land());}
+    const Rubbing& carved()const{return save.scraps.vaults[std::max(land()-1,0)];}
+    Rubbing& carved(){return save.scraps.vaults[std::max(land()-1,0)];}
+    V3 siteCentre()const{return inVault()?cave().rooms[std::max(0,delve.room)].spot():chart(land()).sites[std::max(0,run.site)];}
+    int vaultRows()const;
+    int vaultHit(float x,float y)const;
+    void vaultMenu(Input in);
+    void descend();
+    void leaveCave();
+    void underfoot(float dt,Input& in);
+    void carve(int i);
+    void enterShelf(int i);
+    void cliffFight(float dt,Input in);
+    bool tether(int from,int dest);
+    int tetherEnd()const;
+    int vaultGoal()const;
+    V3 vaultMark()const;
+    V3 glyph(int i)const;
+    int glyphCount()const;
+    std::wstring nextGoal()const;
+    std::wstring cliffPrompt()const;
+    bool cliffFloor(const Fighter& f,V3 p)const;
+    void releaseRune(float& power,float& radius);
+    void runeStep(float dt);
     Tender boat{};
     bool afloat()const{return boat.active;}
     bool boatMenuOpen()const{return mode>=Mode::Charter&&mode<=Mode::Pilot;}
@@ -107,8 +136,8 @@ struct Game {
     std::wstring footGuide()const;
     std::wstring directionKeys()const;
     bool below()const{return save.bells.place>=0;}
-    int stage()const{return afloat()?WaterStage:below()?SeaCount+1+save.bells.place:land();}
-    int scenery()const{return afloat()?WaterStage+boat.route:stage();}
+    int stage()const{return afloat()?WaterStage:inVault()?VaultStage:below()?SeaCount+1+save.bells.place:land();}
+    int scenery()const{return afloat()?WaterStage+boat.route:inVault()?WaterStage+CourseCount+land()-1:stage();}
     int saltChoice()const{return save.trip.islands[0].request;}
     int passageKey()const{
         int key=saltChoice();
@@ -120,7 +149,7 @@ struct Game {
     const PierRecord& sheet()const{return save.bells.maps[std::max(save.bells.place,0)];}
     int pier()const{return reachMap().locate(hero.p);}
     V3 center()const{return reachMap().ports[std::max(0,echo.active)].pos();}
-    bool ashHere()const{return save.lost>0&&save.bells.ashes==save.bells.place&&land()==save.trip.graveSea;}
+    bool ashHere()const{return save.lost>0&&save.scraps.ashes==save.scraps.inside&&save.bells.ashes==save.bells.place&&land()==save.trip.graveSea;}
     bool canDepart()const{return (sheet().done&reachMap().required)==reachMap().required;}
     bool bellMenuOpen()const{return mode>=Mode::Wake&&mode<=Mode::Postcard;}
     void sailTo(int area);
@@ -249,6 +278,7 @@ struct Game {
     int soundtrack()const{
         if(!save.trip.music||mode==Mode::Title)return 0;
         if(afloat())return boat.now().lord()?1:boat.high?3:2;
+        if(inVault())return arena?1:land()%2?2:3;
         if(!below())return duelMusic()?1:0;
         if(arena&&save.bells.place==Breakwater)return 1;
         return save.bells.place<Belfry?2:3;

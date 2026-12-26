@@ -3,7 +3,7 @@
 namespace tide {
 int Game::cost()const{int n=save.stats[0]+save.stats[1]+save.stats[2];return 45+25*n+5*std::max(0,n-4)*std::max(0,n-4);}
 int Game::nearby()const{
-    if(cryptActive||below())return -1;
+    if(cryptActive||below()||inVault())return -1;
     if(frontier()){
         int i=seaSite();
         if(i<0)return -1;
@@ -13,6 +13,7 @@ int Game::nearby()const{
         if(i==Harbour&&land()==1&&save.trip.aftermath&&length(p-seventeenth)<2.27f)return 14;
         if(i==Harbour&&length(p-passenger)<2.55f)return 9;
         if(i==Harbour&&length(p-mooring)<2.55f)return 7;
+        if(i==Oasis&&length(p-ropeWell)<2.5f)return 16;
         if(sanctuary(i)&&length(p)<2.55f)return 8;
         if(run.site>=0){
             Trial type=chart(land()).trials[run.site];
@@ -63,7 +64,7 @@ void Game::reset(bool newRun){
         save.trip.steady=steady;save.trip.tracker=tracker;save.trip.music=music;
     }
     cryptActive=false;encounter=0;intermission=weaponFlow=0;
-    boat={};echo={};if(below())echo.crest=sheet().high?1.f:0.f;
+    delve={};resonance={};boat={};echo={};if(below())echo.crest=sheet().high?1.f:0.f;
     run={};dodgeGlow=rally=rallyLeft=charmTime=saveClock=0;veil=charm(4);
     spawn();hasSave=true;hero=Fighter{};
     hero.cap=hero.health=float(maxHealth());
@@ -75,11 +76,13 @@ void Game::reset(bool newRun){
     enter(Mode::Run);
     if(frontier()){zone=log().camp;log().seen|=mark(zone);}
     if(below())zone=sheet().rest;
+    if(inVault())zone=carved().camp;
     if(save.won){enter(Mode::Victory);cursor=3;}
     else if(save.quest==2) enter(Mode::Offering);
     else if(((save.seals&1)&&!(save.choice&3))||((save.seals&2)&&!(save.choice&12)))enter(Mode::Choose);
 }
 int Game::rows()const{
+    if(vaultMenuOpen())return vaultRows();
     if(boatMenuOpen())return boatRows();
     if(mode==Mode::Controls)return ControlsRows;
     if(bellMenuOpen())return bellRows();
@@ -99,6 +102,7 @@ int Game::rows()const{
     }
 }
 int Game::hover(float x,float y)const{
+    if(vaultMenuOpen())return vaultHit(x,y);
     if(boatMenuOpen())return boatHit(x,y);
     if(mode==Mode::Controls)return controlsHit(x,y);
     if(bellMenuOpen())return bellHit(x,y);
@@ -119,6 +123,7 @@ int Game::hover(float x,float y)const{
     return int((y-top)/stride);
 }
 void Game::menu(Input in){
+    if(vaultMenuOpen()){vaultMenu(in);return;}
     if(boatMenuOpen()){boatMenu(in);return;}
     if(mode==Mode::Controls){controlsMenu(in);return;}
     if(bellMenuOpen()){bellMenu(in);return;}
@@ -237,6 +242,7 @@ void Game::update(float dt,Input in){
         return;
     }
     if(in.journal){
+        if(inVault()){enter(Mode::Survey);cue("glass");return;}
         if(below()){
             enter(Mode::Waybill);cursor=bellGoal();cue("click");return;
         }

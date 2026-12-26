@@ -5,7 +5,7 @@
 // Offline Windows validation. Data contains sampled controls and expectations,
 // never positions, timers or health to inject into the running game.
 namespace tide::proof {
-inline constexpr char signature[]="ASHTIDE_INPUT_03";
+inline constexpr char signature[]="ASHTIDE_INPUT_04";
 struct Frame {
     float dt=0,mx=0,mz=0,x=-1,y=-1;
     uint32_t buttons=0,expected=0;
@@ -18,6 +18,11 @@ struct Frame {
             const auto& page=game.sheet();
             result^=page.done*1783u+page.seen*37u+uint32_t(page.high)*73u+
                 uint32_t(game.save.bells.finish)*139u+uint32_t(game.echo.step)*113u;
+        }
+        if(game.inVault()||game.vaultMenuOpen()){
+            result^=uint32_t(game.mode)*467u+game.carved().done*13727u+uint32_t(game.land())*617u+
+                uint32_t(game.delve.room+1)*85451u+uint32_t(game.delve.progress)*91u+
+                uint32_t(game.delve.target+1)*1823u+uint32_t(game.save.scraps.rune)*67u;
         }
         if(game.afloat()||game.boatMenuOpen()){
             auto& s=game.boat;

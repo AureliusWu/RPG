@@ -35,8 +35,15 @@ void Game::step(float dt,Input in){
     decay(rallyLeft,dt);if(rallyLeft<=0)rally=0;
     cryptStep(dt);if(!playing())return;
     decay(weaponFlow,dt);
+    runeStep(dt);if(!playing())return;
     decay(areaTime,dt);decay(shake,dt*2);decay(bleed,dt*1.8f);decay(parryGlow,dt);
-    if(below()){
+    if(inVault()){
+        underfoot(dt,in);if(!playing()||!inVault())return;
+        if(delve.flying()){
+            buffer=0;
+            eye+=(hero.p+V3{0,0,-1.36f}-eye)*(1-std::exp(-12.f*dt));return;
+        }
+    }else if(below()){
         const int area=save.bells.place;
         belowStep(dt,in);if(!playing()||area!=save.bells.place)return;
     }else if(frontier()){
@@ -216,7 +223,7 @@ void Game::control(float dt,Input in){
         if(walk){
             // Run freely on charted ground. Never accelerate during a duel.
             bool sailing=frontier()&&run.site<0;
-            float speed=below()&&echo.active<0?(pier()<0?10.55f:7.95f):sailing?(seaSite()<0?10.55f:8.15f):5.65f;
+            float speed=inVault()?(delve.room<0?8.84f:delve.sprint>0?9.82f:6.16f):below()&&echo.active<0?(pier()<0?10.55f:7.95f):sailing?(seaSite()<0?10.55f:8.15f):5.65f;
             h.moving=pace;move(h,dir*(dt*speed*pace));h.dir=dir;
             steps-=dt*pace*(sailing?1.46f:1.f);if(steps<=0){cue("step");steps=.31f;}
         }
@@ -239,12 +246,17 @@ void Game::swing(){
         if(save.weapon==0&&weaponFlow>0){damage*=1.25f;weaponFlow=0;}
     }
     if(heavy&&perk(1))damage*=1.35f;
+    if(heavy&&resonance.tempo>0){
+        shots.push_back({hero.p+hero.dir*.57f,hero.dir*15.f,1.f,83,true});
+        wave(hero.p+hero.dir*1.4f,0xff6089fa,1.95f,.38f);cue("wave");
+    }
     if(!heavy&&!skill&&combo==2&&save.quest==4)blastFins(hero.dir);
     if(hammer&&heavy)wave(hero.p+hero.dir*1.65f,0xff9feaff,1.94f,.32f);
-    const float reach=charm(7)?7.5f:6.3f;
+    float reach=charm(7)?7.5f:6.3f;
     if(skill){
+        releaseRune(damage,reach);
         wave(hero.p,0xffffc771,reach,.49f);cue("blast");shake=.45f;
-        for(auto& s:shots)if(length(hero.p-s.p)<reach)s.life=0;
+        for(auto& s:shots)if((!s.friendly||save.scraps.rune!=2)&&length(hero.p-s.p)<reach)s.life=0;
         std::erase_if(run.dangers,[&](const Hazard& h){
             return h.kind==HazardKind::Pool&&length(h.p-hero.p)<reach;
         });
@@ -263,7 +275,7 @@ void Game::swing(){
             hero.health=std::min(hero.cap,hero.health+recover);rally-=recover;
         }
         if(charm(8)&&!skill&&hero.health<hero.cap*.5f)hero.health=std::min(hero.cap,hero.health+(heavy?11.f:5.f));
-        strike(e,damage,skill?96.f:poise,unit(d));
+        strike(e,damage,skill?(save.scraps.rune==5?256.f:96.f):poise,unit(d));
         if(!playing())break;
     }
 }
@@ -341,6 +353,10 @@ void Game::hurt(Fighter* source,int damage,V3 from,bool blockable){
         freeze=.105f;shake=.32f;cue("parry");particles(hero.p+V3{0,1,0},0xff9bfff2,32,6);
         wave(hero.p,0xff92ffee,2.5f,.42f);return;
     }
+    if(resonance.ward>0){
+        resonance.ward=0;resonance.origin=hero.p;resonance.delay=.21f;resonance.repeat=1;
+        inv=.67f;cue("glass");wave(hero.p,0xff969aff,2.95f,.51f);return;
+    }
     float scale=save.trip.gentle?.58f:1.f;
     if(save.bells.craft==8&&hero.health<hero.cap*.5f)scale*=.85f;
     if(charm(4)&&veil){
@@ -361,9 +377,12 @@ void Game::hurt(Fighter* source,int damage,V3 from,bool blockable){
             source&&source->pattern==Pattern::Charge?L"冲刺方向在蓄力中途锁定。横向翻滚可以避开矛头。":
             L"金色扇面即将闭合时弹反，再靠近重击破防的敌人。";
         hero.act(Act::Dead,1);save.deaths=std::min(100000000,save.deaths+1);save.lost=save.purse;
-        save.trip.graveSea=land();save.bells.ashes=save.bells.place;
+        save.trip.graveSea=land();save.bells.ashes=save.bells.place;save.scraps.ashes=save.scraps.inside;
         save.grave=cryptActive?boatman+V3{1.f,0,-1.f}:hero.p;save.purse=0;
-        if(below()){
+        if(inVault()){
+            save.grave=homePoint()+V3{1.49f,0,1.56f};
+            lesson=L"遗烬落在最近点亮的灯旁。用钩索飞渡时，按轻击或重击可以在落地时震开敌人。";
+        }else if(below()){
             if(reachMap().locate(save.grave)<0)save.grave=reachMap().ports[reachMap().nearest(save.grave)].pos();
             if(arena)lesson=save.bells.place==Breakwater?L"白桩能截下锚链。利用收链的空当，靠近重击。":
                 save.bells.place==LookingGlass?L"第一刀会引来回声。在白镜附近出手再撤走，让倒影替你受击。":

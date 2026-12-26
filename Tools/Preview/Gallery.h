@@ -176,5 +176,36 @@ template<class SaveImage> void gallery(Game& g,SaveImage take){
         }
     }
     g.endLeg();take(L"landfall.png");
+    for(int sea=1;sea<=SeaCount;sea++){
+        auto label=[&](const wchar_t* prefix){take((std::wstring(prefix)+std::to_wstring(sea)+L".png").c_str());};
+        g.save.trip.islands[sea-1].seen|=mark(Oasis);
+        g.embark(sea,Oasis);
+        g.hero.p=g.eye=chart(sea).sites[Oasis]+ropeWell+V3{.28f,0,1.68f};
+        g.msgTime=g.areaTime=0;
+        label(L"shaft");
+        g.enter(Mode::VaultDoor);label(L"door");
+        g.descend();g.carved().done=1;
+        g.enter(Mode::Survey);label(L"survey");
+        const auto& map=g.cave();
+        for(int i=0;i<=map.last();i++){
+            auto& b=map.rooms[i];
+            if(!b.puzzle()&&!b.boss())continue;
+            g.reset(false);g.hero.p=b.spot()+V3{.51f,0,3.91f};g.eye=g.hero.p;
+            if(b.boss())g.carved().done|=map.keyMask();
+            g.enterShelf(i);g.areaTime=g.msgTime=0;g.cliffFight(.01f,{});
+            if(b.boss())label(L"warden-under");
+            else take((std::wstring(L"marker-")+std::to_wstring(sea)+L"-"+std::to_wstring(i)+L".png").c_str());
+        }
+        g.carve(map.last());label(L"technique");
+        g.carved().done=mark(map.last()+1)-1;g.reset(false);
+        for(auto& edge:map.paths)if(edge.cable()){
+            g.zone=edge.a;g.hero.p=g.eye=cleat(map,edge.a,edge.b);
+            g.msgTime=g.areaTime=0;label(L"cleat");
+            g.tether(edge.a,edge.b);g.delve.travel=g.delve.full*.47f;
+            Input attack;attack.attack=true;g.underfoot(.01f,attack);g.eye=g.hero.p;
+            label(L"tether");break;
+        }
+    }
+    g.enter(Mode::Runes);g.cursor=5;take(L"runes.png");
 }
 }

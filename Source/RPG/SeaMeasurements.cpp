@@ -81,7 +81,7 @@ void FSeaProof::Measure(const tide::Game& Game,double Step)
     if(Game.afloat()?Game.boat.now().lord():Game.arena)Flags|=Duel;
     if(Game.frontier()||Game.afloat())Flags|=Travel;
     if(Stage!=LastStage)Flags|=Transfer;
-    if(Game.arena||Game.run.site>=0||Game.echo.active>=0||Enemies)Flags|=Combat;
+    if(Game.arena||Game.run.site>=0||Game.echo.active>=0||Game.delve.room>=0||Enemies)Flags|=Combat;
     Segments.Add({float(Step*1000.),uint8(Stage),Flags,int32(Replay.index)});
     LastStage=Stage;
 }
@@ -123,5 +123,5 @@ void FSeaProof::WriteMetrics()
     Stats(TEXT("boss"),Duel);
     Stats(TEXT("combat"),Combat);
     Stats(TEXT("loading"),Transfer);
-    for(int32 I=0;I<=tide::WaterStage;++I)Stats(TEXT("district"),0,I);
+    for(int32 I=0;I<=tide::VaultStage;++I)Stats(TEXT("district"),0,I);
 }

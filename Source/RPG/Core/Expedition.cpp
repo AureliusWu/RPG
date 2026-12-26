@@ -176,6 +176,7 @@ void Game::atSea(float dt,Input in){
     if(echo.mail){lettersAtSea(dt,in);return;}
     if(in.use&&hero.state==Act::Idle){
         int near=nearby();
+        if(near==16){enter(Mode::VaultDoor);cue("glass");return;}
         if(near==15){enter(Mode::Postcard);cue("glass");return;}
         if(near==14){enter(Mode::Wake);cue("seal");return;}
         if(near==7){enter(Mode::Atlas);cursor=land();dockChoice=chartSelection(cursor);cue("click");return;}

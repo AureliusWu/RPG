@@ -114,7 +114,7 @@ void Game::marineAI(Fighter& f,float dt){
     }
     if(f.structure())return;
     if(f.role==Role::Bellkeeper&&d<4.15f&&f.shift<=0){
-        V3 far=chart(land()).sites[run.site];
+        V3 far=siteCentre();
         V3 away=unit(far-hero.p);
         V3 to=far+(length(away)<.5f?V3{0,0,1}:away)*6.35f;
         if(length(to-f.p)>4.2f){

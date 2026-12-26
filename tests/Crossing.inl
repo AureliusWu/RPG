@@ -66,7 +66,7 @@ struct Pilot : Route {
         whole+=dt;
         int was=g.run.site;
         if(g.playing()){
-            if(was>=0||g.arena){
+            if(was>=0||g.arena||g.delve.room>=0){
                 battle+=dt;
                 if(g.arena)fightingBoss+=dt;
             }else walking+=dt;
@@ -92,6 +92,7 @@ struct Pilot : Route {
         choose(copy,0);
         VERIFY(copy.land()==g.land()&&copy.save.kills==g.save.kills);
         if(copy.frontier())VERIFY(copy.inBounds(copy.hero,copy.hero.p));
+        VERIFY(copy.save.scraps.inside==g.save.scraps.inside&&copy.save.scraps.rune==g.save.scraps.rune);
     }
     void pick(int id){
         if(g.playing()||id>=g.rows())stuck("invalid choice");
@@ -279,7 +280,7 @@ struct Pilot : Route {
         if(hero.health<hero.cap*.48f&&g.flasks>0&&!risky&&(!foe||foe->broken||dist>3.75f||foe->cool>0)){
             action.heal=true;return action;
         }
-        if(!fightKing){
+        if(!fightKing&&g.run.site>=0){
             Trial t=chart(g.land()).trials[g.run.site];
             if(t==Trial::Reliquary&&!g.run.challenged){
                 action.move=chart(g.land()).sites[g.run.site]-point;
@@ -339,6 +340,7 @@ struct Pilot : Route {
         }
         return best<0?Throne:best;
     }
+#include "DelvePilot.inl"
     void region(int sea){
         const auto& map=chart(sea);
         if(completionist)speak();
@@ -363,6 +365,9 @@ struct Pilot : Route {
             if(g.log().won())break;
             if(sanctuary(here)&&camp!=here){
                 key({.use=true});shop();camp=here;
+                if(here==Oasis&&exploreVaults&&!g.save.scraps.unlocked(sea)){
+                    belowLamp();camp=-1;continue;
+                }
             }
             int dest=completionist?allSites():g.recommend();
             int to=map.towards(here,dest,g.log());
@@ -441,7 +446,7 @@ int inspectTrack(const char* file){
     proof::Playback track;
     VERIFY(track.read(data.data(),data.size()));
     Game g;
-    std::puts("frame,seconds,sea,zone,site,trial,mode,cursor,act,hp,arena,phase,pattern,enemy,tells,shots,course,leg,task,progress,hull,raiders,high,skill,rig,cues");
+    std::puts("frame,seconds,sea,zone,site,trial,mode,cursor,act,hp,arena,phase,pattern,enemy,tells,shots,course,leg,task,progress,hull,raiders,high,skill,rig,vault,inTrial,alert,onReturn,hook,rune,cues");
     while(!track.done()){
         VERIFY(track.step(g));
         const Fighter* lord=nullptr;
@@ -455,6 +460,19 @@ int inspectTrack(const char* file){
         std::printf("%d,%d,%d,%d,%d,%d,%d,%d,%d,",s.route,s.leg,atSea?int(s.now().type):-1,
             s.step,int(s.hp),atSea?s.standing():0,int(atSea?s.high:g.below()&&g.sheet().high),
             int(s.spirit),s.rig);
+        bool alert=false;
+        for(auto& e:g.mobs)if(e.alert&&e.health>0)alert=true;
+        // Revisit counts only when physically standing on a previously cleared
+        // platform with no live quest, threat, interaction or current boss.
+        int here=g.inVault()?g.cave().nearRoom(g.hero.p):g.below()?g.pier():g.frontier()?g.seaSite():-1;
+        bool localTrial=g.delve.room>=0||g.echo.mail||g.cryptActive;
+        bool backtrack=false;
+        if(here>=0&&!localTrial&&!alert&&!atSea&&!g.arena){
+            if(g.inVault())backtrack=g.carved().cleared(here)&&g.cliffPrompt().empty();
+            else if(g.below())backtrack=g.sheet().cleared(here)&&g.bellPrompt().empty();
+            else if(g.frontier())backtrack=g.log().done(here)&&g.nearby()<0;
+        }
+        std::printf("%d,%d,%d,%d,%d,%d,",g.save.scraps.inside,int(localTrial),int(alert),int(backtrack),int(g.delve.flying()),g.save.scraps.rune);
         for(const auto& cue:g.sounds)std::printf("%s ",cue.c_str());
         std::putchar('\n');
     }
@@ -489,7 +507,9 @@ int campaign(int argc,char** argv){
         std::fputs("Recording requires a new game without external loads.\n",stderr);
         return 2;
     }
+    pilot.exploreVaults=bells&&pilot.completionist;
     pilot.play();
+    if(pilot.exploreVaults){VERIFY(pilot.g.save.scraps.total()==SeaCount);std::printf("VAULTS 8 time %.1f ropes %d\n",pilot.underground,pilot.ropes);}
     if(bells){BellRun route(pilot,weaponPlan);route.run();}
     if(!filename.empty()){
         recorded=nullptr;

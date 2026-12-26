@@ -1,12 +1,14 @@
 #include "Navigation.h"
 
 namespace tide {
-int Game::seaSite()const{return frontier()?chart(land()).inside(hero.p):-1;}
+int Game::seaSite()const{return frontier()&&!inVault()?chart(land()).inside(hero.p):-1;}
 V3 Game::homePoint()const{
+    if(inVault())return cave().rooms[carved().camp].spot()+V3{0,0,1.27f};
     if(below())return reachMap().ports[sheet().rest].pos()+V3{0,0,1.8f};
     return (frontier()?chart(land()).sites[log().camp]:beacons[save.checkpoint])+V3{0,0,-1.45f};
 }
 bool Game::inBounds(const Fighter& f,V3 p)const{
+    if(inVault())return cliffFloor(f,p);
     const Chart& map=chart(land());
     if(run.site>=0){
         const bool confined=run.site==Throne||captain(run.site)||run.site==Secret;
@@ -98,6 +100,7 @@ void Game::refreshPin(){
     if(run.pin>=0&&(log().done(run.pin)||(sanctuary(run.pin)&&seaSite()==run.pin)))run.pin=-1;
 }
 std::wstring Game::task()const{
+    if(inVault())return nextGoal();
     if(below())return objective();
     if(echo.mail)return std::wstring(cargo(land()).name)+L"    "+std::to_wstring(echo.step)+L" / "+std::to_wstring(mailCount());
     if(mailOpen()&&zone==Harbour&&!(save.bells.post&mark(land()-1)))return L"归岸来信    ·    港口东北的邮筒";
@@ -126,7 +129,7 @@ void Game::embark(int sea,int camp){
         const auto& book=save.trip.islands[sea-1];
         if(!sanctuary(camp)||!(book.seen&mark(camp))||!book.allows(camp))return;
     }
-    save.bells.place=-1;
+    save.scraps.inside=0;save.bells.place=-1;
     save.trip.sea=sea;save.checkpoint=1;
     if(sea)log().camp=camp;
     reset(false);cue("start");

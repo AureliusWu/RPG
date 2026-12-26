@@ -220,7 +220,8 @@ struct Archipelago {
 void seascape(int land,Mesh& m){arch::Archipelago(m,land).render();}
 void buildStatic(int land,Mesh& out){
     out.faces.clear();
-    if(land>=WaterStage)buildCurrent(out,land-WaterStage);
+    if(land>=WaterStage+CourseCount)cavern(out,land-WaterStage-CourseCount+1);
+    else if(land>=WaterStage)buildCurrent(out,land-WaterStage);
     else if(land>SeaCount)buildWharf(land-SeaCount-1,out);
     else if(land)seascape(land,out);
     else {cathedral(out);crypt(out);}

@@ -52,7 +52,7 @@ void menuLayer(Canvas& d,const Game& g){
         d.text(131,670,L"‹     存档   0"+num(g.slot+1)+L"  /  03       ›",20,teal,-1);
         if(!g.slotNote.empty())d.text(345,670,g.slotNote,17,gold,-1);
         if(!g.hasSave)d.text(132,708,L"空存档     ·     按左右键切换",19,muted,-1);
-        if(g.hasSave)d.text(132,702,L"第 "+num(g.save.cycle)+L" 轮  /  "+(g.below()?g.reachMap().name:g.save.won?L"归钟之人":g.frontier()?legend(g.land()).name:g.save.checkpoint?L"悬钟长桥":L"沉潮回廊")+L"  ·  "+num(g.save.kills)+L" 斩",20,muted,-1);
+        if(g.hasSave)d.text(132,702,L"第 "+num(g.save.cycle)+L" 轮  /  "+(g.inVault()?g.cave().name:g.below()?g.reachMap().name:g.save.won?L"归钟之人":g.frontier()?legend(g.land()).name:g.save.checkpoint?L"悬钟长桥":L"沉潮回廊")+L"  ·  "+num(g.save.kills)+L" 斩",20,muted,-1);
         if(g.hasSave)d.text(132,743,L"灯芯   "+num(g.save.trip.lamps())+L" / 8        心愿   "+num(g.save.trip.returned()+(g.save.quest>=3))+L" / 9        "+num(int(g.save.seconds/60))+L" 分钟",18,gold,-1);
         d.text(130,836,g.gamepad?L"上下  选择       左右  存档       A  确认":L"↑ ↓  选择       ← →  存档       ENTER  确认",17,muted,-1);
         d.text(1536,836,L"第 十 七 声 钟    /    v1.0.0",17,paper,1);
@@ -160,6 +160,7 @@ void menuLayer(Canvas& d,const Game& g){
 }
 }
 void drawHud(Canvas& d,const Game& g){
+    if(g.vaultMenuOpen()){drawVaultMenu(d,g);return;}
     if(g.boatMenuOpen()||(g.afloat()&&g.playing())){drawHelm(d,g);return;}
     if(g.bellMenuOpen()){drawBellMenu(d,g);return;}
     if(g.navigating()){drawNavigation(d,g);return;}
@@ -183,7 +184,7 @@ void drawHud(Canvas& d,const Game& g){
         V3 v=proj(e.p+V3{0,boss?4.15f:e.kind==Kind::Brute?3.05f:2.43f,0});
         if(e.alert&&boss){
             if(length(e.p-g.hero.p)<3.9f)overlap=true;
-            W name=g.below()?g.reachMap().ports[std::max(g.echo.active,0)].name:g.frontier()?siteName(g.land(),g.run.site):L"溺 冠 王   ·   赫 铎";
+            W name=g.inVault()?g.cave().rooms.back().name:g.below()?g.reachMap().ports[std::max(g.echo.active,0)].name:g.frontier()?siteName(g.land(),g.run.site):L"溺 冠 王   ·   赫 铎";
             if(g.run.site==Secret)name=L"无灯猎手   ·   "+W(legend(g.land()).name);
             label(800,758,name+L"     /     "+(e.phase==1?L"初潮":e.phase==2?L"怒潮":L"绝潮"),27,paper);
             bar(d,345,790,910,13,e.health/e.cap,0xc44735);bar(d,345,809,910,4,e.stagger/e.resist,gold);
@@ -222,11 +223,12 @@ void drawHud(Canvas& d,const Game& g){
     bar(d,128,76,258,9,g.stamina/g.maxStamina(),0x78c7a0);
     bar(d,128,95,206,6,g.spirit/g.skillCost(),g.spirit>=g.skillCost()?gold:teal);
     label(452,59,num(int(std::ceil(g.hero.health)))+L" / "+num(int(g.hero.cap)),18,paper,-1);
-    label(129,124,g.spirit>=g.skillCost()?g.bindLabel(8)+L"   归潮就绪":L"潮息   "+num(int(g.spirit))+L" / "+num(g.skillCost()),17,g.spirit>=g.skillCost()?gold:muted,-1);
+    label(129,124,g.spirit>=g.skillCost()?g.bindLabel(8)+L"   "+runeName(g.save.scraps.rune)+L"就绪":L"潮息   "+num(int(g.spirit))+L" / "+num(g.skillCost()),17,g.spirit>=g.skillCost()?gold:muted,-1);
     label(1539,55,(g.save.vow?W(L"燃命   ·   "):W())+L"余烬   "+num(g.save.purse),26,gold,1);
-    label(1539,99,g.task(),21,paper,1);
+    if(!g.inVault())label(1539,99,g.task(),21,paper,1);
     if(g.save.trip.gentle)label(292,124,L"护航",17,teal,-1);
-    if(g.frontier()){
+    drawRuin(d,g);
+    if(g.frontier()&&!g.inVault()){
         W detail=W(legend(g.land()).name)+L"   ·   灯芯  "+num(g.save.trip.lamps())+L" / 8";
         if(g.run.site>=0){
             const auto type=chart(g.land()).trials[g.run.site];
@@ -268,8 +270,8 @@ void drawHud(Canvas& d,const Game& g){
     }
     if(g.areaTime>0&&(g.arena||g.locked<0)){
         const wchar_t* names[]={L"沉 潮 回 廊",L"白 霜 墓 园",L"红 叶 祭 坛",L"悬 钟 长 桥",L"王 的 钟 殿",L"潮 骨 地 窖"};
-        W where=g.below()?W(g.reachMap().ports[g.zone].name):g.frontier()?siteName(g.land(),g.zone):W(names[g.zone]);
-        if(g.frontier()&&sanctuary(g.zone))where=W(legend(g.land()).name)+L"  ·  "+where;
+        W where=g.inVault()?W(g.cave().rooms[g.zone].name):g.below()?W(g.reachMap().ports[g.zone].name):g.frontier()?siteName(g.land(),g.zone):W(names[g.zone]);
+        if(g.frontier()&&!g.inVault()&&sanctuary(g.zone))where=W(legend(g.land()).name)+L"  ·  "+where;
         label(800,86,where,g.frontier()?28.f:35.f,paper);rule(d,800,121,149,gold);
     }
     int use=g.nearby();
@@ -283,6 +285,7 @@ void drawHud(Canvas& d,const Game& g){
         if(use==10)s=L"E     检查机关";
         if(use==15)s=g.echo.mail?L"E     收回信标":L"E     港口邮筒";
         if(use==14)s=L"E     听船底的钟声";
+        if(use==16)s=L"E     灯下遗迹    /    战技";
         if(use==13)s=L"E     归钟    /    回看结局";
         if(use==11)s=chart(g.land()).trials[g.run.site]==Trial::Circuit?L"E     敲响铜钟":g.run.carrying?L"E     送入灯火":L"E     拾取灯火";
         if(!s.empty()&&s[0]==L'E')s=g.bindLabel(10)+s.substr(1);

@@ -170,7 +170,7 @@ void Game::attackPattern(Fighter& e){
             warned(HazardKind::Echo,origin,unit(e.aim-origin),0,0,j<0?.78f:1.38f,20);
         }
         if(frontier()){
-            const V3 center=chart(land()).sites[run.site];
+            const V3 center=siteCentre();
             V3 opposite=center+(center-point)*.82f;
             if(inBounds(e,opposite))e.p=opposite;
         }
