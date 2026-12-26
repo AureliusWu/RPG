@@ -1,4 +1,5 @@
 #include "Houseboat.h"
+#include "Trade.h"
 
 namespace tide {
 namespace {
@@ -128,6 +129,10 @@ void deckLife(Mesh& m,const Game& g){
         if(close||std::abs(local.x)>2.67f||local.z>-.42f||local.z<-6.46f)
             openCanopy(m,id);
         display(m,g,id,t,close);
+        if(g.save.past[id-1].remembers(8)){
+            V3 q=workbench(id)+V3{close?2.02f:id%2?-1.58f:1.58f,close?1.22f:1.08f,close?.44f:-.18f};
+            riverside::token(m,q+Y*(.053f*std::sin(1.2f*t)),id,close?.95f:.77f,.39f*std::sin(.87f*t));
+        }
     }
     if(close)return;
     for(int i=0;i<85;i++){

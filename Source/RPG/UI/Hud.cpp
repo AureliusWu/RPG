@@ -110,6 +110,7 @@ void menuLayer(Canvas& d,const Game& g){
     rule(d,800,244,218,gold);
     if(rest){
         if(g.save.seals==3)drawInvitation(d,g);
+        if(g.mirrorHere())inviteDream(d,g);
         d.text(800,290,L"余烬  "+num(g.save.purse)+L"     /     刻印消耗  "+num(g.cost()),21,gold);
         button(d,g,0,336,L"生机    +24  生命          Lv. "+num(g.save.stats[0]));
         button(d,g,1,401,L"锋芒    +14.5%  攻击     Lv. "+num(g.save.stats[1]));
@@ -148,6 +149,7 @@ void drawHud(Canvas& d,const Game& g){
     if(g.aboard()){drawHouse(d,g);return;}
     if(g.mode==Mode::Faces){drawFaces(d,g);return;}
     if(g.practicing()&&!g.playing()){drawSchool(d,g);return;}
+    if(g.dreaming()&&!g.playing()){drawDream(d,g);return;}
     if(g.watching()&&!g.playing()){drawWatch(d,g);return;}
     if(g.vaultMenuOpen()){drawVaultMenu(d,g);return;}
     if(g.boatMenuOpen()||(g.afloat()&&g.playing())){drawHelm(d,g);return;}
@@ -173,7 +175,7 @@ void drawHud(Canvas& d,const Game& g){
         V3 v=proj(e.p+V3{0,boss?4.15f:e.kind==Kind::Brute?3.05f:2.43f,0});
         if(e.alert&&boss){
             if(length(e.p-g.hero.p)<3.9f)overlap=true;
-            W name=g.watching()?L"驮 灯 鲸   ·   阿 槐":g.inVault()?g.cave().rooms.back().name:g.below()?g.reachMap().ports[std::max(g.echo.active,0)].name:g.frontier()?siteName(g.land(),g.run.site):L"溺 冠 王   ·   赫 铎";
+            W name=g.dreaming()?(g.dream.room==9?g.tale().officer:L"王庭的先遣官"):g.watching()?L"驮 灯 鲸   ·   阿 槐":g.inVault()?g.cave().rooms.back().name:g.below()?g.reachMap().ports[std::max(g.echo.active,0)].name:g.frontier()?siteName(g.land(),g.run.site):L"溺 冠 王   ·   赫 铎";
             if(g.run.site==Secret)name=L"无灯猎手   ·   "+W(legend(g.land()).name);
             label(800,758,name+L"     /     "+(e.phase==1?L"初潮":e.phase==2?L"怒潮":L"绝潮"),27,paper);
             bar(d,345,790,910,13,e.health/e.cap,0xc44735);bar(d,345,809,910,4,e.stagger/e.resist,gold);
@@ -228,6 +230,7 @@ void drawHud(Canvas& d,const Game& g){
     bar(d,128,76,258,9,g.stamina/g.maxStamina(),0x78c7a0);
     bar(d,128,95,206,6,g.borrow.on()?g.borrow.left/borrowTime:g.spirit/g.skillCost(),g.borrow.on()?aspectOf(g.borrow.active).color:g.spirit>=g.skillCost()?gold:teal);
     label(452,59,num(int(std::ceil(g.hero.health)))+L" / "+num(int(g.hero.cap)),18,paper,-1);
+    if(g.dreaming()){drawDream(d,g);return;}
     if(g.borrow.on())label(129,124,W(shapeName(g.borrow.active))+L"     "+num(int(std::ceil(g.borrow.left)))+L" 秒",18,aspectOf(g.borrow.active).color,-1);
     else label(129,124,g.spirit>=g.skillCost()?g.bindLabel(8)+L"   "+(g.save.aspect?shapeName(g.save.aspect):runeName(g.save.scraps.rune))+L"就绪":L"潮息   "+num(int(g.spirit))+L" / "+num(g.skillCost()),17,g.spirit>=g.skillCost()?gold:muted,-1);
     if(g.practicing()){drawSchool(d,g);return;}
@@ -308,6 +311,7 @@ void drawHud(Canvas& d,const Game& g){
         if(use==10)s=L"E     检查机关";
         if(use==15)s=g.echo.mail?L"E     收回信标":L"E     港口邮筒";
         if(use==14)s=L"E     听船底的钟声";
+        if(use==17)s=L"E     海主旧梦    /    "+W(g.tale().story);
         if(use==16)s=L"E     灯下遗迹    /    战技";
         if(use==13)s=L"E     归钟    /    回看结局";
         if(use==11)s=chart(g.land()).trials[g.run.site]==Trial::Circuit?L"E     敲响铜钟":g.run.carrying?L"E     送入灯火":L"E     拾取灯火";

@@ -5,6 +5,8 @@
 #include "Counterpart.h"
 
 namespace tide {
+void dreamLife(Mesh& m,const Game& g);
+void tideMirror(Mesh& m,const Game& g,V3 p);
 namespace {
 constexpr float turn=6.2831853f;
 V3 polar(float angle){return {std::sin(angle),0,std::cos(angle)};}
@@ -20,7 +22,7 @@ void wakeLight(Mesh& m,const Game& g){
     // This is the light the other keeper hands back. It follows the hero
     // outside combat; it can never be mistaken for a hazard or a lock.
     if(!g.save.vigil.light||g.arena||g.echo.active>=0||g.inVault()||
-       g.run.site>=0||g.watching()||g.practicing()||g.hero.health<=0)return;
+       g.run.site>=0||g.watching()||g.dreaming()||g.practicing()||g.hero.health<=0)return;
     for(const auto& e:g.mobs)if(e.health>0&&e.alert)return;
     const float t=g.save.trip.steady?0:g.worldTime;
     const bool shore=g.save.vigil.light==1;
@@ -129,6 +131,7 @@ V3 cameraTarget(const Game& g){
 }
 float cameraScale(const Game& g){
     if(g.aboard())return portraitView(g)?.56f:.945f;
+    if(g.dreaming())return g.arena?1.46f:g.dream.room<0?1.22f:1.28f;
     if(g.watching())return g.arena?1.78f:1.73f;
     if(g.afloat())return g.boat.now().lord()?1.92f:1.68f;
     if(g.inVault())return g.arena?1.36f:1.23f+(g.save.trip.steady?0.f:g.delve.lift*.039f);
@@ -182,12 +185,15 @@ void buildFrame(const Game& g,Mesh& m,Mesh* foreground){
     if(g.mode==Mode::Title||g.mode==Mode::Confirm||(!g.watching()&&!g.frontier()&&!g.below()&&!g.cryptActive&&g.mobs.empty()))return;
     float t=g.worldTime;
     if(g.afloat()){skiffLive(m,g,foreground);return;}
-    if(g.watching())watchLive(m,g);
+    if(g.dreaming())dreamLife(m,g);
+    else if(g.watching())watchLive(m,g);
     else if(g.inVault())cavernLive(m,g);
     else if(g.below())wharfLive(g,m);else seaEffects(g,m);
-    if(!g.watching())drawHatch(m,g);
+    if(!g.watching()&&!g.dreaming())drawHatch(m,g);
     arch::spellIndicators(g,m);
-    if(g.watching()){
+    if(g.dreaming()){
+        if(g.mode==Mode::Memory)return;
+    }else if(g.watching()){
         if(g.mode==Mode::NightChart)return;
     }else if(g.below()){
         if(g.echo.aimTime>0)ring(m,g.hero.p,1.85f-g.echo.aimTime,.087f,0xff7affd6,t,4.3f);
@@ -196,6 +202,7 @@ void buildFrame(const Game& g,Mesh& m,Mesh* foreground){
     }else if(g.frontier()){
         for(int i:{Harbour,Oasis,Summit}){
             V3 p=chart(g.land()).sites[i];
+            if(i==Summit&&g.log().allows(i)&&length(p-g.hero.p)<25)tideMirror(m,g,p+lookingGlass);
             if(g.log().allows(i)&&length(p-g.hero.p)<23)
                 altar(m,p,t,(g.log().seen&mark(i))?0xffff8c34:0xff78dfeb);
         }
@@ -250,7 +257,7 @@ void buildFrame(const Game& g,Mesh& m,Mesh* foreground){
     model(m,g,g.hero);
     if(foreground)showThrough(g,m,heroStart,m.faces.size(),*foreground);
     for(auto& s:g.shots){
-        V3 p=s.p+V3{0,1,0};Color c=s.friendly?0xff93faff:0xffff5530;
+        V3 p=s.p+V3{0,1,0};Color c=s.friendly?0xff93faff:g.dreaming()&&s.damage<=9?0xffffc144:0xffff5530;
         m.rod(p-unit(s.velocity)*1.24f,p,0,.135f,c,6);
         m.ball(p,{.15f,.15f,.15f},0xffffedb8);
     }

@@ -31,6 +31,15 @@ struct Frame {
             if(game.aboard())result^=uint32_t(game.mode)*671u+uint32_t(game.houseboat.nearby())*2909u+
                     uint32_t(game.houseboat.station)*5749u+uint32_t(game.save.purse)*367u;
         }
+        if(game.dreaming()){
+            const auto& d=game.dream;
+            result^=uint32_t(d.room+1)*9973u+uint32_t(d.part)*1699u+uint32_t(d.step)*5333u+
+                    uint32_t(d.wall)*38053u+uint32_t(d.failed)*211u+uint32_t(game.mode)*1181u;
+        }
+        for(int i=0;i<SeaCount;i++){
+            const auto& p=game.save.past[i];
+            if(p.visited)result^=uint32_t(37+i*18)*(p.visited*19237u+p.camp*293u+p.decree*9421u);
+        }
         if(game.practicing()){
             const auto& p=game.school;
             result^=uint32_t(game.mode)*941u+uint32_t(p.lesson)*3119u+uint32_t(p.weapon)*47u+

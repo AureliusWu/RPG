@@ -5,13 +5,18 @@
 namespace tide {
 std::string Game::serialize()const{
     if(practicing())return school.bookmark->serialize();
+    if(dreaming()){
+        Game morning=*dream.coast;
+        morning.save.past=save.past;morning.save.seconds=save.seconds;
+        return morning.serialize();
+    }
     if(watching()){
         Game ashore=*watch.home;
         ashore.save.vigil=save.vigil;ashore.save.seconds=save.seconds;
         return ashore.serialize();
     }
     std::ostringstream s;
-    s<<std::setprecision(12)<<"ASH12 "<<save.cycle<<' '<<save.seals<<' '<<save.choice<<' '<<save.checkpoint<<' '<<save.purse<<' '<<save.lost
+    s<<std::setprecision(12)<<"ASH13 "<<save.cycle<<' '<<save.seals<<' '<<save.choice<<' '<<save.checkpoint<<' '<<save.purse<<' '<<save.lost
       <<' '<<save.deaths<<' '<<save.loot<<' '<<save.kills<<' '<<save.stats[0]<<' '<<save.stats[1]<<' '<<save.stats[2]
       <<' '<<save.grave.x<<' '<<save.grave.z<<' '<<save.seconds<<' '<<save.won<<' '<<volume
       <<' '<<save.vow<<' '<<save.unlocked<<' '<<save.ivory<<' '<<save.quest<<' '<<save.weapon;
@@ -36,7 +41,9 @@ std::string Game::serialize()const{
     for(int t:save.vigil.harsh)s<<' '<<t;
     s<<" EDGE "<<save.reserve<<' '<<keys.back()<<' '<<pads.back();
     s<<" HOME "<<save.house.berths<<' '<<save.house.brass<<' '<<save.house.friendId;
-    s<<" FORM "<<save.aspect<<" END";
+    s<<" FORM "<<save.aspect<<" TALES";
+    for(auto& page:save.past)s<<' '<<page.visited<<' '<<page.camp<<' '<<page.decree;
+    s<<" END";
     return s.str();
 }
 bool Game::restore(const std::string& data){
@@ -48,7 +55,7 @@ bool Game::restore(const std::string& data){
     if(!(s>>tag>>p.cycle>>p.seals>>p.choice>>p.checkpoint>>p.purse>>p.lost>>p.deaths>>p.loot>>p.kills
         >>p.stats[0]>>p.stats[1]>>p.stats[2]>>p.grave.x>>p.grave.z>>p.seconds>>p.won>>vol))return false;
     // Match the whole token. Do not accept unknown versions or trailing letters.
-    const int rev=tag=="ASH12"?12:tag=="ASH11"?11:tag=="ASH10"?10:tag.size()==4&&tag.starts_with("ASH")&&tag[3]>='3'&&tag[3]<='9'?tag[3]-'0':0;
+    const int rev=tag=="ASH13"?13:tag=="ASH12"?12:tag=="ASH11"?11:tag=="ASH10"?10:tag.size()==4&&tag.starts_with("ASH")&&tag[3]>='3'&&tag[3]<='9'?tag[3]-'0':0;
     if(!rev)return false;
     if(!(s>>p.vow>>p.unlocked>>p.ivory))return false;
     if(rev>=4&&!(s>>p.quest>>p.weapon))return false;
@@ -171,6 +178,14 @@ bool Game::restore(const std::string& data){
             if(end!="HOME"||!(s>>a.berths>>a.brass>>a.friendId>>end)||!a.valid(trip,p.seals))return false;
         }
         if(rev>=12&&(end!="FORM"||!(s>>p.aspect>>end)||!p.ownsAspect(p.aspect)))return false;
+        if(rev>=13){
+            if(end!="TALES")return false;
+            for(int i=0;i<SeaCount;i++){
+                auto& page=p.past[i];
+                if(!(s>>page.visited>>page.camp>>page.decree)||!page.valid(trip.islands[i]))return false;
+            }
+            if(!(s>>end))return false;
+        }
         if(end!="END"||(s>>end))return false;
         if(!trip.unlocked(trip.sea)||!trip.unlocked(trip.graveSea)||!trip.owns(trip.charm))return false;
         if((trip.sea||trip.graveSea||trip.lamps())&&p.seals!=3)return false;

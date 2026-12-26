@@ -16,9 +16,11 @@ void Game::become(int id){
 void Game::shed(){
     if(!borrow.on())return;
     wave(hero.p,0xffa4fdff,2.92f,.41f);
+    const bool relay=!dreaming()&&save.past[borrow.active-1].decree==1;
     borrow.active=0;borrow.paired=false;borrow.left=borrow.rush=0;
     borrow.heat=0;borrow.releasing=false;
     weaponFlow=chain=0;combo=0;exchange={};
+    if(relay)offerEdge();
     cue("glass");
 }
 void Game::wearTick(float dt){
@@ -34,7 +36,7 @@ void Game::wearTick(float dt){
     }
     std::erase_if(b.traces,[](const Impression& hit){return hit.tick>=hit.life;});
     if(b.on()){
-        b.left=std::max(0.f,b.left-dt);
+        b.left=dreaming()?borrowTime:std::max(0.f,b.left-dt);
         // Keep a committed stroke in its original family until contact.
         const bool casting=!hero.hit&&(hero.state==Act::Attack||hero.state==Act::Heavy||hero.state==Act::Skill);
         if(b.left<=0&&!casting)shed();
@@ -92,6 +94,7 @@ void Game::imprint(const Impression& hit){
         cue("heal");particles(hero.p,tint,17,3.37f);
     }
     if(id==5&&!hard&&struck)b.heat=std::min(2,b.heat+1);
+    if(dreaming())dreamTouch(hit,swallowed);
     if(secondary)cue(id==7?"hit":"glass");
 }
 void Game::shapeSwing(){
@@ -113,9 +116,10 @@ void Game::shapeSwing(){
     }
     if(hit.form.kind==Outline::Disc){
         float range=hit.form.span;
-        auto p=aimAt(range);
+        auto p=dreaming()&&cooperate()?impressionGate().target:aimAt(range);
         hit.at=p;
     }
+    const bool constellation=id==7&&hard&&dreaming()&&cooperate();
     cue(hard?spec.sound:id==5?"heavy":"swing");
     imprint(hit);
     if(!playing())return;
@@ -142,9 +146,9 @@ void Game::shapeSwing(){
                 if(range<distance){ids[i]=j;distance=range;}
             }
             if(ids[i]<0)ids[i]=ids[0];
-            if(ids[i]>=0)hit.at=mobs[ids[i]].p;
+            if(ids[i]>=0&&!constellation)hit.at=mobs[ids[i]].p;
             hit.form.width=1.78f;
-            repeat(hit,.29f+i*.25f,.46f);
+            repeat(hit,constellation?.42f+i*.37f:.29f+i*.25f,.46f);
         }
     }
     b.flare=.24f;

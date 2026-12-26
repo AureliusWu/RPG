@@ -118,6 +118,10 @@ void card(Canvas& d,const Game& g){
     d.text(116,721,built?W(story.npc):W(L"舱室草图   ·   ")+story.npc,19,dye,-1);
     W tale=answer>=2&&built?(answer==2?spec.answerA:spec.answerB):spec.description;
     wrap(d,116,764,tale,26,20,white);
+    if(g.save.past[i-1].remembers(8)){
+        d.rect(87,840,591,44,dusk,.93f);
+        d.text(117,862,W(L"旧梦遗物     /     ")+recollection(i).token,19,brass,-1);
+    }
     d.text(864,98,L"候 鸟 号    /    机 关 伙 伴",20,brass,-1);
     d.text(1469,98,L"余烬   "+n(g.save.purse),22,brass,1);
     rule(d,865,1469,130);

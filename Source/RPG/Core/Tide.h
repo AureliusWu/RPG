@@ -1,15 +1,14 @@
 #pragma once
 #include "Lanterns.h"
 #include "Practice.h"
-#include "Home.h"
-#include "Aspects.h"
+#include "OldTides.h"
 #include "TideScore.h"
 #include <string>
 #include <array>
 
 namespace tide {
 enum class LampPath { None, Here, Busy, Bridge, Blocked, Clear };
-enum class Mode { Title, Run, Rest, Choose, Pause, Guide, Fallen, Victory, Confirm, Journal, Ferry, Offering, Arsenal, Atlas, Request, Riddle, Relics, Log, Cycle, Wake, Waybill, Passage, Letter, Coda, Dusk, Station, Ledger, Postcard, Controls, Charter, Wreck, Refit, Landfall, Pilot, VaultDoor, Survey, Reward, Runes, School, Interlude, Report, NightChart, NightRest, NightResult, NightChoice, NightHelp, Deck, Cabinet, Order, Manifest, Faces };
+enum class Mode { Title, Run, Rest, Choose, Pause, Guide, Fallen, Victory, Confirm, Journal, Ferry, Offering, Arsenal, Atlas, Request, Riddle, Relics, Log, Cycle, Wake, Waybill, Passage, Letter, Coda, Dusk, Station, Ledger, Postcard, Controls, Charter, Wreck, Refit, Landfall, Pilot, VaultDoor, Survey, Reward, Runes, School, Interlude, Report, NightChart, NightRest, NightResult, NightChoice, NightHelp, Deck, Cabinet, Order, Manifest, Faces, Memory, TownPlan, Abandon, Repeat, Verdict };
 struct Input {
     V3 move{};
     bool attack=false, heavy=false, roll=false, parry=false, skill=false, heal=false;
@@ -54,6 +53,7 @@ struct Profile {
     Scraps scraps{};
     Keepsake vigil{};
     House house{};
+    std::array<DreamPage,SeaCount> past{};
     int aspect=0;
     bool ownsAspect(int id)const{
         return id==0||(id>=1&&id<=SeaCount&&trip.islands[id-1].won());
@@ -72,6 +72,35 @@ struct Game {
     Aboard houseboat{};
     Companion pet{};
     Borrow borrow{};
+    OldDream dream{};
+    bool dreaming()const{return bool(dream.coast);}
+    bool mirrorHere()const{return !dreaming()&&frontier()&&!below()&&!inVault()&&!afloat()&&!watching()&&seaSite()==Summit&&run.site<0;}
+    const OldTown& town()const{return oldTown(land());}
+    const Recollection& tale()const{return recollection(land());}
+    const DreamPage& past()const{return save.past[std::max(0,land()-1)];}
+    DreamPage& past(){return save.past[std::max(0,land()-1)];}
+    V3 dreamCentre()const{return town().sites[std::max(dream.room,0)];}
+    int dreamGoal()const;
+    V3 dreamPath()const;
+    std::wstring dreamHint()const;
+    std::wstring dreamHow(int step=0)const;
+    int dreamRows()const;
+    int dreamHit(float x,float y)const;
+    void dreamMenu(Input in);
+    void openDream();
+    void leaveDream();
+    void replayDream(int room);
+    void approach(int room);
+    void remember(int room);
+    void dreamStep(float dt,Input in);
+    bool dreamFloor(V3 p)const;
+    MemoryGate impressionGate()const;
+    bool cooperate()const;
+    void dreamTouch(const Impression& hit,int swallowed);
+    void nextLock();
+    void levy(float dt);
+    bool sealed(const Fighter& f)const;
+
     int shapeHit(float x,float y)const;
     void shapeMenu(Input in);
     void tryShape(int id);
@@ -151,7 +180,7 @@ struct Game {
     const Grotto& cave()const{return grotto(land());}
     const Rubbing& carved()const{return save.scraps.vaults[std::max(land()-1,0)];}
     Rubbing& carved(){return save.scraps.vaults[std::max(land()-1,0)];}
-    V3 siteCentre()const{return inVault()?cave().rooms[std::max(0,delve.room)].spot():chart(land()).sites[std::max(0,run.site)];}
+    V3 siteCentre()const{return dreaming()?dreamCentre():inVault()?cave().rooms[std::max(0,delve.room)].spot():chart(land()).sites[std::max(0,run.site)];}
     int vaultRows()const;
     int vaultHit(float x,float y)const;
     void vaultMenu(Input in);
@@ -212,8 +241,8 @@ struct Game {
     std::wstring footGuide()const;
     std::wstring directionKeys()const;
     bool below()const{return save.bells.place>=0&&!watching();}
-    int stage()const{return aboard()?HomeStage:watching()?WatchStage:afloat()?WaterStage:inVault()?VaultStage:below()?SeaCount+1+save.bells.place:land();}
-    int scenery()const{return aboard()?HomeScenery:watching()?WatchScenery+watch.chapter:afloat()?WaterStage+boat.route:inVault()?WaterStage+CourseCount+land()-1:stage();}
+    int stage()const{return dreaming()?DreamStage:aboard()?HomeStage:watching()?WatchStage:afloat()?WaterStage:inVault()?VaultStage:below()?SeaCount+1+save.bells.place:land();}
+    int scenery()const{return dreaming()?DreamScenery+land()-1:aboard()?HomeScenery:watching()?WatchScenery+watch.chapter:afloat()?WaterStage+boat.route:inVault()?WaterStage+CourseCount+land()-1:stage();}
     int saltChoice()const{return save.trip.islands[0].request;}
     int passageKey()const{
         int key=saltChoice();
@@ -225,7 +254,7 @@ struct Game {
     const PierRecord& sheet()const{return save.bells.maps[std::max(save.bells.place,0)];}
     int pier()const{return reachMap().locate(hero.p);}
     V3 center()const{return reachMap().ports[std::max(0,echo.active)].pos();}
-    bool ashHere()const{return save.lost>0&&save.scraps.ashes==save.scraps.inside&&save.bells.ashes==save.bells.place&&land()==save.trip.graveSea;}
+    bool ashHere()const{return !dreaming()&&save.lost>0&&save.scraps.ashes==save.scraps.inside&&save.bells.ashes==save.bells.place&&land()==save.trip.graveSea;}
     bool canDepart()const{return (sheet().done&reachMap().required)==reachMap().required;}
     bool bellMenuOpen()const{return mode>=Mode::Wake&&mode<=Mode::Postcard;}
     void sailTo(int area);
@@ -340,7 +369,7 @@ struct Game {
     bool cryptActive=false;
     int encounter=0;
     float intermission=0,weaponFlow=0;
-    int maxFlasks()const{return 3+(save.bells.craft==4?1:0)+((save.loot&1)?1:0)+(save.quest==3?1:0);}
+    int maxFlasks()const{return 3+int(dreaming()&&past().remembers(3))+(save.bells.craft==4?1:0)+((save.loot&1)?1:0)+(save.quest==3?1:0);}
     bool armed(int index)const{return save.ownsArm(index);}
     // Reserve goes in the profile. Buffered input and counter windows never do.
     struct Edge {
@@ -369,6 +398,7 @@ struct Game {
     bool playing()const{return mode==Mode::Run||mode==Mode::Deck;}
     int soundtrack()const{
         if(!save.trip.music||mode==Mode::Title)return score::Coast;
+        if(dreaming())return arena?score::Duel:land()%2?score::Spire:score::Shore;
         if(aboard())return houseboat.radio?houseboat.radio:score::Shore;
         if(afloat())return boat.now().lord()?score::Duel:score::Swell;
         if(inVault())return arena?score::Duel:land()%2?score::Harbor:score::Spire;

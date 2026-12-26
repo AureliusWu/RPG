@@ -3,7 +3,7 @@
 namespace tide {
 int Game::cost()const{int n=save.stats[0]+save.stats[1]+save.stats[2];return 45+25*n+5*std::max(0,n-4)*std::max(0,n-4);}
 int Game::nearby()const{
-    if(cryptActive||below()||inVault()||watching())return -1;
+    if(cryptActive||below()||inVault()||watching()||dreaming())return -1;
     if(frontier()){
         int i=seaSite();
         if(i<0)return -1;
@@ -14,6 +14,7 @@ int Game::nearby()const{
         if(i==Harbour&&length(p-passenger)<2.55f)return 9;
         if(i==Harbour&&length(p-mooring)<2.55f)return 7;
         if(i==Oasis&&length(p-ropeWell)<2.5f)return 16;
+        if(i==Summit&&length(p-lookingGlass)<2.58f)return 17;
         if(sanctuary(i)&&length(p)<2.55f)return 8;
         if(run.site>=0){
             Trial type=chart(land()).trials[run.site];
@@ -35,6 +36,7 @@ int Game::nearby()const{
 void Game::enter(Mode next){
     if(aboard()&&next==Mode::Pause)next=Mode::Rest;
     if(practicing()&&next==Mode::Pause)next=Mode::Interlude;
+    if(dreaming()&&next==Mode::Pause)next=Mode::Abandon;
     if(watching()&&next==Mode::Pause)next=Mode::NightRest;
     mode=next;cursor=0;modeTime=0;buffer=0;exchange.request=0;
 }
@@ -88,6 +90,7 @@ void Game::reset(bool newRun){
 }
 int Game::rows()const{
     if(aboard())return homeRows();
+    if(dreaming())return dreamRows();
     if(watching())return watchRows();
     if(mode==Mode::School)return drillCount;
     if(mode==Mode::Interlude||mode==Mode::Report)return 4;
@@ -113,6 +116,7 @@ int Game::rows()const{
 }
 int Game::hover(float x,float y)const{
     if(aboard())return homeHit(x,y);
+    if(dreaming())return dreamHit(x,y);
     if(watching())return watchHover(x,y);
     if(practicing())return drillHit(x,y);
     if(mode==Mode::Guide)return x>=290&&x<750&&y>=747&&y<=815?0:-1;
@@ -141,6 +145,10 @@ int Game::hover(float x,float y)const{
 void Game::menu(Input in){
     if(practicing()){drillMenu(in);return;}
     if(watching()){watchMenu(in);return;}
+    if(dreaming()){dreamMenu(in);return;}
+    if(mode==Mode::Rest&&mirrorHere()&&(in.heavy||(in.click&&in.x>=173&&in.x<=543&&in.y>=410&&in.y<=594))){
+        openDream();return;
+    }
     if(mode==Mode::Guide){readBook(in);return;}
     if(mode==Mode::Rest&&save.seals==3&&(in.journal||(in.click&&in.x>=1057&&in.x<=1427&&in.y>=410&&in.y<=594))){
         boardHome();return;
@@ -258,6 +266,17 @@ void Game::update(float dt,Input in){
     if(!playing()){menu(in);return;}
     if(in.back){enter(Mode::Pause);return;}
     if(practicing()){drillTick(dt,in);return;}
+    if(dreaming()){
+        if(in.help||in.journal||in.armory){
+            enter(Mode::TownPlan);cursor=dreamGoal();cue("click");return;
+        }
+        int beats=std::max(1,int(std::ceil(dt*100)));
+        for(int i=0;i<beats&&playing()&&dreaming();i++){
+            step(dt/beats,in);
+            V3 stick=in.move;in={};in.move=stick;
+        }
+        return;
+    }
     if(watching()){
         if(in.help||in.journal||in.armory){enter(Mode::NightHelp);cue("click");return;}
         int parts=std::max(1,int(std::ceil(dt*100)));

@@ -51,7 +51,9 @@ void drawFaces(Canvas& d,const Game& g){
         rule(d,700,1496,513,fog,.28f);
         d.text(698,555,spec.gift,22,white,-1);
         d.text(698,602,spec.advice,20,fog,-1);
-        d.text(698,650,lit?L"借相时仍可弹反、翻滚和喝药，仅集潮祝福可让轻重击蓄力。":W(L"击败")+legend(id).ruler+L"后可装备。现在可以试用。",19,brass,-1);
+        const int gift=g.save.past[id-1].decree;
+        if(gift)d.text(698,650,gift==1?L"旧梦  ·  还刃    /    收势后立刻换锋，下一击可以接刃。":L"旧梦  ·  回灯    /    每次借相后的首次弹反回复 20 生命。",19,brass,-1);
+        else d.text(698,650,lit?L"借相时仍可弹反、翻滚和喝药，仅集潮祝福可让轻重击蓄力。":W(L"击败")+legend(id).ruler+L"后可装备。现在可以试用。",19,brass,-1);
     }else{
         d.text(699,475,g.bindLabel(8)+L"   "+runeName(g.save.scraps.rune),25,tone,-1,true);
         d.text(1494,475,L"当前刻印",20,fog,1);

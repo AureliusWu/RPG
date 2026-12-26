@@ -15,6 +15,8 @@ struct Destinations {
 inline Destinations sightlines(const Game& g){
     Destinations d;
     const int active=g.scenery();
+    if(g.dreaming()){d.offer(active,g.land());return d;}
+    if(g.mirrorHere())d.offer(active,DreamScenery+g.land()-1);
     if(g.aboard()){d.offer(active,g.shoreScene());return d;}
     if(g.mode==Mode::Rest&&g.save.seals==3)d.offer(active,HomeScenery);
     const auto& b=g.save.bells;

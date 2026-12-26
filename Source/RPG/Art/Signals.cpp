@@ -1,4 +1,5 @@
 #include "Carvings.h"
+#include "Trade.h"
 #include "../Core/Impact.h"
 namespace tide {
 namespace arch {
@@ -170,6 +171,8 @@ void marineModel(Mesh& m,const Fighter& f,const Game& g){
             }else if(f.role==Role::Seer){
                 m.rod(at,at+Y*.73f,.48f,.02f,deep,7);
                 m.rod(at-Y*.04f,at+Y*.089f,.81f,.54f,pal.edge,7);
+            }else if(g.dreaming()&&f.role==Role::Warden){
+                riverside::taxman(m,g,at,t);
             }else if(keeper){
                 basalt::insignia(m,g,f,at);
             }else if(f.role==Role::Warden){

@@ -151,7 +151,8 @@ void Game::atHarbour(int site){
     book.seen|=mark(site);book.camp=site;
     dirty=true;
     hero.health=hero.cap;flasks=maxFlasks();stamina=maxStamina();inv=1;
-    message(L"灯台已记录    ·    可在航图中直接抵达",2.7f);
+    if(site==Summit)message(bindLabel(5)+L"  灯下入梦    ·    回到海主领命那天",3.1f);
+    else message(L"灯台已记录    ·    可在航图中直接抵达",2.7f);
     cue("shrine");
 }
 void Game::atSea(float dt,Input in){
@@ -176,6 +177,7 @@ void Game::atSea(float dt,Input in){
     if(echo.mail){lettersAtSea(dt,in);return;}
     if(in.use&&hero.state==Act::Idle){
         int near=nearby();
+        if(near==17){openDream();return;}
         if(near==16){enter(Mode::VaultDoor);cue("glass");return;}
         if(near==15){enter(Mode::Postcard);cue("glass");return;}
         if(near==14){enter(Mode::Wake);cue("seal");return;}

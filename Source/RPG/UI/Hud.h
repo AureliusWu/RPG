@@ -36,6 +36,8 @@ void drawSchool(Canvas& draw,const Game& g);
 void drawWatch(Canvas& draw,const Game& g);
 void drawHouse(Canvas& draw,const Game& g);
 void drawFaces(Canvas& draw,const Game& g);
+void drawDream(Canvas& d,const Game& g);
+void inviteDream(Canvas& d,const Game& g);
 void aspectKeys(Canvas& draw,const Game& g);
 void drawInvitation(Canvas& draw,const Game& g);
 void drawPet(Canvas& draw,const Game& g);

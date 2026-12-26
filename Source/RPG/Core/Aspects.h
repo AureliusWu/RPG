@@ -30,7 +30,7 @@ struct Impression {
 struct Borrow {
     float left=0,flare=0,rush=0;
     int active=0,heat=0;
-    bool releasing=false,paired=false;
+    bool releasing=false,paired=false,restored=false;
     V3 post{},dash{};
     std::vector<Impression> traces;
     bool on()const{return active>0;}

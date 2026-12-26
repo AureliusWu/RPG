@@ -4,7 +4,7 @@
 namespace tide {
 // The deck has its own position and camera. The last lamp, any lost ash and
 // the actual shore stay put while the player is aboard.
-constexpr int HomeStage=WatchStage+1, HomeScenery=WatchScenery+Vigils, SceneryCount=HomeScenery+1;
+constexpr int HomeStage=WatchStage+1, HomeScenery=WatchScenery+Vigils;
 enum class Pet : int { None, Gull, Moth, Doe, Carp, Crab, Heron, Ray, Calf };
 struct House {
     unsigned berths=0,brass=0;
