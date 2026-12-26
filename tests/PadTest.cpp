@@ -168,7 +168,7 @@ int main(){
         XINPUT_GAMEPAD_X==Keys::X && XINPUT_GAMEPAD_Y==Keys::Y &&
         XINPUT_GAMEPAD_START==Keys::Start && XINPUT_GAMEPAD_BACK==Keys::View &&
         XINPUT_GAMEPAD_LEFT_SHOULDER==Keys::LB && XINPUT_GAMEPAD_RIGHT_SHOULDER==Keys::RB &&
-        XINPUT_GAMEPAD_RIGHT_THUMB==Keys::RS && XINPUT_GAMEPAD_DPAD_UP==Keys::Up &&
+        XINPUT_GAMEPAD_LEFT_THUMB==Keys::LS && XINPUT_GAMEPAD_RIGHT_THUMB==Keys::RS && XINPUT_GAMEPAD_DPAD_UP==Keys::Up &&
         XINPUT_GAMEPAD_DPAD_DOWN==Keys::Down && XINPUT_GAMEPAD_DPAD_LEFT==Keys::Left &&
         XINPUT_GAMEPAD_DPAD_RIGHT==Keys::Right);
     tide::Pad remapped;
@@ -180,6 +180,18 @@ int main(){
     pressed={};remapped.poll(pressed,neutral,false,frame,order);
     remapped.poll(pressed,{true,Keys::B},false,frame,order);
     REQUIRE(pressed.padCode==3&&pressed.back&&!pressed.attack);
+    pressed={};remapped.poll(pressed,neutral,true,frame,order);
+    remapped.poll(pressed,{true,Keys::LS},true,frame,order);
+    REQUIRE(pressed.padCode==10&&pressed.switchArm);
+    pressed={};remapped.poll(pressed,{true,Keys::LS},true,frame,order);
+    REQUIRE(!pressed.switchArm);
+    std::swap(order[8],order[10]);
+    pressed={};remapped.poll(pressed,neutral,true,frame,order);
+    remapped.poll(pressed,{true,Keys::View},true,frame,order);
+    REQUIRE(pressed.switchArm&&!pressed.journal);
+    pressed={};remapped.poll(pressed,neutral,false,frame,order);
+    remapped.poll(pressed,{true,Keys::View},false,frame,order);
+    REQUIRE(pressed.journal&&!pressed.switchArm);
     PreviewPad preview;
     Input sample;
     preview.poll(sample,false,frame);

@@ -15,6 +15,7 @@ $Steps = [ordered]@{
     'all' = 'all 60 bells lights vigil'
     'alt' = 'all 60 bells alternate lights vigil'
     'short' = 'all 60 bells lights'
+    'relay' = 'all 60 bells lights school relay vigil'
     'storm' = 'all 60 bells lights nightplus'
     'long' = 'all 60 bells'
     'school' = 'main 60 bells lights school'
@@ -34,6 +35,7 @@ foreach ($i in 0..4) { $Steps["arm$i"] = "main 60 bells arm $i" }
 if ($Extra) {
     foreach ($hz in 30,60,144) {
         $Steps["vigil-$hz"] = "main $hz bells lights vigil"
+        $Steps["relay-$hz"] = "main $hz bells school relay jitter"
         $Steps["storm-$hz"] = "all $hz bells lights jitter nightplus"
         $Steps["school-$hz"] = "main $hz bells school jitter"
         $Steps["all-$hz"] = "all $hz bells lights jitter"
@@ -50,7 +52,7 @@ function Invoke-RouteCheck {
     $Code = $LASTEXITCODE
     if ($Code) { Get-Content -LiteralPath $Output -Tail 15; throw "$Name failed with exit $Code" }
     $Lines = Get-Content -LiteralPath $Output
-    $Notes = $Lines | Where-Object {$_ -match '^(?: *ENDING|BELLS total|SHIPS |VAULTS |LAMPS |VIGIL |Verified .+ frames)'}
+    $Notes = $Lines | Where-Object {$_ -match '^(?: *ENDING|BELLS total|SHIPS |VAULTS |LAMPS |RELAY |VIGIL |Verified .+ frames)'}
     $Summary.Add([pscustomobject]@{Case=$Name; Controls=$Options -join ' '; Exit=$Code; Result=$Notes -join ' | '})
     $Summary | ConvertTo-Csv | Where-Object {$_ -notlike '#TYPE *'} | Set-Content -LiteralPath (Join-Path $Results 'checks.csv') -Encoding UTF8
     Write-Output ("PASS {0,-13} {1}" -f $Name, ($Notes | Where-Object {$_ -like 'BELLS total*'}))
@@ -60,9 +62,14 @@ Invoke-RouteCheck -Name 'disk' -Options @('disk', (Join-Path $Results 'slots'))
 if ($LASTEXITCODE) { throw 'Comparison fixture failed' }
 $Fights = Import-Csv -LiteralPath (Join-Path $Results 'balance.csv')
 if ($Fights.Count -ne 980) { throw 'Incomplete comparison set' }
+if($Extra){
+    & $Tool pairs | Set-Content -LiteralPath (Join-Path $Results 'pairs.csv') -Encoding Ascii
+    if ($LASTEXITCODE) { throw 'Paired comparison fixture failed' }
+    if ((Import-Csv -LiteralPath (Join-Path $Results 'pairs.csv')).Count -ne 3920) { throw 'Incomplete paired comparison' }
+}
 foreach ($Name in $Steps.Keys) {
     $Options = $Steps[$Name].Split(' ')
-    if ($Record -and $Name -in 'main','all','long','alt','school','short','storm') {
+    if ($Record -and $Name -in 'main','all','long','alt','school','short','storm','relay') {
         $Options += @('record', (Join-Path $Results "$Name.replay"))
     }
     Invoke-RouteCheck -Name $Name -Options $Options

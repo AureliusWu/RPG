@@ -35,7 +35,7 @@ void skiffChecks(){
     loaded.endLeg();VERIFY(loaded.mode==Mode::Landfall&&loaded.save.purse==start+180);
     int total=loaded.save.purse;loaded.endLeg();VERIFY(loaded.save.purse==total);
     choose(loaded,0);VERIFY(loaded.below()&&loaded.save.bells.place==1);
-    Game old;const std::string v6="ASH6"+data.substr(4,data.find(" KEEL")-4)+" END";
+    Game old;const std::string v6="ASH6"+data.substr(5,data.find(" KEEL")-5)+" END";
     VERIFY(old.restore(v6)&&old.save.charts.log[0]==0&&old.saltChoice()==0);
     VERIFY(!old.restore(data.substr(0,data.size()-6)));
     for(auto bad:{0u,3u,4u,7u,22u,67u}){

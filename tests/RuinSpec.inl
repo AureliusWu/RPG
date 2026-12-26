@@ -11,7 +11,7 @@ Game entranceFixture(int sea){
 }
 void ruinChecks(){
     Game old,base=crownFixture(0);
-    auto raw=base.serialize();auto legacy="ASH7"+raw.substr(4,raw.find(" VAULT")-4)+" END";
+    auto raw=base.serialize();auto legacy="ASH7"+raw.substr(5,raw.find(" VAULT")-5)+" END";
     VERIFY(old.restore(legacy)&&old.serialize()==raw);
     int rooms=0,paths=0;
     for(int sea=1;sea<=SeaCount;sea++){

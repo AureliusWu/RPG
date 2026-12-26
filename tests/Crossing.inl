@@ -46,6 +46,8 @@ struct Pilot : Route {
     bool completionist=false,verbose=false,brute=false,alternate=false,gentle=false,jitter=false;
     bool resume=false,legacy=false,lights=false;
     int islandLights=0,bellLights=0;
+    bool relay=false;
+    int handoffs=0,hitsAfterSwitch=0;
     int restarts=0;
     int weapon=0,decisionMs=0;
     double walking=0,battle=0,menuTime=0,fallTime=0,whole=0;
@@ -73,7 +75,16 @@ struct Pilot : Route {
             }else walking+=dt;
         }else if(g.mode==Mode::Fallen)fallTime+=dt;
         else menuTime+=dt;
+        const int hand=g.save.weapon;
+        bool changing=relay&&g.playing()&&g.paired()&&!g.practicing()&&g.exchange.offer>0&&g.exchange.primed<=0;
+        if(changing&&updates%std::max(1,decisionMs*fps/1000)==0&&!input.roll&&!input.parry&&!input.heal&&!input.use)input.switchArm=true;
         tick(g,input,float(dt));
+        // A buffered attack can consume the counter in this same tick. Count
+        // the actual in-combat change even when the primed timer is already 0.
+        if(relay&&g.save.weapon!=hand&&g.playing()&&g.paired()&&!g.practicing()&&
+           (g.exchange.primed>0||g.exchange.special))++handoffs;
+        if(relay&&g.playing()&&g.paired()&&!g.practicing()&&g.exchange.flash>.34f&&
+           std::find(g.sounds.begin(),g.sounds.end(),"peal")!=g.sounds.end())++hitsAfterSwitch;
         updates++;
         if(whole>36000||g.save.deaths>30)stuck("timeout");
         if(g.mode==Mode::Victory)wins++;
@@ -266,7 +277,8 @@ struct Pilot : Route {
         }
         const Fighter* foe=closest<0?nullptr:&g.mobs[closest];
         V3 to=foe?foe->p-point:V3{};
-        if(dist>(weapon==2?1.64f:2.f))action.move=unit(to);
+        const int equipped=relay?g.save.weapon:weapon;
+        if(dist>(equipped==2?1.64f:2.f))action.move=unit(to);
         bool idle=hero.state==Act::Idle;
         bool cancel=hero.state==Act::Attack&&hero.pct()>.60f;
         if(g.freeze>0)return {};
@@ -296,10 +308,10 @@ struct Pilot : Route {
         }
         if(!foe)return action;
         if(g.spirit>=g.skillCost()&&dist<5.8f){action.skill=true;return action;}
-        if(foe->broken&&dist<(weapon==2?2.78f:3.12f)&&g.stamina>=(weapon==1?40:31)){action.heavy=true;return action;}
+        if(foe->broken&&dist<(equipped==2?2.78f:3.12f)&&g.stamina>=(equipped==1?40:31)){action.heavy=true;return action;}
         if(!risky){
             if(dist<3.f&&(foe->structure()||foe->role==Role::Bulwark)&&g.stamina>=42)action.heavy=true;
-            else if(dist<(weapon==2?2.21f:2.61f)&&g.stamina>=(foe->structure()&&weapon!=1?16.f:30.f))action.attack=true;
+            else if(dist<(equipped==2?2.21f:2.61f)&&g.stamina>=(foe->structure()&&equipped!=1?16.f:30.f))action.attack=true;
             else if(dist>2.6f)action.move=unit(to);
         }
         return action;
@@ -525,6 +537,7 @@ int campaign(int argc,char** argv){
     for(int i=3;i<argc;i++){
         if(std::string(argv[i])=="bells")bells=true;
         if(std::string(argv[i])=="school")school=true;
+        if(std::string(argv[i])=="relay")pilot.relay=true;
         if(std::string(argv[i])=="vigil")vigil=bells=true;
         if(std::string(argv[i])=="nightplus")hard=vigil=bells=true;
         if(std::string(argv[i])=="arm"&&i+1<argc)weaponPlan=std::clamp(std::atoi(argv[++i]),0,4);
@@ -551,6 +564,10 @@ int campaign(int argc,char** argv){
     if(pilot.exploreVaults){VERIFY(pilot.g.save.scraps.total()==SeaCount);std::printf("VAULTS 8 time %.1f ropes %d\n",pilot.underground,pilot.ropes);}
     if(bells){BellRun route(pilot,weaponPlan);route.run();}
     if(vigil)NightRunner(pilot).play(hard);
+    if(pilot.relay){
+        std::printf("RELAY combat switches=%d strikes=%d\n",pilot.handoffs,pilot.hitsAfterSwitch);
+        VERIFY(pilot.handoffs>=25&&pilot.hitsAfterSwitch>=4&&pilot.hitsAfterSwitch<=pilot.handoffs);
+    }
     if(pilot.lights){
         VERIFY(pilot.islandLights>0&&(!bells||pilot.bellLights>0));
         std::printf("LAMPS %d island and %d bell transfers\n",pilot.islandLights,pilot.bellLights);

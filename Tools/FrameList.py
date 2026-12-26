@@ -14,6 +14,8 @@ def frames(trace):
     prev = None
     lesson = -1
     early = False
+    last_weapon = -1
+    handoff = -1000
     with trace.open(encoding='utf-8-sig', newline='') as inp:
         for row in csv.DictReader(inp):
             i = int(row['frame'])
@@ -22,6 +24,16 @@ def frames(trace):
 
             stage, mode, site, phase = (int(row[k]) for k in ('sea', 'mode', 'site', 'phase'))
             cues = row['cues'].split()
+            weapon = int(row.get('weapon', -1))
+            if mode == 12:
+                keep(f"arsenal-{row['cursor']}")
+            if stage < 27 and not early and mode == prev == 1 and weapon >= 0:
+                if last_weapon >= 0 and last_weapon != weapon and 'glass' in cues:
+                    keep(f'swap-{weapon}', 8)
+                    handoff = i
+                if 'peal' in cues and 0 < i - handoff < 90:
+                    keep(f'combo-{weapon}', 4)
+            last_weapon = weapon
             if int(row.get('post', -1)) >= 0:
                 keep(f"blocked-{row['high']}", 2)
             if float(row.get('clock', 0)) > 1.29:
@@ -104,9 +116,9 @@ def write(trace):
     shape = {'title', 'landing-0', 'letter-9', 'cross-1', 'menu35', 'viceroy-4-2',
              'menu19', 'sail-0-1', 'menu31', 'boss-boat-3', 'boss-22-2',
              'light-island', 'light-city', 'menu38', 'drill-0', 'book-1', 'book-2',
-             'result-5', 'menu41', 'menu42', 'menu43', 'menu44', 'menu45', 'watch-2-0',
+             'result-5', 'drill-6', 'result-6', 'arsenal-3', 'arsenal-4', 'swap-0', 'combo-1', 'menu41', 'menu42', 'menu43', 'menu44', 'menu45', 'watch-2-0',
              'watch-chain', 'watch-meteor', 'watch-whale-3', 'conclusion'}
-    essential = ('watch-', 'blocked-', 'warning-', 'menu', 'landing-', 'letter-', 'delve-', 'cross-', 'vault-danger-', 'viceroy-',
+    essential = ('arsenal-', 'swap-', 'combo-', 'watch-', 'blocked-', 'warning-', 'menu', 'landing-', 'letter-', 'delve-', 'cross-', 'vault-danger-', 'viceroy-',
                  'boss-', 'light-', 'parry-', 'arrival-', 'book-', 'drill-', 'result-', 'parried-')
     extras = {'signal-0-1', 'signal-1-2', 'signal-13-1', 'signal-22-2', 'title', 'conclusion', 'sail-0-0', 'sail-0-1', 'sail-0-3', 'sail-1-2', 'sail-1-3',
               'sail-3-4', 'sail-4-2', 'sail-4-3', 'sail-6-1', 'sail-7-2', 'sail-8-1', 'sail-10-1',

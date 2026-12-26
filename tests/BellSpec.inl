@@ -20,7 +20,7 @@ Game crownFixture(int answer){
     port.request=answer;
     Game old;
     auto data=g.serialize();
-    std::string v5="ASH5"+data.substr(4,data.find(" BELLS")-4)+" END";
+    std::string v5="ASH5"+data.substr(5,data.find(" BELLS")-5)+" END";
     VERIFY(old.restore(v5));choose(old,0);
     VERIFY(old.mode==Mode::Victory&&old.save.unlocked);
     choose(old,3);
@@ -155,7 +155,7 @@ int fileChecks(const std::filesystem::path& root){
     auto seeded=crownFixture(2);
     seeded.save.bells={};seeded.save.trip.aftermath=false;seeded.save.won=true;
     auto data=seeded.serialize();
-    std::string old="ASH5"+data.substr(4,data.find(" BELLS")-4)+" END";
+    std::string old="ASH5"+data.substr(5,data.find(" BELLS")-5)+" END";
     std::ofstream(root/"eight-seas.sav",std::ios::binary)<<old;
     auto target=root/"bell-01.sav";
     SaveDesk desk;
@@ -187,6 +187,21 @@ int fileChecks(const std::filesystem::path& root){
     player.enter(Mode::Title);tick(player,{.right=true});desk.sync(player,1.f);
     VERIFY(player.slot==1&&!player.hasSave);choose(player,0);desk.sync(player,1.f);
     VERIFY(fs::exists(root/"bell-02.sav")&&old==read(root/"eight-seas.sav"));
+    // Switching on a parry must not write a backup mid-combat. Flushing at
+    // the next pause and closing directly both preserve the chosen pair.
+    auto rack=root/"relay";
+    Game dual;dual.reset(true);dual.save.choice=5;dual.save.seals=3;
+    fs::create_directories(rack);
+    std::ofstream(rack/"bell-01.sav",std::ios::binary)<<dual.serialize();
+    SaveDesk shelf;shelf.open(dual,rack);choose(dual,0);shelf.sync(dual,.1f);
+    auto before=read(rack/"bell-01.sav");
+    tick(dual,{.switchArm=true});shelf.sync(dual,.1f);
+    VERIFY(dual.save.weapon==1&&dual.changedArms&&read(rack/"bell-01.sav")==before);
+    tick(dual,{.back=true});shelf.sync(dual,0);
+    VERIFY(!dual.changedArms&&read(rack/"bell-01.sav")==dual.serialize()&&
+           read(rack/"bell-01.sav.prev")==before);
+    tick(dual,{.back=true});tick(dual,{.switchArm=true});shelf.sync(dual,0,true);
+    VERIFY(read(rack/"bell-01.sav")==dual.serialize()&&dual.save.weapon==0);
     // A stale title must not silently reset an occupied slot. Confirming
     // the start of a new game archives the rejected file under a new name.
     auto broken=root/"rebuild";

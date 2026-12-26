@@ -13,7 +13,7 @@ Game homecoming(){
 void watchChecks(){
     Game g=homecoming(),previous;
     auto now=g.serialize();
-    auto v8="ASH8"+now.substr(4,now.find(" WATCH")-4)+" END";
+    auto v8="ASH8"+now.substr(5,now.find(" WATCH")-5)+" END";
     VERIFY(previous.restore(v8)&&previous.serialize()==now);
     Game missing=previous;missing.save.vigil.times[1]=700;
     VERIFY(!previous.restore(missing.serialize()));

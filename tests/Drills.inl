@@ -9,7 +9,7 @@ void drills(Pilot& p){
         VERIFY(g.bookPage==i);p.key({.right=true});
     }
     p.key({.heavy=true});VERIFY(g.practicing()&&g.mode==Mode::School);
-    constexpr int loadout[]={0,1,3,4,2,0};
+    constexpr int loadout[]={0,1,3,4,2,0,3};
     int before=p.weapon;
     for(int index=0;index<drillCount;index++){
         p.weapon=loadout[index];
@@ -32,6 +32,11 @@ void drills(Pilot& p){
         for(int j=0;j<120*p.fps&&g.playing();j++){
             auto response=p.plan(false);
             if(lesson==Drill::Guard||lesson==Drill::Archer)response=Input{.parry=response.parry};
+            if(lesson==Drill::Relay){
+                response=Input{.attack=g.exchange.primed>0&&g.hero.state==Act::Idle,
+                    .parry=response.parry&&g.exchange.primed<=0&&g.exchange.offer<=0,
+                    .switchArm=g.exchange.offer>0&&g.exchange.primed<=0};
+            }
             if(lesson==Drill::Counter){
                 bool ready=!g.mobs.empty()&&g.mobs.front().broken&&g.hero.state==Act::Idle;
                 response=Input{.heavy=ready,.parry=response.parry};
@@ -52,6 +57,6 @@ void drills(Pilot& p){
     }
     p.key({.back=true});p.weapon=before;
     VERIFY(g.mode==Mode::Title&&!g.practicing()&&!g.hasSave&&!g.dirty&&g.serialize()==start);
-    std::puts("SCHOOL 6 lessons and 5 weapons passed through normal input; the campaign stayed clean.");
+    std::puts("SCHOOL 7 lessons and 5 weapons passed through normal input; the campaign stayed clean.");
 }
 }
