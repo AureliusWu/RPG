@@ -45,6 +45,37 @@ void choose(Game& g, int row)
     tick(g, {.accept=true});
 }
 
+void opening(){
+    for(int fps:{30,60,120,144})for(int j=0;j<2;j++){
+        Game g;g.save.trip.steady=j!=0;
+        choose(g,0);
+        auto start=g.serialize();
+        int taps=0,frames=0;
+        while(g.film.active){
+            Input in;
+            if(j&&g.film.listening())in.use=true;
+            tick(g,in,1.f/fps);
+            taps+=int(std::count(g.sounds.begin(),g.sounds.end(),"pawl"));
+            VERIFY(++frames<=33*fps);
+            VERIFY(g.playing()&&g.hero.health==g.hero.cap&&g.save.seconds==0);
+        }
+        VERIFY(frames>=31*fps&&g.serialize()==start&&taps==(j?6:3));
+        Game resume;VERIFY(resume.restore(start));choose(resume,0);VERIFY(!resume.film.active);
+        tick(g,{.help=true});tick(g,{.journal=true});VERIFY(g.film.active);
+        wait(g,12);tick(g,{.back=true});VERIFY(!g.film.active&&g.mode==Mode::Guide&&g.serialize()==start);
+        tick(g,{.back=true});VERIFY(g.mode==Mode::Pause);
+    }
+    Game a;choose(a,1);tick(a,{.journal=true,.pad=true});
+    VERIFY(!a.hasSave&&a.film.active);
+    while(a.film.active){
+        bool reply=a.film.listening();
+        tick(a,{.accept=reply,.pad=true},.091f);
+        if(reply)VERIFY(a.film.reply>=0);
+    }
+    VERIFY(!a.hasSave&&a.mode==Mode::Guide);
+    tick(a,{.back=true});choose(a,0);VERIFY(a.film.active);
+    tick(a,{.move={1,0,0}});VERIFY(!a.film.active&&a.hero.p.x>0);
+}
 void menus()
 {
     Game g;
@@ -88,6 +119,8 @@ void recovery()
 {
     Game g;
     choose(g, 0);
+    tick(g, {.accept=true});
+    VERIFY(g.playing() && !g.film.active);
     g.hero.p = {4,0,5};
     g.save.purse = 123;
     g.inv = 0;
@@ -319,9 +352,19 @@ struct Route
         rest(0);
     }
 
-    void run(bool side=false)
+    void run(bool side=false,bool seeIntro=false,bool reply=false)
     {
         choose(g,0);
+        if(seeIntro){
+            VERIFY(g.film.active);
+            int frames=0;bool heard=false;
+            while(g.film.active){
+                bool answer=reply&&g.film.listening()&&g.film.at>=25.1f;
+                advance({.use=answer});heard|=answer;
+                VERIFY(++frames<fps*34);
+            }
+            VERIFY(heard==reply&&g.playing()&&g.save.seconds==0);
+        }
         duel(0);
         travel({7,0,0});
         duel(4);
@@ -512,7 +555,7 @@ int main(int argc, char** argv)
     if(argc>1)return campaign(argc,argv);
     harbourChecks();impactSpec();watchChecks();edgeSpecs();houseChecks();companionChecks();borrowedSpec();courtChecks();
     bellChecks();cityChecks();skiffChecks();ruinChecks();lampChecks();schoolChecks();controlTests();
-    menus();
+    opening();menus();
     recovery();
     defense();
     oath();

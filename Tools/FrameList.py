@@ -25,6 +25,11 @@ def frames(trace):
 
             stage, mode, site, phase = (int(row[k]) for k in ('sea', 'mode', 'site', 'phase'))
             cues = row['cues'].split()
+            intro = float(row.get('intro', -1))
+            if intro >= 0:
+                for n, at in enumerate((1.1, 3.8, 5.95, 7.9, 9.42, 10.77, 11.63, 13.9, 16, 18.77, 21.35, 22.93, 24.2, 25.37, 27.87, 30.32)):
+                    if intro >= at:
+                        keep(f'intro-{n+1}')
             weapon = int(row.get('weapon', -1))
             aspect = int(row.get('aspect', '0'))
             trying = int(row.get('trialMask', '0'))
@@ -175,8 +180,9 @@ def write(trace):
              'result-5', 'drill-6', 'result-6', 'arsenal-3', 'arsenal-4', 'swap-0', 'combo-1', 'menu41', 'menu42', 'menu43', 'menu44', 'menu45', 'watch-2-0',
              'watch-chain', 'watch-meteor', 'watch-whale-3', 'conclusion', 'workshop-1', 'refit-6',
              'deck-full', 'deck-manifest', 'menu48', 'helper-3', 'helper-7', 'form-page-8', 'incarnate-attack-6', 'dress-attack-2', 'raised-5'}
+    shape.update({'intro-2','intro-4','intro-10','intro-13','intro-16'})
     shape.update({'past-puzzle-4','past-mirror-8','past-map-1','past-map-3','past-ending-8','past-combine-6','past-seal-5','past-trap-8','past-arrive-3','past-gift-2'})
-    essential = ('past-', 'incarnate-', 'form-page-', 'dress-', 'raised-', 'deck-', 'workshop-', 'refit-', 'helper-', 'arsenal-', 'swap-', 'combo-', 'watch-', 'blocked-', 'warning-', 'menu', 'landing-', 'letter-', 'delve-', 'cross-', 'vault-danger-', 'viceroy-',
+    essential = ('intro-', 'past-', 'incarnate-', 'form-page-', 'dress-', 'raised-', 'deck-', 'workshop-', 'refit-', 'helper-', 'arsenal-', 'swap-', 'combo-', 'watch-', 'blocked-', 'warning-', 'menu', 'landing-', 'letter-', 'delve-', 'cross-', 'vault-danger-', 'viceroy-',
                  'boss-', 'light-', 'parry-', 'arrival-', 'book-', 'drill-', 'result-', 'parried-')
     extras = {'signal-0-1', 'signal-1-2', 'signal-13-1', 'signal-22-2', 'title', 'conclusion', 'sail-0-0', 'sail-0-1', 'sail-0-3', 'sail-1-2', 'sail-1-3',
               'sail-3-4', 'sail-4-2', 'sail-4-3', 'sail-6-1', 'sail-7-2', 'sail-8-1', 'sail-10-1',

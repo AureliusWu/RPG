@@ -2,9 +2,16 @@
 // Reproducible rendering fixtures. --capture exits before loading any profile.
 namespace preview {
 template<class SaveImage> void gallery(Game& g,SaveImage take){
+    g.beginVoyage(true);
+    int opening=0;
+    for(float at:{1.1f,3.8f,5.95f,7.9f,9.42f,10.77f,11.63f,13.9f,16.f,18.77f,21.35f,22.93f,24.2f,25.37f,27.87f,30.32f}){
+        g.film.at=at;
+        if(at>25)g.film.reply=25.1f;
+        take((L"film-"+std::to_wstring(++opening)+L".png").c_str());
+    }
     for(int i=1;i<=SeaCount;i++){
         g.reset(true);g.save.seals=3;g.save.choice=5;g.save.trip.sea=i;
-        g.log().seen|=mark(Summit);g.log().camp=Summit;
+        g.log().cleared=0x3f7eu;g.log().seen|=mark(Summit)|0x3ffeu;g.log().camp=Summit;
         g.reset(false);g.msgTime=g.areaTime=0;
         auto scene=[&](const wchar_t* name){take((std::wstring(name)+std::to_wstring(i)+L".png").c_str());};
         scene(L"reflection-");

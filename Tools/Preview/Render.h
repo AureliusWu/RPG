@@ -204,7 +204,7 @@ struct Renderer:Canvas {
         ctx->Unmap(buf.Get(),0);return count;
     }
     void paint(const Game& g){
-        bool scene=g.mode!=Mode::Title&&g.mode!=Mode::Confirm&&!(g.mode==Mode::Guide&&g.previous==Mode::Title);
+        bool scene=g.film.active||(g.mode!=Mode::Title&&g.mode!=Mode::Confirm&&!(g.mode==Mode::Guide&&g.previous==Mode::Title));
         const float clear[]={.11f,.19f,.21f,1};
         if(scene){
             if(currentSea!=g.scenery()){
@@ -215,9 +215,9 @@ struct Renderer:Canvas {
             UINT casters=UINT(models.faces.size()*3);
             models.faces.insert(models.faces.end(),foreground.faces.begin(),foreground.faces.end());
             used=upload(models,dyn,false);
-            V3 p=cameraTarget(g);float k=cameraScale(g);
+            V3 p=cameraTarget(g),delta=cameraOffset(g);
             auto at=XMVectorSet(p.x,p.y,p.z,1),y=XMVectorSet(0,1,0,0);
-            auto view=XMMatrixLookAtRH(at+XMVectorSet(0,14*k,15*k,0),at,y);
+            auto view=XMMatrixLookAtRH(at+XMVectorSet(delta.x,delta.y,delta.z,0),at,y);
             auto sun=XMMatrixLookAtRH(at+XMVectorSet(-18,30,-13,0),at,y);
             const HudViewport viewport{float(w),float(h)};
             Uniform u={view*XMMatrixPerspectiveFovRH(viewport.verticalFov(),float(w)/float(h),.5f,110),sun*XMMatrixOrthographicRH(38,38,1,78),{p.x,p.y,p.z,g.worldTime}};

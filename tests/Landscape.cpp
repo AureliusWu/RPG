@@ -137,7 +137,7 @@ void run(const wchar_t* path){
             else if(id!=scene)lastScenery[id]=0;
         }
         if(changed||int(game.mode)!=previousMode||step%97==1||tape.done()){
-            REQUIRE(finite(cameraTarget(game))&&cameraScale(game)>.5f&&cameraScale(game)<3.f);
+            REQUIRE(finite(cameraTarget(game))&&finite(cameraOffset(game))&&length(cameraOffset(game))>1&&cameraScale(game)>.5f&&cameraScale(game)<3.f);
             buildFrame(game,moving,&front);
             verify(moving);verify(front);
             if(game.playing())REQUIRE(!moving.faces.empty());

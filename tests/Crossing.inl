@@ -495,7 +495,7 @@ struct Pilot : Route {
             VERIFY(g.restore("ASH4 1 3 10 1 65 0 1 7 10 1 2 0 0 0 108 1 0.75 0 1 0 3 0"));
             choose(g,0);
             VERIFY(g.playing()&&!g.save.won&&g.save.checkpoint==1&&g.land()==0);
-        }else run(completionist);
+        }else run(completionist,dreams||!completionist,dreams&&!interrupted);
         if(tryMasks)masks();
         double prelude=g.clock;
         for(int i=1;i<=SeaCount;i++){
@@ -541,7 +541,7 @@ int inspectTrack(const char* file){
     proof::Playback track;
     VERIFY(track.read(data.data(),data.size()));
     Game g;
-    std::puts("frame,seconds,sea,zone,site,trial,mode,cursor,act,hp,arena,phase,pattern,enemy,tells,shots,course,leg,task,progress,hull,raiders,high,skill,rig,vault,inTrial,alert,onReturn,hook,rune,post,clock,notice,x,z,weapon,watch,round,duty,shade,links,embers,chain,purse,rooms,tuned,mate,workshop,assist,contact,score,mask,aspect,heat,strokes,paired,trialMask,after,oldSea,oldRoom,lockStep,lockPart,locks,wall,banks,decree,retries,gate,cues");
+    std::puts("frame,seconds,sea,zone,site,trial,mode,cursor,act,hp,arena,phase,pattern,enemy,tells,shots,course,leg,task,progress,hull,raiders,high,skill,rig,vault,inTrial,alert,onReturn,hook,rune,post,clock,notice,x,z,weapon,watch,round,duty,shade,links,embers,chain,purse,rooms,tuned,mate,workshop,assist,contact,score,mask,aspect,heat,strokes,paired,trialMask,after,oldSea,oldRoom,lockStep,lockPart,locks,wall,banks,decree,retries,gate,intro,answered,cues");
     while(!track.done()){
         VERIFY(track.step(g));
         const Fighter* lord=nullptr;
@@ -593,6 +593,7 @@ int inspectTrack(const char* file){
         auto& d=g.dream;
         std::printf("%d,%d,%d,%d,%d,%d,%u,%d,%d,%d,",g.dreaming()?g.land():0,d.room,d.step,d.part,d.locks,
                     int(d.wall),g.past().visited,g.past().decree,d.failed,int(g.cooperate()));
+        std::printf("%.3f,%d,",g.film.active?g.film.at:-1.f,int(g.film.reply>=0));
         for(const auto& cue:g.sounds)std::printf("%s ",cue.c_str());
         std::putchar('\n');
     }
