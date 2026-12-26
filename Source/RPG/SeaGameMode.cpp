@@ -224,7 +224,7 @@ tide::Input ASeaGameMode::ReadKeys(APlayerController& PC, float DeltaSeconds)
     }
     using PadKeys = tide::PadState;
     PadKeys Pad;
-    Pad.connected = true;
+    Pad.connected = FSlateApplication::IsInitialized() && FSlateApplication::Get().IsGamepadAttached();
     Pad.x = PC.GetInputAnalogKeyState(EKeys::Gamepad_LeftX);
     Pad.y = PC.GetInputAnalogKeyState(EKeys::Gamepad_LeftY);
     Pad.lt = PC.GetInputAnalogKeyState(EKeys::Gamepad_LeftTriggerAxis);
