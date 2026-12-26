@@ -33,6 +33,7 @@ int Game::nearby()const{
     return -1;
 }
 void Game::enter(Mode next){
+    if(aboard()&&next==Mode::Pause)next=Mode::Rest;
     if(practicing()&&next==Mode::Pause)next=Mode::Interlude;
     if(watching()&&next==Mode::Pause)next=Mode::NightRest;
     mode=next;cursor=0;modeTime=0;buffer=0;exchange.request=0;
@@ -59,6 +60,7 @@ void Game::spawn(){
     }
 }
 void Game::reset(bool newRun){
+    pet={};houseboat={};
     exchange={};
     if(newRun){
         const bool unlocked=save.unlocked;
@@ -85,6 +87,7 @@ void Game::reset(bool newRun){
     else if(((save.seals&1)&&!(save.choice&3))||((save.seals&2)&&!(save.choice&12)))enter(Mode::Choose);
 }
 int Game::rows()const{
+    if(aboard())return homeRows();
     if(watching())return watchRows();
     if(mode==Mode::School)return drillCount;
     if(mode==Mode::Interlude||mode==Mode::Report)return 4;
@@ -108,6 +111,7 @@ int Game::rows()const{
     }
 }
 int Game::hover(float x,float y)const{
+    if(aboard())return homeHit(x,y);
     if(watching())return watchHover(x,y);
     if(practicing())return drillHit(x,y);
     if(mode==Mode::Guide)return x>=290&&x<750&&y>=747&&y<=815?0:-1;
@@ -136,6 +140,9 @@ void Game::menu(Input in){
     if(practicing()){drillMenu(in);return;}
     if(watching()){watchMenu(in);return;}
     if(mode==Mode::Guide){readBook(in);return;}
+    if(mode==Mode::Rest&&save.seals==3&&(in.journal||(in.click&&in.x>=1057&&in.x<=1427&&in.y>=410&&in.y<=594))){
+        boardHome();return;
+    }
     if(mode==Mode::Title&&in.help){previous=mode;enter(Mode::Guide);return;}
     if(vaultMenuOpen()){vaultMenu(in);return;}
     if(boatMenuOpen()){boatMenu(in);return;}
@@ -244,6 +251,7 @@ void Game::update(float dt,Input in){
         in.up||in.down||in.left||in.right||in.accept||in.journal||in.armory||in.help||in.mouseMoved||
         in.click||in.switchArm||length(in.move)>.02f)gamepad=false;
     dt=std::clamp(dt,0.f,.1f);clock+=dt;modeTime+=dt;msgTime-=dt;
+    if(aboard()){homeUpdate(dt,in);return;}
     if(!playing()){menu(in);return;}
     if(in.back){enter(Mode::Pause);return;}
     if(practicing()){drillTick(dt,in);return;}

@@ -1,6 +1,7 @@
 #include "Scene.h"
 #include "../Core/Impact.h"
 #include "Shipyard.h"
+#include "Houseboat.h"
 
 namespace tide {
 namespace {
@@ -107,6 +108,7 @@ void altar(Mesh& m,V3 p,float t,Color hot){
 }
 }
 V3 cameraTarget(const Game& g){
+    if(g.aboard())return deckCamera(g);
     if(g.watching()){
         V3 middle=g.hero.p*(g.watch.hasShade?.22f:.31f);
         if(g.watch.hasShade)middle+=g.watch.shade*.09f;
@@ -124,6 +126,7 @@ V3 cameraTarget(const Game& g){
     return g.eye+V3{q*std::cos(g.clock*119),.38f+q*std::sin(g.clock*83),0};
 }
 float cameraScale(const Game& g){
+    if(g.aboard())return portraitView(g)?.56f:.945f;
     if(g.watching())return g.arena?1.78f:1.73f;
     if(g.afloat())return g.boat.now().lord()?1.92f:1.68f;
     if(g.inVault())return g.arena?1.36f:1.23f+(g.save.trip.steady?0.f:g.delve.lift*.039f);
@@ -173,6 +176,7 @@ void showThrough(const Game& g,const Mesh& world,size_t begin,size_t end,Mesh& f
 void buildFrame(const Game& g,Mesh& m,Mesh* foreground){
     if(foreground)foreground->faces.clear();
     m.faces.clear();
+    if(g.aboard()){deckLife(m,g);return;}
     if(g.mode==Mode::Title||g.mode==Mode::Confirm||(!g.watching()&&!g.frontier()&&!g.below()&&!g.cryptActive&&g.mobs.empty()))return;
     float t=g.worldTime;
     if(g.afloat()){skiffLive(m,g,foreground);return;}
@@ -238,6 +242,7 @@ void buildFrame(const Game& g,Mesh& m,Mesh* foreground){
     }
     for(auto& e:g.mobs)model(m,g,e);
     wakeLight(m,g);
+    if(g.attend())companionLive(m,g);
     const size_t heroStart=m.faces.size();
     model(m,g,g.hero);
     if(foreground)showThrough(g,m,heroStart,m.faces.size(),*foreground);

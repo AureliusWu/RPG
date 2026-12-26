@@ -98,6 +98,7 @@ void Game::step(float dt,Input in){
     if(!run.dangers.empty()){hazards(dt);if(!playing())return;}
     control(dt,in);
     if(!playing())return;
+    if(save.house.friendId){petStep(dt);if(!playing())return;}
     for(auto& e:mobs){
         if(watching()&&e.role==Role::Whale)whaleAI(e,dt);
         else if(below())bellAI(e,dt);
@@ -167,7 +168,7 @@ void Game::control(float dt,Input in){
             h.hit=true;swing();if(!playing())return;
         }else if(h.state==Act::Heal&&h.pct()>=.68f){
             h.hit=true;flasks--;h.health=std::min(h.cap,h.health+65+save.stats[0]*6+(charm(3)?30:0));
-            particles(h.p,0xff8ef5be,32,2.8f);cue("heal");
+            particles(h.p,0xff8ef5be,32,2.8f);cue("heal");helpPet(Pet::Doe);
         }
     }
     if(h.pct()>=1){
@@ -266,7 +267,7 @@ void Game::swing(){
     if(!heavy&&!skill&&combo==2&&save.quest==4)blastFins(hero.dir);
     const bool relay=exchange.special&&!skill;
     const bool sweep=relay&&hammer;
-    bool hitRelay=false,linked=false;
+    bool hitRelay=false,linked=false,landed=false;
     if(sweep)wave(hero.p,0xff8eddf6,heavy?4.35f:3.84f,.44f);
     if(hammer&&heavy)wave(hero.p+hero.dir*1.65f,0xff9feaff,1.94f,.32f);
     float reach=charm(7)?7.5f:6.3f;
@@ -297,12 +298,17 @@ void Game::swing(){
         const auto prior=e.health;
         strike(e,damage,skill?(save.scraps.rune==5?256.f:96.f):poise,unit(d));
         if(!skill&&e.health<prior){
+            landed=true;
             if(relay)hitRelay=true;
             else if((!heavy&&combo==2)||(heavy&&!wasBroken&&e.broken))linked=true;
         }
         if(!playing())break;
     }
+    if(skill)helpPet(Pet::Ray);
+    if(landed&&heavy)helpPet(Pet::Carp);
+    if(landed&&!heavy&&combo==2)helpPet(Pet::Crab);
     if(hitRelay){
+        helpPet(Pet::Heron);
         if(save.weapon==0)stamina=std::min(maxStamina(),stamina+15);
         if(practicing()){
             ++school.relays;school.report(L"接刃命中   ·   再试一次换锋");
@@ -313,7 +319,7 @@ void Game::swing(){
     exchange.special=false;
     if(watching())watchSwing();
 }
-void Game::strike(Fighter& f,float damage,float poise,V3 dir){
+void Game::strike(Fighter& f,float damage,float poise,V3 dir,bool companion){
     if(tangled(f)){
         if(f.flash<=0){wave(f.p,0xffbe4662,2,.24f);cue("warning");}
         f.flash=1;return;
@@ -323,7 +329,8 @@ void Game::strike(Fighter& f,float damage,float poise,V3 dir){
         float floor=f.phase==1?f.cap*.666f:f.phase==2?f.cap*.3f:0.f;
         if(f.health<=floor&&floor>0)return;
     }
-    bool critical=f.broken&&f.state==Act::Stun;
+    const bool waiting=f.broken&&f.state==Act::Stun;
+    bool critical=waiting&&!companion;
     if(practicing()&&critical&&hero.state==Act::Heavy){
         ++school.finishes;
         school.report(L"破势重击    ·    伤害提高 85%");
@@ -332,23 +339,23 @@ void Game::strike(Fighter& f,float damage,float poise,V3 dir){
         for(const auto& ally:mobs)if(ally.role==Role::Anchor&&ally.health>0){damage*=.43f;break;}
     }
     if(f.role==Role::Bulwark&&f.shield>0&&dot(f.dir,-dir)>.2f&&!critical){
-        if(hero.state==Act::Heavy||hero.state==Act::Skill){f.shield=0;poise*=1.48f;}
+        if(!companion&&(hero.state==Act::Heavy||hero.state==Act::Skill)){f.shield=0;poise*=1.48f;}
         else{damage*=.37f;cue("warning");}
     }
-    if(f.structure()&&hero.state==Act::Heavy)damage*=1.62f;
+    if(!companion&&f.structure()&&hero.state==Act::Heavy)damage*=1.62f;
     if(f.structure()&&damage>=180&&hero.state!=Act::Heavy)damage*=1.6f;
-    if(hero.state==Act::Heavy&&save.bells.craft==2)poise*=1.25f;
+    if(!companion&&hero.state==Act::Heavy&&save.bells.craft==2)poise*=1.25f;
     int points=int(std::round(damage*(critical?1.85f:1.f)));
     if(watching()&&f.role==Role::Whale&&f.phase<3){
         const float threshold=f.phase==1?f.cap*.666f:f.cap*.3f;
         points=std::min(points,int(std::ceil(f.health-threshold)));
     }
     f.health=std::max(0.f,f.health-points);f.flash=1;f.stagger+=poise;f.alert=true;
-    if(hero.state!=Act::Skill)spirit=std::min(100.f,spirit+(perk(4)?19.f:12.f));
+    if(!companion&&hero.state!=Act::Skill)spirit=std::min(100.f,spirit+(perk(4)?19.f:12.f));
     freeze=critical?.09f:.043f;shake=critical?.36f:.16f;
     particles(f.p+V3{0,1,0},0xffffbe60,16,4);
     effects.push_back({f.p+V3{0,2,0},{0,1.8f,0},0,.75f,1,critical?0xffcf68u:0xfff9dcu,2,points});
-    if(f.kind!=Kind::Boss&&!f.structure())move(f,dir*(critical?.42f:.15f));
+    if(!companion&&f.kind!=Kind::Boss&&!f.structure())move(f,dir*(critical?.42f:.15f));
     if(f.health<=0){
         f.act(Act::Dead,1);particles(f.p,0xffff8844,38,4.5f);cue("kill");
         if(locked>=0 && &mobs[locked]==&f)locked=-1;
@@ -368,6 +375,8 @@ void Game::strike(Fighter& f,float damage,float poise,V3 dir){
         message(L"余烬    +"+std::to_wstring(reward),1.5f);
         if(f.seal){save.seals|=f.seal;cue("seal");enter(Mode::Choose);dirty=true;}
         if(f.kind==Kind::Boss){run.dangers.clear();save.won=true;save.unlocked|=save.vow;dirty=true;cue("win");enter(Mode::Victory);cursor=3;}
+    }else if(waiting&&companion){
+        f.stagger=0;cue("hit");
     }else if(critical){
         f.broken=false;f.stagger=0;f.act(Act::Stun,.34f);cue("break");
     }else if(!f.structure()&&f.stagger>=f.resist){
@@ -385,7 +394,7 @@ void Game::hurt(Fighter* source,int damage,V3 from,bool blockable){
                 ++school.sidesteps;
                 school.report(L"踏浪    ·    在命中前 "+std::to_wstring(int(hero.elapsed*1000+.5f))+L" 毫秒翻滚");
             }
-            hero.hit=true;dodgeGlow=.61f;offerEdge();if(save.weapon==4||save.weapon==0)weaponFlow=1.32f;
+            hero.hit=true;dodgeGlow=.61f;offerEdge();helpPet(Pet::Moth);if(save.weapon==4||save.weapon==0)weaponFlow=1.32f;
             stamina=std::min(maxStamina(),stamina+18);spirit=std::min(100.f,spirit+((save.bells.gifts&mark(9))?24.f:14.f));
             wave(hero.p,0xff87edfe,1.77f,.34f);cue("pickup");
         }
@@ -405,7 +414,7 @@ void Game::hurt(Fighter* source,int damage,V3 from,bool blockable){
         }
         if(watching())watchDeflect();
         if(source){source->act(Act::Stun,1.72f);source->broken=true;source->stagger=0;}
-        hero.act(Act::Idle,1);inv=.4f;parryGlow=.52f;offerEdge();
+        hero.act(Act::Idle,1);inv=.4f;parryGlow=.52f;offerEdge();helpPet(Pet::Gull);
         if(save.weapon==0||save.weapon==3)weaponFlow=1.65f;
         if(save.bells.craft==1)hero.health=std::min(hero.cap,hero.health+8);
         stamina=maxStamina();spirit=std::min(100.f,spirit+46);
@@ -444,6 +453,7 @@ void Game::hurt(Fighter* source,int damage,V3 from,bool blockable){
     hero.health=std::max(0.f,hero.health-damage*scale*(1+.14f*(save.cycle-1))*(save.vow?1.5f:1.f));
     rally=(prior-hero.health)*.32f;rallyLeft=2.55f;
     inv=arena?.84f:.67f;hero.flash=1;hero.act(Act::Stun,.27f);
+    if(hero.health>0&&hero.health<hero.cap*.30f)helpPet(Pet::Calf);
     cue("hurt");shake=.46f;bleed=.85f;chain=0;freeze=.052f;
     particles(hero.p+V3{0,1,0},0xffff432b,14,3);move(hero,unit(hero.p-from)*.45f);
     if(hero.health<=0){

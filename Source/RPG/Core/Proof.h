@@ -19,6 +19,13 @@ struct Frame {
                     uint32_t(game.exchange.offer>0)*719u+uint32_t(game.exchange.primed>0)*6217u+
                     uint32_t(game.exchange.special)*173u;
         }
+        if(game.aboard()||game.save.house.berths){
+            auto& h=game.save.house;
+            result^=h.berths*9749u+h.brass*5783u+uint32_t(h.friendId)*7319u+
+                    game.pet.activations*1619u+game.pet.contacts*71249u;
+            if(game.aboard())result^=uint32_t(game.mode)*671u+uint32_t(game.houseboat.nearby())*2909u+
+                    uint32_t(game.houseboat.station)*5749u+uint32_t(game.save.purse)*367u;
+        }
         if(game.practicing()){
             const auto& p=game.school;
             result^=uint32_t(game.mode)*941u+uint32_t(p.lesson)*3119u+uint32_t(p.weapon)*47u+

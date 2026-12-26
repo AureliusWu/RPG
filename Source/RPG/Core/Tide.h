@@ -1,14 +1,14 @@
 #pragma once
 #include "Lanterns.h"
 #include "Practice.h"
-#include "Vigil.h"
+#include "Home.h"
 #include "TideScore.h"
 #include <string>
 #include <array>
 
 namespace tide {
 enum class LampPath { None, Here, Busy, Bridge, Blocked, Clear };
-enum class Mode { Title, Run, Rest, Choose, Pause, Guide, Fallen, Victory, Confirm, Journal, Ferry, Offering, Arsenal, Atlas, Request, Riddle, Relics, Log, Cycle, Wake, Waybill, Passage, Letter, Coda, Dusk, Station, Ledger, Postcard, Controls, Charter, Wreck, Refit, Landfall, Pilot, VaultDoor, Survey, Reward, Runes, School, Interlude, Report, NightChart, NightRest, NightResult, NightChoice, NightHelp };
+enum class Mode { Title, Run, Rest, Choose, Pause, Guide, Fallen, Victory, Confirm, Journal, Ferry, Offering, Arsenal, Atlas, Request, Riddle, Relics, Log, Cycle, Wake, Waybill, Passage, Letter, Coda, Dusk, Station, Ledger, Postcard, Controls, Charter, Wreck, Refit, Landfall, Pilot, VaultDoor, Survey, Reward, Runes, School, Interlude, Report, NightChart, NightRest, NightResult, NightChoice, NightHelp, Deck, Cabinet, Order, Manifest };
 struct Input {
     V3 move{};
     bool attack=false, heavy=false, roll=false, parry=false, skill=false, heal=false;
@@ -52,6 +52,7 @@ struct Profile {
     Charts charts{};
     Scraps scraps{};
     Keepsake vigil{};
+    House house{};
     bool won=false,vow=false,unlocked=false,ivory=false;
     int quest=0,weapon=0,reserve=-1;
     bool ownsArm(int id)const{
@@ -63,6 +64,21 @@ struct Game {
     Profile save{};
     Practice school{};
     NightWatch watch{};
+    Aboard houseboat{};
+    Companion pet{};
+    bool aboard()const{return mode>=Mode::Deck&&mode<=Mode::Manifest;}
+    int shoreScene()const{return below()?SeaCount+1+save.bells.place:land();}
+    void boardHome();
+    void homeUpdate(float dt,Input in);
+    int homeHit(float x,float y)const;
+    int homeRows()const;
+    int orderCost()const;
+    bool canOrder()const;
+    bool attend()const;
+    void invite(int id);
+    void helpPet(Pet signal);
+    void petStep(float dt);
+    float petRadius()const;
     bool watching()const{return bool(watch.home);}
     bool onDuty()const{return watching()&&mode!=Mode::NightChart;}
     void openWatch();
@@ -181,8 +197,8 @@ struct Game {
     std::wstring footGuide()const;
     std::wstring directionKeys()const;
     bool below()const{return save.bells.place>=0&&!watching();}
-    int stage()const{return watching()?WatchStage:afloat()?WaterStage:inVault()?VaultStage:below()?SeaCount+1+save.bells.place:land();}
-    int scenery()const{return watching()?WatchScenery+watch.chapter:afloat()?WaterStage+boat.route:inVault()?WaterStage+CourseCount+land()-1:stage();}
+    int stage()const{return aboard()?HomeStage:watching()?WatchStage:afloat()?WaterStage:inVault()?VaultStage:below()?SeaCount+1+save.bells.place:land();}
+    int scenery()const{return aboard()?HomeScenery:watching()?WatchScenery+watch.chapter:afloat()?WaterStage+boat.route:inVault()?WaterStage+CourseCount+land()-1:stage();}
     int saltChoice()const{return save.trip.islands[0].request;}
     int passageKey()const{
         int key=saltChoice();
@@ -335,9 +351,10 @@ struct Game {
     int rows()const;
     int hover(float x,float y)const;
     bool perk(int bit)const{return (save.choice&bit)!=0;}
-    bool playing()const{return mode==Mode::Run;}
+    bool playing()const{return mode==Mode::Run||mode==Mode::Deck;}
     int soundtrack()const{
         if(!save.trip.music||mode==Mode::Title)return score::Coast;
+        if(aboard())return houseboat.radio?houseboat.radio:score::Shore;
         if(afloat())return boat.now().lord()?score::Duel:score::Swell;
         if(inVault())return arena?score::Duel:land()%2?score::Harbor:score::Spire;
         if(watching())return score::Watch;
@@ -363,7 +380,7 @@ struct Game {
     void think(Fighter& foe,float dt);
     void move(Fighter& f,V3 delta);
     void hurt(Fighter* source,int damage,V3 from,bool blockable);
-    void strike(Fighter& f,float damage,float poise,V3 dir);
+    void strike(Fighter& f,float damage,float poise,V3 dir,bool companion=false);
     void swing();
     void particles(V3 p,Color color,int count,float speed);
     void wave(V3 p,Color color,float radius,float life);

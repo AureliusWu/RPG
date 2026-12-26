@@ -297,7 +297,7 @@ void ASeaGameMode::Tick(float DeltaSeconds)
     for (const std::string& Cue : Simulation.sounds)
         Audio->Play(UTF8_TO_TCHAR(Cue.c_str()));
     UpdateCamera();
-    if (Proof.Active() || Simulation.playing() || Simulation.mode == tide::Mode::Fallen || Simulation.modeTime <= DeltaSeconds)
+    if (Proof.Active() || Simulation.playing() || Simulation.aboard() || Simulation.mode == tide::Mode::Fallen || Simulation.modeTime <= DeltaSeconds)
     {
         tide::buildFrame(Simulation, MovingGeometry, &Foreground);
         NearPlayer->SetVisibility(!Foreground.faces.empty());

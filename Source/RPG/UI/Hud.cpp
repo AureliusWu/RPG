@@ -108,6 +108,7 @@ void menuLayer(Canvas& d,const Game& g){
     d.text(800,182,rest?L"灯  火  休  整":L"潮  汐  暂  歇",56,paper,0,true);
     rule(d,800,244,218,gold);
     if(rest){
+        if(g.save.seals==3)drawInvitation(d,g);
         d.text(800,290,L"余烬  "+num(g.save.purse)+L"     /     刻印消耗  "+num(g.cost()),21,gold);
         button(d,g,0,336,L"生机    +24  生命          Lv. "+num(g.save.stats[0]));
         button(d,g,1,401,L"锋芒    +14.5%  攻击     Lv. "+num(g.save.stats[1]));
@@ -143,6 +144,7 @@ void menuLayer(Canvas& d,const Game& g){
 }
 }
 void drawHud(Canvas& d,const Game& g){
+    if(g.aboard()){drawHouse(d,g);return;}
     if(g.practicing()&&!g.playing()){drawSchool(d,g);return;}
     if(g.watching()&&!g.playing()){drawWatch(d,g);return;}
     if(g.vaultMenuOpen()){drawVaultMenu(d,g);return;}
@@ -214,6 +216,7 @@ void drawHud(Canvas& d,const Game& g){
     label(1539,55,(g.save.vow?W(L"燃命   ·   "):W())+L"余烬   "+num(g.save.purse),26,gold,1);
     if(!g.inVault())label(1539,99,g.task(),21,paper,1);
     if(g.save.trip.gentle)label(292,124,L"护航",17,teal,-1);
+    drawPet(d,g);
     drawRuin(d,g);
     if(g.frontier()&&!g.inVault()){
         W detail=W(legend(g.land()).name)+L"   ·   灯芯  "+num(g.save.trip.lamps())+L" / 8";
