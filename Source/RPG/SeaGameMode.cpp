@@ -237,6 +237,7 @@ tide::Input ASeaGameMode::ReadKeys(APlayerController& PC, float DeltaSeconds)
     Bind(EKeys::Gamepad_FaceButton_Bottom, PadKeys::A);
     Bind(EKeys::Gamepad_FaceButton_Right, PadKeys::B);
     Bind(EKeys::Gamepad_RightThumbstick, PadKeys::RS);
+    Bind(EKeys::Gamepad_LeftThumbstick, PadKeys::LS);
     Bind(EKeys::Gamepad_Special_Right, PadKeys::Start);
     Bind(EKeys::Gamepad_Special_Left, PadKeys::View);
     Bind(EKeys::Gamepad_DPad_Up, PadKeys::Up);

@@ -15,7 +15,7 @@ void Game::openWatch(){
     // The cleared shore is immutable. Retry, death, or quitting midway
     // only carries the ledger and time back to the original checkpoint.
     auto coast=std::make_shared<const Game>(*this);
-    watch={};watch.home=std::move(coast);
+    watch={};exchange={};watch.home=std::move(coast);
     watch.weapon=save.weapon;
     echo={};run={};boat={};delve={};resonance={};arena=false;
     shots.clear();mobs.clear();effects.clear();locked=-1;

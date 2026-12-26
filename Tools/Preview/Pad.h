@@ -38,7 +38,7 @@ public:
     PreviewPad(const PreviewPad&)=delete;
     PreviewPad& operator=(const PreviewPad&)=delete;
 
-    void poll(tide::Input& in,bool playing,float dt,const std::array<int,10>& buttons=tide::usualPad){
+    void poll(tide::Input& in,bool playing,float dt,const std::array<int,11>& buttons=tide::usualPad){
         if(!read)return;
         if(selected<XUSER_MAX_COUNT){
             const auto s=sample(selected);

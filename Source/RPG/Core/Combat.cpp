@@ -25,6 +25,7 @@ void Game::move(Fighter& f,V3 delta){
     a=f.p+V3{0,0,delta.z};if(free(a))f.p=a;
 }
 void Game::step(float dt,Input in){
+    if(in.switchArm&&!watching()&&!delve.flying()&&(!practicing()||school.lesson==Drill::Relay))exchange.request=.38f;
     if(in.roll||in.parry||in.heavy||in.attack||in.heal||in.skill){
         queued=in.roll?Act::Dodge:in.parry?Act::Parry:in.heal?Act::Heal:in.skill?Act::Skill:in.heavy?Act::Heavy:Act::Attack;
         buffer=.22f;
@@ -177,6 +178,7 @@ void Game::control(float dt,Input in){
         }
         h.act(Act::Idle,1);
     }
+    changeArm(dt);
     bool cancel=h.state==Act::Attack&&h.pct()>.6f&&(queued==Act::Dodge||queued==Act::Parry);
     if(buffer>0&&(h.state==Act::Idle||cancel)){
         Act action=queued;
@@ -192,6 +194,8 @@ void Game::control(float dt,Input in){
         else if(action==Act::Heal&&(flasks<=0||h.health>=h.cap)){message(flasks?L"生命已满":L"药剂已耗尽",1.f);buffer=0;}
         else if(spend<=stamina){
             buffer=0;stamina-=spend;if(spend>0)regen=.56f;
+            exchange.special=(action==Act::Attack||action==Act::Heavy)&&exchange.primed>0;
+            if(exchange.special)exchange.primed=0;
             bool counter=weaponFlow>0&&((spear&&(action==Act::Attack||action==Act::Heavy))||(sail&&action==Act::Attack));
             int target=locked>=0?locked:nearest(counter?10.f:spear?6.f:4.7f);
             if(counter&&target>=0){
@@ -213,7 +217,7 @@ void Game::control(float dt,Input in){
             if(action==Act::Parry){h.act(action,.52f);cue("swing");}
             if(action==Act::Heal)h.act(action,charm(3)?.78f:1.08f);
             if(action==Act::Attack){
-                combo=chain>0?(combo+1)%3:0;chain=tempo*.9f;h.variant=combo;
+                combo=exchange.special&&twins?2:chain>0?(combo+1)%3:0;chain=tempo*.9f;h.variant=combo;
                 h.act(action,(combo==2?.5f:.39f)*tempo);cue(hammer?"heavy":"swing");
             }
             if(action==Act::Heavy){h.variant=2;h.act(action,.83f*tempo);cue("heavy");}
@@ -252,7 +256,7 @@ void Game::swing(){
         if(save.weapon==4)damage*=echo.aimTime>0?1.84f:.91f;
         echo.aimTime=0;
         if(twins)damage*=(combo==2&&!heavy)?1.14f:.77f;
-        if(save.weapon==0&&weaponFlow>0){damage*=1.25f;weaponFlow=0;}
+        if(save.weapon==0&&(weaponFlow>0||exchange.special)){damage*=1.25f;weaponFlow=0;}
     }
     if(heavy&&perk(1))damage*=1.35f;
     if(heavy&&resonance.tempo>0){
@@ -260,6 +264,10 @@ void Game::swing(){
         wave(hero.p+hero.dir*1.4f,0xff6089fa,1.95f,.38f);cue("wave");
     }
     if(!heavy&&!skill&&combo==2&&save.quest==4)blastFins(hero.dir);
+    const bool relay=exchange.special&&!skill;
+    const bool sweep=relay&&hammer;
+    bool hitRelay=false,linked=false;
+    if(sweep)wave(hero.p,0xff8eddf6,heavy?4.35f:3.84f,.44f);
     if(hammer&&heavy)wave(hero.p+hero.dir*1.65f,0xff9feaff,1.94f,.32f);
     float reach=charm(7)?7.5f:6.3f;
     if(skill){
@@ -274,8 +282,9 @@ void Game::swing(){
         V3 d=e.p-hero.p;
         float extra=e.kind==Kind::Boss?.8f:e.kind==Kind::Brute?.35f:0;
         float range=(heavy?3.05f:2.55f)+(hammer?.43f:twins?-.31f:save.weapon==3?1.55f:save.weapon==4?.3f:0);
+        if(sweep)range+=.86f;
         if(e.health<=0||length(d)>(skill?reach:range)+extra)continue;
-        if(!skill&&length(d)>1.1f&&dot(unit(d),hero.dir)<(hammer?-.44f:save.weapon==3?.54f:save.weapon==4?-.36f:heavy?-.18f:.1f))continue;
+        if(!skill&&!sweep&&length(d)>1.1f&&dot(unit(d),hero.dir)<(hammer?-.44f:save.weapon==3?.54f:save.weapon==4?-.36f:heavy?-.18f:.1f))continue;
         float poise=(heavy?54.f:combo==2?32.f:16.f)*(hammer?1.92f:twins?.69f:1.f);
         if(twins&&!heavy&&!skill&&combo==2)stamina=std::min(maxStamina(),stamina+9.f);
         if(charm(5)&&heavy)poise*=1.25f;
@@ -284,9 +293,24 @@ void Game::swing(){
             hero.health=std::min(hero.cap,hero.health+recover);rally-=recover;
         }
         if(charm(8)&&!skill&&hero.health<hero.cap*.5f)hero.health=std::min(hero.cap,hero.health+(heavy?11.f:5.f));
+        const bool wasBroken=e.broken;
+        const auto prior=e.health;
         strike(e,damage,skill?(save.scraps.rune==5?256.f:96.f):poise,unit(d));
+        if(!skill&&e.health<prior){
+            if(relay)hitRelay=true;
+            else if((!heavy&&combo==2)||(heavy&&!wasBroken&&e.broken))linked=true;
+        }
         if(!playing())break;
     }
+    if(hitRelay){
+        if(save.weapon==0)stamina=std::min(maxStamina(),stamina+15);
+        if(practicing()){
+            ++school.relays;school.report(L"接刃命中   ·   再试一次换锋");
+        }
+        exchange.flash=.36f;cue("peal");
+    }
+    if(linked&&playing())offerEdge();
+    exchange.special=false;
     if(watching())watchSwing();
 }
 void Game::strike(Fighter& f,float damage,float poise,V3 dir){
@@ -361,7 +385,7 @@ void Game::hurt(Fighter* source,int damage,V3 from,bool blockable){
                 ++school.sidesteps;
                 school.report(L"踏浪    ·    在命中前 "+std::to_wstring(int(hero.elapsed*1000+.5f))+L" 毫秒翻滚");
             }
-            hero.hit=true;dodgeGlow=.61f;if(save.weapon==4||save.weapon==0)weaponFlow=1.32f;
+            hero.hit=true;dodgeGlow=.61f;offerEdge();if(save.weapon==4||save.weapon==0)weaponFlow=1.32f;
             stamina=std::min(maxStamina(),stamina+18);spirit=std::min(100.f,spirit+((save.bells.gifts&mark(9))?24.f:14.f));
             wave(hero.p,0xff87edfe,1.77f,.34f);cue("pickup");
         }
@@ -381,7 +405,7 @@ void Game::hurt(Fighter* source,int damage,V3 from,bool blockable){
         }
         if(watching())watchDeflect();
         if(source){source->act(Act::Stun,1.72f);source->broken=true;source->stagger=0;}
-        hero.act(Act::Idle,1);inv=.4f;parryGlow=.52f;
+        hero.act(Act::Idle,1);inv=.4f;parryGlow=.52f;offerEdge();
         if(save.weapon==0||save.weapon==3)weaponFlow=1.65f;
         if(save.bells.craft==1)hero.health=std::min(hero.cap,hero.health+8);
         stamina=maxStamina();spirit=std::min(100.f,spirit+46);
@@ -415,6 +439,7 @@ void Game::hurt(Fighter* source,int damage,V3 from,bool blockable){
         else school.report(source?L"剑锋就要落下时，脚边会出现菱形的「反」":L"看中间那支箭。它快要碰到你时再弹反");
     }
     if(watching())++watch.hits;
+    exchange={};
     float prior=hero.health;
     hero.health=std::max(0.f,hero.health-damage*scale*(1+.14f*(save.cycle-1))*(save.vow?1.5f:1.f));
     rally=(prior-hero.health)*.32f;rallyLeft=2.55f;

@@ -17,15 +17,15 @@ void list(Canvas& d,const Game& g){
     d.text(1458,129,L"练习期间，原来的旅途会停在进入前的那一刻。",20,green,1);
     rule(d,145,1458,173);
     constexpr const wchar_t* aim[]={L"弹反剑士的近身斩击三次",L"用重击处决破防的敌人两次",
-        L"将三支飞箭弹回去",L"完成三次极限翻滚",L"切换一次锁定，击败三名守卫",L"带着三瓶药，连胜三阵"};
+        L"将三支飞箭弹回去",L"完成三次极限翻滚",L"切换一次锁定，击败三名守卫",L"带着三瓶药，连胜三阵",L"弹反后换武器，接刃命中两次"};
     for(int i=0;i<drillCount;++i){
-        float top=202+i*88.f;bool active=g.cursor==i;
+        float top=202+i*76.f;bool active=g.cursor==i;
         Color hue=active?brass:fog;
-        strip(d,146,top,589,80,active,hue);
-        if(book.best[i]>0)checkMark(d,180,top+40,green,1.2f);
-        else gem(d,180,top+40,active?8.f:5.f,hue);
-        d.text(210,top+40,drillNames[i],26,active?white:hue,-1,true);
-        d.text(365,top+40,aim[i],20,active?white:fog,-1);
+        strip(d,146,top,589,68,active,hue);
+        if(book.best[i]>0)checkMark(d,180,top+34,green,1.2f);
+        else gem(d,180,top+34,active?8.f:5.f,hue);
+        d.text(210,top+34,drillNames[i],26,active?white:hue,-1,true);
+        d.text(365,top+34,aim[i],20,active?white:fog,-1);
     }
     d.line(794,204,794,726,steel,1.4f);
     const int weapon=book.weapon;
@@ -39,7 +39,9 @@ void list(Canvas& d,const Game& g){
         L"近身连斩，第三段命中可恢复体力。",
         L"弹反后，轻击牵引小型敌人，重击突进。",
         L"极限翻滚后，轻击折返。也可保持距离。"};
-    d.text(868,412,style[weapon],21,fog,-1);
+    if(g.cursor==int(Drill::Relay))
+        d.text(868,412,W(L"副武器    /    ")+weapons[weapon==0?1:0]+L"   ·   每次换锋会互换两把武器",20,fog,-1);
+    else d.text(868,412,style[weapon],21,fog,-1);
     rule(d,866,1456,465,steel);
     d.text(868,509,L"练 习 要 领",19,green,-1);
     wrap(d,868,561,g.drillHint(g.cursor),26,21,white);
@@ -111,7 +113,7 @@ void drawSchool(Canvas& d,const Game& g){
     d.text(1171,64,W(L"试剑场    /    ")+drillNames[int(p.lesson)],24,white,-1,true);
     d.text(1528,64,n(p.result())+L" / "+n(p.goal()),24,brass,1);
     d.text(1171,113,duration(p.elapsed)+L"     受击   "+n(p.hits),18,green,-1);
-    d.text(1528,113,weapons[p.weapon],19,brass,1);
+    d.text(1528,113,weapons[g.save.weapon],19,brass,1);
     d.rect(358,163,884,52,dusk,.86f);
     d.text(800,189,p.flash>0?p.feedback:g.drillHint(int(p.lesson)),22,p.flash>0?brass:white);
     auto upcoming=impact(g);
@@ -127,6 +129,10 @@ void drawSchool(Canvas& d,const Game& g){
         gem(d,1003-distance,752.5f,9,white,3);
         W text=near?g.bindLabel(upcoming.dodge?7:6)+(upcoming.dodge?L"    翻  滚":L"    弹  反"):L"等菱形滑进右侧的亮区";
         d.text(800,713,text,23,near?green:white);
+    }else if(p.lesson==Drill::Relay){
+        d.rect(501,723,598,52,dusk,.84f);
+        d.text(800,749,g.exchange.primed>0?g.bindLabel(4)+L"   接刃    /    "+weapons[g.save.weapon]:
+            g.bindLabel(14)+L"   换锋    /    "+weapons[g.reserveArm()],22,g.exchange.offer>0?brass:green);
     }else if(p.lesson==Drill::Lock){
         d.rect(537,723,526,52,dusk,.84f);
         d.text(800,749,(p.retargets?W(L"已换目标"):W(L"等待换目标"))+L"      ·      击败    "+n(p.defeats)+L" / 3",22,white);

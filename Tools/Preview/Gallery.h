@@ -2,6 +2,21 @@
 // Reproducible rendering fixtures. --capture exits before loading any profile.
 namespace preview {
 template<class SaveImage> void gallery(Game& g,SaveImage take){
+    g.reset(true);g.save.choice=5;g.save.seals=3;
+    g.save.bells.gifts=mark(0)|mark(1);
+    for(int i=0;i<5;i++){
+        g.enter(Mode::Arsenal);g.cursor=i;
+        take((std::wstring(L"steel-")+std::to_wstring(i)+L".png").c_str());
+    }
+    g.save.bells.gifts=0;g.enter(Mode::Arsenal);g.cursor=4;take(L"sealed.png");
+    g.enter(Mode::Controls);g.cursor=17;take(L"swap-keys.png");
+    g.openSchool(); // No-op outside a guide or the armory.
+    g.enter(Mode::Arsenal);g.cursor=3;g.openSchool();take(L"relay-page.png");
+    g.beginDrill(int(Drill::Relay));g.offerEdge();g.update(.016f,{.switchArm=true});
+    take(L"relay-skill.png");g.closeSchool();
+    g.reset(true);g.save.seals=3;g.save.choice=5;
+    g.hero.act(Act::Idle,1);g.areaTime=0;g.offerEdge();take(L"switching.png");
+    g.update(.016f,{.switchArm=true});take(L"reaping.png");
     g.reset(true);g.previous=Mode::Pause;g.enter(Mode::Guide);
     for(int page=0;page<bookSheets;page++){
         g.bookPage=page;

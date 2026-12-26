@@ -16,11 +16,11 @@ struct Input {
     float x=-1,y=-1;
     bool journal=false,armory=false,pad=false;
     int keyCode=-1,padCode=-1;
-    bool rightClick=false;
+    bool rightClick=false,switchArm=false;
 };
-inline constexpr std::array<int,14> usualKeys={22,18,0,3,9,10,28,26,16,17,4,27,12,1};
-inline constexpr std::array<int,10> usualPad={0,1,2,3,4,5,6,7,8,9};
-inline constexpr int ControlsRows=17;
+inline constexpr std::array<int,15> usualKeys={22,18,0,3,9,10,28,26,16,17,4,27,12,1,5};
+inline constexpr std::array<int,11> usualPad={0,1,2,3,4,5,6,7,8,9,10};
+inline constexpr int ControlsRows=18;
 struct Fighter {
     Kind kind=Kind::Hero;
     V3 p{},home{},dir={0,0,-1};
@@ -52,7 +52,10 @@ struct Profile {
     Scraps scraps{};
     Keepsake vigil{};
     bool won=false,vow=false,unlocked=false,ivory=false;
-    int quest=0,weapon=0;
+    int quest=0,weapon=0,reserve=-1;
+    bool ownsArm(int id)const{
+        return id==0||(id>0&&id<=2&&(seals&id)!=0)||(id>=3&&id<=4&&(bells.gifts&mark(id-3)));
+    }
 };
 struct Game {
     Mode mode=Mode::Title,previous=Mode::Title;
@@ -105,6 +108,7 @@ struct Game {
     V3 eye{},rollDir{};
     std::wstring msg,lesson;
     bool hasSave=false,dirty=false,quit=false,arena=false,gamepad=false;
+    bool changedArms=false;
     int zone=0;
     Expedition run{};
     Resonance echo{};
@@ -163,8 +167,8 @@ struct Game {
     void changeSail(int direction);
     void bankWindfall(int option);
     float musicVolume=.75f,effectsVolume=1.f;
-    std::array<int,14> keys=usualKeys;
-    std::array<int,10> pads=usualPad;
+    std::array<int,15> keys=usualKeys;
+    std::array<int,11> pads=usualPad;
     int assigning=-1;
     bool bindingPad=false,confirmDefaults=false;
     std::wstring controlTip;
@@ -305,7 +309,19 @@ struct Game {
     int encounter=0;
     float intermission=0,weaponFlow=0;
     int maxFlasks()const{return 3+(save.bells.craft==4?1:0)+((save.loot&1)?1:0)+(save.quest==3?1:0);}
-    bool armed(int index)const{return index==0||(index>0&&index<=2&&(save.seals&index)!=0)||(index>=3&&index<=4&&(save.bells.gifts&mark(index-3)));}
+    bool armed(int index)const{return save.ownsArm(index);}
+    // Reserve goes in the profile. Buffered input and counter windows never do.
+    struct Edge {
+        float request=0,offer=0,primed=0,flash=0;
+        bool special=false;
+    } exchange;
+    bool paired()const;
+    int reserveArm()const;
+    void setReserve(int id);
+    void offerEdge();
+    void changeArm(float dt);
+    void armoryMenu(Input in);
+    int armoryHit(float x,float y)const;
     void ferry();
     void challenge();
     void leaveCrypt();

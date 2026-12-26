@@ -9,11 +9,12 @@ int Practice::result()const{
     case Drill::Surge:return sidesteps;
     case Drill::Lock:return std::min(1,retargets)+std::min(3,defeats);
     case Drill::Gauntlet:return defeats;
+    case Drill::Relay:return relays;
     default:return 0;
     }
 }
 int Practice::goal()const{
-    constexpr int need[]={3,2,3,3,4,6};
+    constexpr int need[]={3,2,3,3,4,6,2};
     return need[int(lesson)];
 }
 void Practice::report(const std::wstring& note){
@@ -31,7 +32,9 @@ void Game::readBook(Input in){
     if(in.accept||in.use||(bottom&&in.x>=290&&in.x<750)){enter(previous);cue("click");}
 }
 void Game::openSchool(){
-    if(practicing()||mode!=Mode::Guide)return;
+    const bool fromRack=mode==Mode::Arsenal;
+    if(practicing()||(!fromRack&&mode!=Mode::Guide))return;
+    const int selected=fromRack?cursor:save.weapon;
     auto preserved=std::make_shared<const Game>(*this);
     Game arenaGame;
     arenaGame.keys=keys;arenaGame.pads=pads;arenaGame.gamepad=gamepad;
@@ -39,10 +42,11 @@ void Game::openSchool(){
     arenaGame.save.trip.music=save.trip.music;arenaGame.save.trip.steady=save.trip.steady;
     arenaGame.save.trip.tracker=false;
     arenaGame.school.bookmark=std::move(preserved);
-    arenaGame.school.weapon=save.weapon;
+    arenaGame.school.weapon=selected;
     arenaGame.slot=slot;arenaGame.clock=clock;
     *this=std::move(arenaGame);
     enter(Mode::School);cue("glass");
+    if(fromRack)cursor=int(Drill::Relay);
 }
 void Game::closeSchool(){
     if(!practicing())return;
@@ -50,11 +54,12 @@ void Game::closeSchool(){
     const bool onPad=gamepad;
     *this=*original;
     gamepad=onPad;sounds.clear();
-    enter(previous);cue("click");
+    if(mode!=Mode::Arsenal)enter(previous);
+    cue("click");
 }
 int Game::drillHit(float x,float y)const{
     if(mode==Mode::School){
-        if(x>=146&&x<=735&&y>=202&&y<202+drillCount*88)return int((y-202)/88);
+        if(x>=146&&x<=735&&y>=202&&y<202+drillCount*76)return int((y-202)/76);
         if(x>=859&&x<=1459&&y>=293&&y<=364)return x<1160?10:11;
         if(x>=860&&x<=1458&&y>=656&&y<=724)return 12;
         if(x>=105&&x<=464&&y>=776&&y<=847)return 13;
@@ -99,7 +104,9 @@ void Game::beginDrill(int index){
     school={};school.bookmark=std::move(bookmark);school.best=best;
     school.lesson=Drill(index);school.weapon=steel;
     reset(true);
-    save.weapon=steel;save.trip.gentle=false;save.trip.tracker=false;
+    save.weapon=steel;
+    if(school.lesson==Drill::Relay)save.reserve=steel==0?1:0;
+    save.trip.gentle=false;save.trip.tracker=false;
     hasSave=false;dirty=false;
     cryptActive=true;zone=5;areaTime=0;inv=0;
     hero.p={0,0,58.2f};eye={0,0,56.8f};
@@ -117,6 +124,7 @@ void Game::drillWave(){
         mobs.push_back(e);wave(p,0x6bdcca,1.4f,.36f);
     };
     switch(school.lesson){
+    case Drill::Relay:add(Kind::Guard,{0,0,56.15f},218,.76f);break;
     case Drill::Guard:add(Kind::Guard,{0,0,56.15f},135,.66f);break;
     case Drill::Counter:add(Kind::Brute,{0,0,55.55f},242,.81f);break;
     case Drill::Archer:add(Kind::Archer,{0,0,50.8f},194,.58f);break;
@@ -177,6 +185,7 @@ void Game::drillTick(float dt,Input in){
 }
 std::wstring Game::drillHint(int index)const{
     switch(Drill(index)){
+    case Drill::Relay:return L"弹反后按 "+bindLabel(14)+L" 换锋，再按 "+bindLabel(4)+L" 命中。两次接刃即可。";
     case Drill::Guard:return L"等金弧快合拢时按 "+bindLabel(6)+L"。弹反三次。";
     case Drill::Counter:return L"打空架势或弹反。出现「破防」时按 "+bindLabel(5)+L"。";
     case Drill::Archer:return L"飞箭快碰到披风时按 "+bindLabel(6)+L"，把箭送回去。";

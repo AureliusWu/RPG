@@ -7,7 +7,7 @@ namespace tide {
 struct PadState {
     enum Button : unsigned {
         Up=0x1, Down=0x2, Left=0x4, Right=0x8, Start=0x10, View=0x20,
-        RS=0x80, LB=0x100, RB=0x200, A=0x1000, B=0x2000, X=0x4000, Y=0x8000
+        LS=0x40, RS=0x80, LB=0x100, RB=0x200, A=0x1000, B=0x2000, X=0x4000, Y=0x8000
     };
     bool connected=false;
     unsigned buttons=0;
@@ -20,7 +20,7 @@ class Pad {
     using Keys=PadState;
     static constexpr unsigned triggerL=1u<<16, triggerR=1u<<17;
     static constexpr unsigned directions=Keys::Up|Keys::Down|Keys::Left|Keys::Right;
-    static constexpr unsigned supported=directions|Keys::Start|Keys::View|Keys::RS|
+    static constexpr unsigned supported=directions|Keys::Start|Keys::View|Keys::RS|Keys::LS|
         Keys::LB|Keys::RB|Keys::A|Keys::B|Keys::X|Keys::Y;
     unsigned held=0, heading=0;
     float repeat=0;
@@ -29,7 +29,7 @@ class Pad {
     static bool otherDevice(const Input& in){
         return !in.pad && (in.attack||in.heavy||in.roll||in.parry||in.skill||in.heal||
             in.use||in.back||in.lock||in.up||in.down||in.left||in.right||in.accept||
-            in.click||in.help||in.armory||in.journal||length(in.move)>.02f);
+            in.click||in.help||in.switchArm||in.armory||in.journal||length(in.move)>.02f);
     }
 
     unsigned menuDirection(const PadState& s) const {
@@ -54,7 +54,7 @@ public:
                                s.x*s.x+s.y*s.y>=.27f*.27f);
     }
 
-    void poll(Input& in,const PadState& s,bool playing,float dt,const std::array<int,10>& buttons=usualPad){
+    void poll(Input& in,const PadState& s,bool playing,float dt,const std::array<int,11>& buttons=usualPad){
         if(otherDevice(in))controlled=false;
         if(!s.connected){
             if(controlled){
@@ -104,12 +104,12 @@ public:
         controlled=in.pad=true;
         if(!in.click)in.mouseMoved=false;
         if(edge&Keys::Start)in.back=true;
-        constexpr unsigned layout[]={Keys::RB,triggerR,Keys::LB,Keys::B,triggerL,Keys::X,Keys::A,Keys::RS,Keys::View,Keys::Y};
-        for(int i=0;i<10;i++)if(edge&layout[i]){in.padCode=i;break;}
+        constexpr unsigned layout[]={Keys::RB,triggerR,Keys::LB,Keys::B,triggerL,Keys::X,Keys::A,Keys::RS,Keys::View,Keys::Y,Keys::LS};
+        for(int i=0;i<11;i++)if(edge&layout[i]){in.padCode=i;break;}
         if(playing){
             constexpr bool Input::*action[]={&Input::attack,&Input::heavy,&Input::parry,&Input::roll,&Input::skill,
-                                           &Input::heal,&Input::use,&Input::lock,&Input::journal,&Input::armory};
-            for(int i=0;i<10;i++)if(edge&layout[buttons[i]])in.*action[i]=true;
+                                           &Input::heal,&Input::use,&Input::lock,&Input::journal,&Input::armory,&Input::switchArm};
+            for(int i=0;i<11;i++)if(edge&layout[buttons[i]])in.*action[i]=true;
         }else{
             if(edge&triggerR)in.heavy=true;
             if(edge&Keys::View)in.journal=true;

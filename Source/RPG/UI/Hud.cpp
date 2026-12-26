@@ -248,6 +248,19 @@ void drawHud(Canvas& d,const Game& g){
         V3 ferry=proj(boatman+V3{0,2.8f,0});
         label(ferry.x,ferry.y,L"摆渡人",19,teal);
     }
+    if(g.paired()){
+        const auto& exchange=g.exchange;
+        bool ready=exchange.primed>0,link=exchange.offer>0;
+        const bool lightOnly=g.save.weapon==2||g.save.weapon==4;
+        W follow=lightOnly?g.bindLabel(4):g.bindLabel(4)+L" / "+g.bindLabel(5);
+        W name=ready?L"接刃    "+follow:g.bindLabel(14)+(link?L"  换锋！  ":L"   换锋    ")+weapons[g.reserveArm()];
+        if(link||ready||exchange.flash>0){
+            d.rect(42,674,274,49,black,.84f);
+            float value=ready?exchange.primed/1.55f:link?exchange.offer/1.18f:exchange.flash/.36f;
+            d.rect(43,718,272*value,3,ready?teal:gold);
+        }
+        label(54,697,name,18,ready?teal:link?gold:muted,-1);
+    }
     label(54,806,g.bindLabel(13)+L"   "+weapons[g.save.weapon],19,g.weaponFlow>0?teal:gold,-1);
     if(g.save.bells.craft)label(54,743,W(L"船印   ")+cargo(g.save.bells.craft).token,17,teal,-1);
     if(g.save.trip.charm)label(54,774,W(L"护符   ")+legend(g.save.trip.charm).charm,17,teal,-1);

@@ -8,14 +8,14 @@ void Game::ferry(){
 void Game::challenge(){
     // The crypt is an optional sortie. Only the reward is permanent, never a
     // half-cleared wave. A failed attempt leaves the currency at the quay.
-    cryptActive=true;encounter=0;zone=5;areaTime=2.4f;
+    exchange={};cryptActive=true;encounter=0;zone=5;areaTime=2.4f;
     hero.p=landing;hero.dir={0,0,-1};hero.act(Act::Idle,1);eye=hero.p;
     mobs.clear();shots.clear();effects.clear();locked=-1;
     inv=1.25f;intermission=2.5f;chain=0;msgTime=0;
     cue("start");enter(Mode::Run);
 }
 void Game::leaveCrypt(){
-    cryptActive=false;encounter=0;intermission=0;
+    exchange={};cryptActive=false;encounter=0;intermission=0;
     spawn();
     hero.p=boatman+V3{1.7f,0,0};eye=hero.p;hero.act(Act::Idle,1);
     inv=1.6f;chain=weaponFlow=0;zone=0;areaTime=2.f;enter(Mode::Run);
@@ -57,7 +57,8 @@ void Game::cryptStep(float dt){
 }
 void Game::equip(int index){
     if(!armed(index))return;
-    save.weapon=index;dirty=true;chain=0;combo=0;weaponFlow=0;
+    if(index==save.reserve)save.reserve=save.weapon;
+    exchange={};save.weapon=index;dirty=true;chain=0;combo=0;weaponFlow=0;
     enter(Mode::Run);message(std::wstring(L"已装备   ·   ")+weapons[index],1.7f);cue("pickup");
 }
 void Game::blastFins(V3 dir){
@@ -68,8 +69,8 @@ void Game::blastFins(V3 dir){
     cue("arrow");
 }
 void Game::specialMenu(Input in){
-    bool journal=mode==Mode::Journal,arsenal=mode==Mode::Arsenal;
-    bool exit=in.back||(journal&&in.journal)||(arsenal&&in.armory);
+    bool journal=mode==Mode::Journal;
+    bool exit=in.back||(journal&&in.journal);
     if(exit&&mode!=Mode::Offering){enter(Mode::Run);cue("click");return;}
     int n=rows(),hit=hover(in.x,in.y),before=cursor;
     if((in.mouseMoved||in.click)&&hit>=0)cursor=hit;
@@ -78,10 +79,6 @@ void Game::specialMenu(Input in){
     if(before!=cursor)cue("click");
     if(!(in.use||in.accept||(in.click&&hit>=0)))return;
     if(journal){enter(Mode::Run);cue("click");return;}
-    if(arsenal){
-        if(armed(cursor))equip(cursor);else cue("warning");
-        return;
-    }
     if(mode==Mode::Ferry){
         if(cursor==0&&save.quest==1&&save.seals)challenge();
         else{cue("click");enter(Mode::Run);}

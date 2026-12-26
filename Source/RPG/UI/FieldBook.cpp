@@ -19,7 +19,7 @@ void controls(Canvas& d,const Game& g){
     rule(d,177,1423,542,steel);
     d.text(800,586,L"金弧  ◇  反    在攻击命中前弹反。红圈  △  避    翻滚穿过，或绕开落点。",21,brass);
     d.text(800,634,L"按住方向靠近敌人，等他先出手。体力不足时先拉开距离。受击后立刻反击，可夺回浅色生命。",20,fog);
-    d.text(800,686,g.bindLabel(12)+L"    绘卷       "+(g.gamepad?L"菜单键    暂停       A    确认       B    返回":L"Esc    暂停       F1    手册       Enter    确认"),19,green);
+    d.text(800,686,g.bindLabel(14)+L"    换锋       "+g.bindLabel(12)+L"    绘卷       "+(g.gamepad?L"菜单键    暂停       A    确认       B    返回":L"Esc    暂停       F1    手册       Enter    确认"),19,green);
 }
 void entries(Canvas& d,int page){
     struct Row {const wchar_t* title;const wchar_t* text;};
@@ -47,7 +47,7 @@ void entries(Canvas& d,int page){
         d.text(453,y,row.text,20,white,-1);
         if(i<4)d.line(182,y+47,1414,y+47,steel,1,.62f);
     }
-    d.text(800,717,page==1?L"试剑场内可以自由试用五种武器，正式旅途中仍需亲手取得。":
+    d.text(800,717,page==1?L"在武库选择副武器。弹反、极限翻滚、三连收尾或重击破势后，换锋再出刀可使出对应的接刃招式。":
         page==2?L"从第一盏灯到最后一盏，都能打开绘卷查看接下来该做什么。":L"登船后按绘卷键，可查看当前航段的操作、规则和目标。",18,green);
 }
 }

@@ -109,7 +109,7 @@ public:
     void sync(Game& g,float dt,bool closing=false){
         if(folder.empty()||g.practicing())return;
         retry=std::max(0.f,retry-dt);
-        if(g.hasSave&&(g.dirty||(closing&&g.playing()))){
+        if(g.hasSave&&(g.dirty||(g.changedArms&&!g.playing())||(closing&&g.playing()))){
             if(retry>0&&!closing){g.slotRequest=-1;return;}
             if(!commit(g)){
                 g.slotRequest=-1;g.dirty=true;retry=2.f;
@@ -117,7 +117,7 @@ public:
                 g.message(L"存档写入失败，请检查目录权限。",4.f);
                 return;
             }
-            g.dirty=false;g.slotDamaged=false;g.slotNote.clear();
+            g.dirty=false;g.changedArms=false;g.slotDamaged=false;g.slotNote.clear();
         }
         if(!closing&&g.mode==Mode::Title&&g.slotRequest>=0)select(g,g.slotRequest);
     }

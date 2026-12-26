@@ -35,7 +35,7 @@ int Game::nearby()const{
 void Game::enter(Mode next){
     if(practicing()&&next==Mode::Pause)next=Mode::Interlude;
     if(watching()&&next==Mode::Pause)next=Mode::NightRest;
-    mode=next;cursor=0;modeTime=0;buffer=0;
+    mode=next;cursor=0;modeTime=0;buffer=0;exchange.request=0;
 }
 void Game::message(const std::wstring& s,float duration){msg=s;msgTime=duration;}
 void Game::spawn(){
@@ -59,6 +59,7 @@ void Game::spawn(){
     }
 }
 void Game::reset(bool newRun){
+    exchange={};
     if(newRun){
         const bool unlocked=save.unlocked;
         const bool steady=save.trip.steady,tracker=save.trip.tracker,music=save.trip.music;
@@ -116,9 +117,10 @@ int Game::hover(float x,float y)const{
     if(bellMenuOpen())return bellHit(x,y);
     if(navigating())return chartHover(x,y);
     if(mode==Mode::Journal)return x>=600&&x<=1000&&y>=795&&y<=855?0:-1;
-    if(mode==Mode::Ferry||mode==Mode::Offering||mode==Mode::Arsenal){
-        float top=mode==Mode::Arsenal?260.f:492.f;
-        float jump=mode==Mode::Arsenal?91.f:94.f;
+    if(mode==Mode::Arsenal)return armoryHit(x,y);
+    if(mode==Mode::Ferry||mode==Mode::Offering){
+        float top=492.f;
+        float jump=94.f;
         if(x<405||x>1195||y<top||y>=top+rows()*jump)return -1;
         return int((y-top)/jump);
     }
@@ -143,9 +145,9 @@ void Game::menu(Input in){
         slotRequest=(slot+((in.left||(in.click&&in.x<326))?2:1))%3;cue("click");return;
     }
     if(navigating()){chartMenu(in);return;}
-    if(mode==Mode::Arsenal&&(in.left||in.right)){enter(Mode::Relics);cursor=save.trip.charm;return;}
+    if(mode==Mode::Arsenal){armoryMenu(in);return;}
     if(mode==Mode::Journal&&(in.left||in.right)){enter(Mode::Log);cursor=0;return;}
-    if(mode==Mode::Journal||mode==Mode::Arsenal||mode==Mode::Ferry||mode==Mode::Offering){specialMenu(in);return;}
+    if(mode==Mode::Journal||mode==Mode::Ferry||mode==Mode::Offering){specialMenu(in);return;}
     if(mode==Mode::Fallen&&modeTime<1.f)return;
     int h=hover(in.x,in.y),n=rows();
     int old=cursor;
@@ -240,7 +242,7 @@ void Game::update(float dt,Input in){
     if(in.pad)gamepad=true;
     else if(in.attack||in.heavy||in.roll||in.parry||in.heal||in.skill||in.back||in.use||in.lock||
         in.up||in.down||in.left||in.right||in.accept||in.journal||in.armory||in.help||in.mouseMoved||
-        in.click||length(in.move)>.02f)gamepad=false;
+        in.click||in.switchArm||length(in.move)>.02f)gamepad=false;
     dt=std::clamp(dt,0.f,.1f);clock+=dt;modeTime+=dt;msgTime-=dt;
     if(!playing()){menu(in);return;}
     if(in.back){enter(Mode::Pause);return;}

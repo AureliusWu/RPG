@@ -4,7 +4,7 @@ void drawControls(Canvas& d,const Game& g){
     using W=std::wstring;
     constexpr Color sea=0x08131a,quiet=0x93abb2,brass=0xebb963,ink=0xfff4dd,aqua=0x87e0dc;
     const wchar_t* const actions[]={L"向上",L"向下",L"向左",L"向右",L"轻斩",L"重击",L"弹反",L"翻滚",
-        L"归潮",L"饮药",L"交互",L"锁定",L"绘卷",L"武库"};
+        L"归潮",L"饮药",L"交互",L"锁定",L"绘卷",L"武库",L"换锋"};
     d.rect(0,0,1600,900,sea,.976f);
     d.text(176,94,L"操 作 与 声 音",47,ink,-1,true);
     d.text(1424,98,L"航行设置    /    存档   0"+std::to_wstring(g.slot+1),20,quiet,1);
@@ -35,8 +35,12 @@ void drawControls(Canvas& d,const Game& g){
             d.text(x+499,y+26,g.assigning==i&&g.bindingPad?L"…":i<4?L"左摇杆":g.binding(i,true),21,i<4?quiet:active?ink:brass);
         }
     }
-    plate(16,550,723,500,52);
-    d.text(800,749,g.confirmDefaults?L"确认恢复默认值":L"恢复默认操作和音量",22,g.cursor==16?brass:ink);
+    plate(17,178,723,598,52);
+    d.text(203,749,actions[14],23,g.cursor==17?brass:ink,-1);
+    d.text(502,749,g.assigning==14&&!g.bindingPad?L"…":g.binding(14,false),22,g.cursor==17?ink:aqua);
+    d.text(677,749,g.assigning==14&&g.bindingPad?L"…":g.binding(14,true),21,g.cursor==17?ink:brass);
+    plate(16,824,723,598,52);
+    d.text(1123,749,g.confirmDefaults?L"确认恢复默认值":L"恢复默认操作和音量",22,g.cursor==16?brass:ink);
     if(g.assigning>=0){
         d.rect(0,0,1600,900,0x01070d,.72f);
         d.rect(390,304,820,270,sea,.995f);

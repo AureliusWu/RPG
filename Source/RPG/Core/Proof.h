@@ -14,6 +14,11 @@ struct Frame {
         const uint32_t site=uint32_t((game.below()?game.echo.active:game.run.site)+1);
         uint32_t result=(uint32_t(game.mode)&31u)|(scene<<5)|(site<<10)|
                       (uint32_t(game.save.trip.lamps())<<15)|(uint32_t(game.save.kills&4095)<<19);
+        if(game.save.reserve>=0){
+            result^=uint32_t(game.save.reserve+1)*9517u+uint32_t(game.save.weapon)*811u+
+                    uint32_t(game.exchange.offer>0)*719u+uint32_t(game.exchange.primed>0)*6217u+
+                    uint32_t(game.exchange.special)*173u;
+        }
         if(game.practicing()){
             const auto& p=game.school;
             result^=uint32_t(game.mode)*941u+uint32_t(p.lesson)*3119u+uint32_t(p.weapon)*47u+
@@ -50,7 +55,7 @@ struct Frame {
     static constexpr bool Input::*bindings[]={
         &Input::attack,&Input::heavy,&Input::roll,&Input::parry,&Input::skill,&Input::heal,
         &Input::use,&Input::back,&Input::lock,&Input::up,&Input::down,&Input::accept,&Input::left,
-        &Input::right,&Input::click,&Input::mouseMoved,&Input::help,&Input::journal,&Input::armory,&Input::pad,&Input::rightClick
+        &Input::right,&Input::click,&Input::mouseMoved,&Input::help,&Input::journal,&Input::armory,&Input::pad,&Input::rightClick,&Input::switchArm
     };
     static Frame sample(float elapsed,const Input& in,const Game& game){
         Frame f{elapsed,in.move.x,in.move.z,in.x,in.y,0,state(game)};
@@ -60,7 +65,7 @@ struct Frame {
     }
     bool valid()const{
         return dt>=.002f&&dt<=.1f&&std::abs(mx)<512.f&&std::abs(mz)<512.f&&
-            x>=-1&&x<=1600&&y>=-1&&y<=900&&buttons<(1u<<21);
+            x>=-1&&x<=1600&&y>=-1&&y<=900&&buttons<(1u<<22);
     }
     Input controls()const{
         Input user;

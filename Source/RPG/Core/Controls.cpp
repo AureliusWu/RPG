@@ -26,16 +26,16 @@ void Game::bindPress(Input& in,int code)const{
         return;
     }
     constexpr bool Input::* actions[]={&Input::attack,&Input::heavy,&Input::parry,&Input::roll,
-        &Input::skill,&Input::heal,&Input::use,&Input::lock,&Input::journal,&Input::armory};
-    for(int i=0;i<10;++i)if(keys[4+i]==code){in.*actions[i]=true;return;}
+        &Input::skill,&Input::heal,&Input::use,&Input::lock,&Input::journal,&Input::armory,&Input::switchArm};
+    for(int i=0;i<11;++i)if(keys[4+i]==code){in.*actions[i]=true;return;}
     // Preserve the original optional L alias while the player uses defaults.
     if(code==11&&keys[6]==28&&std::find(keys.begin(),keys.end(),11)==keys.end())in.parry=true;
 }
 W Game::binding(int action,bool controller)const{
-    if(action<0||action>=14)return {};
+    if(action<0||action>=15)return {};
     if(controller){
         if(action<4)return L"左摇杆";
-        constexpr const wchar_t* names[]={L"RB",L"RT",L"LB",L"B",L"LT",L"X",L"A",L"RS",L"视图键",L"Y"};
+        constexpr const wchar_t* names[]={L"RB",L"RT",L"LB",L"B",L"LT",L"X",L"A",L"RS",L"视图键",L"Y",L"LS"};
         return names[pads[action-4]];
     }
     int code=keys[action];
@@ -54,7 +54,10 @@ W Game::footGuide()const{
 int Game::controlsHit(float x,float y)const{
     if(y>=174&&y<262&&x>=178&&x<=1422)return x<800?0:1;
     if(y>=321&&y<321+7*55&&x>=178&&x<=1422)return 2+(x>=800?7:0)+int((y-321)/55);
-    if(y>=723&&y<778&&x>=550&&x<=1050)return 16;
+    if(y>=723&&y<778){
+        if(x>=178&&x<776)return 17;
+        if(x>=824&&x<=1422)return 16;
+    }
     return -1;
 }
 void Game::controlsMenu(Input in){
@@ -63,7 +66,7 @@ void Game::controlsMenu(Input in){
         if(in.back&&(!in.pad||in.padCode<0||!bindingPad)){
             assigning=-1;cue("click");controlTip=L"已取消改键";return;
         }
-        if(code<0||code>=(bindingPad?10:29))return;
+        if(code<0||code>=(bindingPad?11:29))return;
         bool swapped=bindingPad?reassign(pads,assigning-4,code):reassign(keys,assigning,code);
         assigning=-1;dirty=true;cue("level");
         controlTip=swapped?L"原来的两个按键已交换，所有动作仍可用":L"新按键已保存";return;
@@ -78,6 +81,7 @@ void Game::controlsMenu(Input in){
     if(in.down)cursor=(cursor+1)%ControlsRows;
     if((in.left||in.right)&&cursor>=2&&cursor<16)cursor+=cursor<9?7:-7;
     if(last!=cursor){controlTip.clear();confirmDefaults=false;cue("click");}
+    if((in.left||in.right)&&cursor>=16){cursor=33-cursor;confirmDefaults=false;controlTip.clear();cue("click");}
     bool confirm=in.accept||in.use||(in.click&&at>=0);
     if(cursor<=1){
         if(!in.left&&!in.right&&!confirm)return;
@@ -99,12 +103,12 @@ void Game::controlsMenu(Input in){
     }
     bindingPad=in.pad;
     if(in.click){
-        const float origin=cursor<9?178.f:824.f;
+        const float origin=cursor<9||cursor==17?178.f:824.f;
         bindingPad=in.x>origin+423;
     }
     if(bindingPad&&cursor<6){
         controlTip=L"移动使用左摇杆。可改键盘的四个移动方向";cue("warning");return;
     }
-    assigning=cursor-2;controlTip.clear();cue("pawl");
+    assigning=cursor==17?14:cursor-2;controlTip.clear();cue("pawl");
 }
 }
