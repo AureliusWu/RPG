@@ -425,7 +425,9 @@ void controlTests(){
 // Materialise only a state the main executable can actually reach. This
 // helper is not linked into the game or added to distribution archives.
 int waypoint(const char* source,const char* district,const char* path){
-    int d=std::atoi(district);
+    const bool shaft=std::string(district).starts_with("well-");
+    int d=std::atoi(district+(shaft?5:0));
+    if(shaft&&(d<1||d>SeaCount))return 2;
     std::ifstream read(source,std::ios::binary);
     if(!read||d<0||d>maxDistrict||std::filesystem::exists(path))return 2;
     std::string raw(std::istreambuf_iterator<char>(read),{});
@@ -434,14 +436,21 @@ int waypoint(const char* source,const char* district,const char* path){
     Game g;
     while(!player.done()){
         VERIFY(player.step(g));
-        if(!g.playing()||g.save.bells.place!=d||g.echo.active>=0)continue;
+        if(!g.playing()||g.afloat())continue;
+        if(shaft){
+            if(!g.inVault()||g.land()!=d||g.delve.room>=0||g.delve.flying())continue;
+        }else if(g.save.bells.place!=d||g.echo.active>=0)continue;
         Game loaded;
         VERIFY(loaded.restore(g.serialize()));choose(loaded,0);
-        VERIFY(loaded.playing()&&loaded.save.bells.place==d&&loaded.sheet().rest==g.sheet().rest);
+        VERIFY(loaded.playing());
+        if(shaft){
+            VERIFY(loaded.inVault()&&loaded.land()==d&&loaded.zone==g.carved().camp);
+            VERIFY(length(loaded.hero.p-loaded.cave().rooms[loaded.zone].spot())<4.f);
+        }else VERIFY(loaded.save.bells.place==d&&loaded.sheet().rest==g.sheet().rest);
         VERIFY(loaded.serialize()==g.serialize());
         std::ofstream file(path,std::ios::binary);file<<g.serialize();file.close();
         VERIFY(file.good());
-        std::printf("Verified arrival at %d after %zu inputs (%.3fs)\n",d,player.index,player.elapsed);
+        std::printf("Verified arrival at %s after %zu inputs (%.3fs)\n",district,player.index,player.elapsed);
         return 0;
     }
     return 3;

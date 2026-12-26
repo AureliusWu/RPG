@@ -6,6 +6,7 @@ param(
     [switch]$Quick,
     [switch]$Screens,
     [ValidateRange(640,7680)][int]$Width=1280,
+    [ValidateRange(360,4320)][int]$Height,
     [ValidateRange(30,240)][int]$Fps=60,
     [switch]$WithAudio,
     [int]$Focus=-1,
@@ -24,7 +25,7 @@ $UserDir = (New-Item -ItemType Directory -Path (Join-Path $Work "proof-$Tag")).F
 $Output = New-Item -ItemType Directory -Path (Join-Path $UserDir 'Saved\VoyageProof') -Force
 $Report = Join-Path $Output.FullName 'proof.log'
 Copy-Item -LiteralPath $Source -Destination (Join-Path $Output.FullName 'controls.replay')
-$Height = [int]($Width * 9 / 16)
+if (!$PSBoundParameters.ContainsKey('Height')) { $Height = [int]($Width * 9 / 16) }
 $Options = @('-VoyageProof', '-unattended', '-RenderOffscreen', '-windowed', '-NoSplash', "-ProofFPS=$Fps",
     '-NoVSync', '-NoCrashDialog', '-NoScreenMessages', '-ForceRes', "-ResX=$Width", "-ResY=$Height", ('-UserDir="{0}"' -f $UserDir))
 if ($WithAudio) { $Options += '-NonRealtimeAudio','-ProofSound' }
@@ -85,9 +86,20 @@ if ($FrameList) {
     $Taken = @(Get-ChildItem -LiteralPath $Output.FullName -Filter 'take-*.png' -File)
     if ($Taken.Count -ne $Requested.Count) { throw "Captured $($Taken.Count) of $($Requested.Count) frames." }
     foreach ($Index in $Requested) {
-        if (!(Test-Path -LiteralPath (Join-Path $Output.FullName ('take-{0:D6}.png' -f [int]$Index)))) {
+        $Shot = Join-Path $Output.FullName ('take-{0:D6}.png' -f [int]$Index)
+        if (!(Test-Path -LiteralPath $Shot -PathType Leaf)) {
             throw "Frame $Index missing."
         }
+        $Reader = [IO.BinaryReader]::new([IO.File]::OpenRead($Shot))
+        try {
+            if ($Reader.ReadUInt32() -ne 0x474E5089) { throw "Bad PNG file at frame $Index" }
+            $Reader.BaseStream.Position = 16
+            $ActualWidth = [Net.IPAddress]::NetworkToHostOrder($Reader.ReadInt32())
+            $ActualHeight = [Net.IPAddress]::NetworkToHostOrder($Reader.ReadInt32())
+            if ($ActualWidth -ne $Width -or $ActualHeight -ne $Height) {
+                throw "Frame $Index is ${ActualWidth}x${ActualHeight}, expected ${Width}x${Height}"
+            }
+        } finally { $Reader.Dispose() }
     }
     Write-Host "Captured $($Taken.Count) frames."
 }
