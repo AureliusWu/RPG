@@ -6,6 +6,8 @@ public class RPG : ModuleRules
     {
         PCHUsage = PCHUsageMode.UseExplicitOrSharedPCHs;
         bUseUnity = false;
+        // Match route tests and the native renderer at combat timing boundaries.
+        FPSemantics = FPSemanticsMode.Precise;
         PublicDependencyModuleNames.AddRange(new[] {
             "Core", "CoreUObject", "Engine", "InputCore", "ProceduralMeshComponent"
         });

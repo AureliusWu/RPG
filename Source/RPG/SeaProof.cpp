@@ -1,0 +1,191 @@
+#include "SeaProof.h"
+
+#include "Engine/Engine.h"
+#include "HAL/FileManager.h"
+#include "HAL/PlatformTime.h"
+#include "Misc/CommandLine.h"
+#include "Misc/FileHelper.h"
+#include "Misc/Parse.h"
+#include "Misc/Paths.h"
+#include "UnrealClient.h"
+
+void FSeaProof::Log(const FString& Message) const
+{
+    FFileHelper::SaveStringToFile(Message + LINE_TERMINATOR, *(Folder / TEXT("proof.log")),
+        FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM, &IFileManager::Get(), FILEWRITE_Append);
+}
+
+bool FSeaProof::Start()
+{
+    const TCHAR* Cmd = FCommandLine::Get();
+    if (!FParse::Param(Cmd, TEXT("VoyageProof"))) return false;
+    bActive = true;
+    FString UserDirectory;
+    if (!FParse::Value(Cmd, TEXT("UserDir="), UserDirectory) || UserDirectory.IsEmpty() ||
+        !FParse::Param(Cmd, TEXT("unattended")) || !FParse::Param(Cmd, TEXT("RenderOffscreen")))
+    {
+        bFinished = true;
+        return true;
+    }
+
+    Folder = FPaths::ConvertRelativePathToFull(FPaths::ProjectSavedDir() / TEXT("VoyageProof"));
+    bQuick = FParse::Param(Cmd, TEXT("ProofQuick"));
+    bSnapshots = FParse::Param(Cmd, TEXT("ProofScreens"));
+#if WITH_EDITOR
+    // Editor -game may retain the project Saved folder. Keep offline
+    // traces and requested frame captures inside the explicit user dir.
+    Folder = FPaths::ConvertRelativePathToFull(UserDirectory / TEXT("Saved/VoyageProof"));
+#endif
+    IFileManager::Get().MakeDirectory(*Folder, true);
+    const FString InputPath = Folder / TEXT("controls.replay");
+    TArray<uint8> Data;
+    const int64 Size = IFileManager::Get().FileSize(*InputPath);
+    if (Size < 1 || Size > 40*1024*1024 ||
+        !FFileHelper::LoadFileToArray(Data, *InputPath) || !Replay.read(Data.GetData(), Data.Num()))
+    {
+        Log(TEXT("FAILED missing or invalid controls.replay"));
+        bFinished = true;
+        return true;
+    }
+#if WITH_EDITOR
+    if (bQuick && FParse::Param(Cmd, TEXT("ProofCuts")))
+    {
+        const FString List = Folder / TEXT("frames.txt");
+        TArray<FString> Lines;
+        bool Valid = IFileManager::Get().FileSize(*List) < 65536 &&
+            FFileHelper::LoadFileToStringArray(Lines, *List) && Lines.Num() > 0 && Lines.Num() <= 2400;
+        for (const FString& Line : Lines)
+        {
+            int32 InputIndex = 0;
+            if (!LexTryParseString(InputIndex, *Line) || InputIndex < 0 ||
+                InputIndex > int32(Replay.frames.size()) ||
+                (!SelectedInputs.IsEmpty() && InputIndex <= SelectedInputs.Last()))
+            {
+                Valid = false;
+                break;
+            }
+            SelectedInputs.Add(InputIndex);
+        }
+        if (!Valid)
+        {
+            Log(TEXT("FAILED frames.txt must contain ascending input numbers"));
+            bFinished = true;
+            return true;
+        }
+    }
+#endif
+    Log(FString::Printf(TEXT("START %s inputs=%d"), bQuick ? TEXT("accelerated") : TEXT("real-time"), int32(Replay.frames.size())));
+    if (GEngine && !bQuick) GEngine->SetMaxFPS(30.f);
+    return true;
+}
+
+bool FSeaProof::Advance(tide::Game& Game)
+{
+    if (bFinished) return false;
+    const double Now = FPlatformTime::Seconds();
+    if (Started <= 0)
+    {
+        Started = LastFrame = Now;
+        return true;
+    }
+#if WITH_EDITOR
+    if (!SelectedInputs.IsEmpty() && FScreenshotRequest::IsScreenshotRequested()) return true;
+#endif
+    double Step = Now - LastFrame;
+    ++RenderCount;
+    if (Step > .08) ++Slow;
+    WorstFrame = FMath::Max(WorstFrame, Step);
+    LastFrame = Now;
+    const double Wall = Now - Started;
+    // Quick checks coalesce rendering, never simulation steps. In timed mode
+    // use the monotonic system clock, including loading and presentation.
+    int32 Inputs = 0;
+    while (!Replay.done() && (bQuick || Replay.elapsed + Replay.frames[Replay.index].dt <= Wall) && Inputs < 90)
+    {
+        ++Inputs;
+        if (!Replay.step(Game))
+        {
+            Log(FString::Printf(TEXT("FAILED index=%d elapsed=%.3f expected=%u actual=%u sea=%d site=%d hp=%.1f"),
+                int32(Replay.index), Replay.elapsed, Replay.frames[Replay.index-1].expected,
+                tide::proof::Frame::state(Game), Game.land(), Game.run.site, Game.hero.health));
+            bFinished = true;
+            return false;
+        }
+#if WITH_EDITOR
+        if (SelectedInputs.IsValidIndex(NextInput) && int32(Replay.index) == SelectedInputs[NextInput]) break;
+#endif
+        if (Game.land() != PreviousSea || Game.save.trip.lamps() != PreviousLights)
+        {
+            PreviousSea = Game.land();
+            PreviousLights = Game.save.trip.lamps();
+            Log(FString::Printf(TEXT("ROUTE sea=%d lights=%d kills=%d deaths=%d wall=%.3f input=%.3f"),
+                PreviousSea, PreviousLights, Game.save.kills, Game.save.deaths, Wall, Replay.elapsed));
+            break;
+        }
+    }
+    if (Wall - LastLog >= 60.)
+    {
+        LastLog = Wall;
+        Log(FString::Printf(TEXT("STATUS wall=%.1f input=%.2f site=%d frame=%d"), Wall, Replay.elapsed, Game.run.site, RenderCount));
+    }
+    if (Replay.done())
+    {
+        bSuccess = Game.mode == tide::Mode::Victory && Game.save.won && Game.seaComplete();
+        Log(FString::Printf(TEXT("%s seconds=%.3f wall=%.3f active=%.3f frames=%d slow=%d longest_ms=%.2f kills=%d deaths=%d quests=%d stars=%d"),
+            bSuccess ? TEXT("PASS") : TEXT("FAILED ending"), Replay.elapsed, Wall, Game.save.seconds, RenderCount,
+            Slow, 1000*WorstFrame, Game.save.kills, Game.save.deaths, Game.save.trip.returned()+(Game.save.quest>=3), Game.save.trip.stars()));
+        bFinished = true;
+    }
+    return true;
+}
+
+void FSeaProof::Photograph(const tide::Game& Game)
+{
+#if WITH_EDITOR
+    if (!SelectedInputs.IsEmpty())
+    {
+        if (SelectedInputs.IsValidIndex(NextInput) && SelectedInputs[NextInput] == int32(Replay.index)
+            && !FScreenshotRequest::IsScreenshotRequested())
+        {
+            const FString Name = FString::Printf(TEXT("take-%06d.png"), SelectedInputs[NextInput++]);
+            FScreenshotRequest::RequestScreenshot(Folder / Name, true, false);
+        }
+        return;
+    }
+#endif
+    if (!bSnapshots || FScreenshotRequest::IsScreenshotRequested()) return;
+    auto Capture = [&](const FString& Name)
+    {
+        FScreenshotRequest::RequestScreenshot(Folder / (Name + TEXT(".png")), true, false);
+    };
+    if (!bTitleTaken && Game.mode == tide::Mode::Title)
+    {
+        bTitleTaken = true;
+        Capture(TEXT("title"));
+    }
+    if (Game.mode == tide::Mode::Victory)
+    {
+        Capture(TEXT("ending"));
+        return;
+    }
+    if (!Game.playing()) return;
+    const uint32 Bit = tide::mark(Game.land());
+    if (Game.arena)
+    {
+        if (NearSince == 0) NearSince = Replay.elapsed;
+        if (!(Battles & Bit) && Replay.elapsed - NearSince > 6.)
+        {
+            Battles |= Bit;
+            Capture(FString::Printf(TEXT("duel-%d"), Game.land()));
+        }
+    }
+    else
+    {
+        NearSince = 0;
+        if (!(Landings & Bit) && Game.areaTime > .3f)
+        {
+            Landings |= Bit;
+            Capture(FString::Printf(TEXT("landing-%d"), Game.land()));
+        }
+    }
+}

@@ -1,6 +1,7 @@
 #define NOMINMAX
 #define WIN32_LEAN_AND_MEAN
 #include "Render.h"
+#include "Gallery.h"
 #include "Mixer.h"
 #include "Pad.h"
 #include <filesystem>
@@ -66,23 +67,24 @@ void storeSave(const fs::path& path){
     }
     game.dirty=false;
 }
-int run(HINSTANCE inst,bool test){
+int run(HINSTANCE inst,bool test,bool compactShots){
     SetProcessDPIAware();
     wchar_t path[MAX_PATH]={};GetModuleFileNameW(nullptr,path,MAX_PATH);
     fs::path root=fs::path(path).parent_path();
     if(!fs::exists(root/L"Content"))root=fs::current_path();
     auto content=root/L"Content";
-    auto save=root/L"Save"/L"voyage.sav";
+    auto save=root/L"Save"/voyageFile;
     WNDCLASS wc={};wc.hInstance=inst;wc.lpfnWndProc=procedure;wc.lpszClassName=L"LastBellPreview";
     wc.hCursor=LoadCursor(nullptr,IDC_ARROW);wc.hIcon=LoadIcon(nullptr,IDI_APPLICATION);RegisterClass(&wc);
     int width=1600,height=900;
+    if(test&&compactShots){width=960;height=540;}
     RECT work{};SystemParametersInfoW(SPI_GETWORKAREA,0,&work,0);
     if(!test){
         int scale=std::min({100L,(work.right-work.left-45)/16,(work.bottom-work.top-82)/9});
         width=scale*16;height=scale*9;
     }
     RECT r={0,0,width,height};AdjustWindowRect(&r,WS_OVERLAPPEDWINDOW,FALSE);
-    HWND wnd=CreateWindow(wc.lpszClassName,L"烬潮 · 归钟     /     ASHTIDE     —     Windows Preview",WS_OVERLAPPEDWINDOW,
+    HWND wnd=CreateWindow(wc.lpszClassName,L"烬潮 · 归钟    /    八海长明    ·    ASHTIDE    v0.3.0",WS_OVERLAPPEDWINDOW,
         (work.right+work.left-r.right+r.left)/2,(work.bottom+work.top-r.bottom+r.top)/2,r.right-r.left,r.bottom-r.top,nullptr,nullptr,inst,nullptr);
     if(!wnd)throw std::runtime_error("Window creation failed.");
     Renderer draw;
@@ -110,10 +112,16 @@ int run(HINSTANCE inst,bool test){
         game.enter(Mode::Journal);shot(L"cave-map.png");
         game.enter(Mode::Offering);shot(L"offering.png");
         for(int i=0;i<60;i++){game.enter(Mode::Run);game.update(.01667f,{});draw.paint(game);check(draw.swap->Present(0,0));}
+        gallery(game,shot);
         return 0;
     }
-    fs::create_directories(save.parent_path());std::ifstream file(save);std::string data;
-    if(std::getline(file,data)&&!game.restore(data))fs::copy_file(save,save.wstring()+L".bad",fs::copy_options::overwrite_existing);
+    fs::create_directories(save.parent_path());
+    {
+        bool current=fs::exists(save);
+        std::ifstream file(current?save:save.parent_path()/L"voyage.sav");std::string data;
+        if(file.is_open()&&(!std::getline(file,data)||!game.restore(data))&&current)
+            fs::copy_file(save,save.wstring()+L".bad",fs::copy_options::overwrite_existing);
+    }
     PreviewMixer mixer;mixer.volume(game.volume);mixer.init((content/L"Audio"/L"samples").wstring());
     PreviewPad pad;
     ShowWindow(wnd,SW_SHOW);UpdateWindow(wnd);
@@ -125,7 +133,7 @@ int run(HINSTANCE inst,bool test){
             TranslateMessage(&msg);DispatchMessage(&msg);
         }
         if(game.quit)break;
-        if(IsIconic(wnd)||!active){Sleep(50);continue;}
+        if(IsIconic(wnd)||!active){mixer.volume(0);Sleep(50);continue;}
         RECT client;GetClientRect(wnd,&client);
         if(client.right<1||client.bottom<1){Sleep(50);continue;}
         draw.resize(client.right,client.bottom);
@@ -137,10 +145,10 @@ int run(HINSTANCE inst,bool test){
         pad.poll(input,game.playing(),dt);
         game.update(dt,input);input={};
         if(game.dirty)storeSave(save);
-        mixer.volume(game.volume);for(auto& s:game.sounds)mixer.play(s);
+        mixer.volume(game.volume,game.duelMusic(),dt);for(auto& s:game.sounds)mixer.play(s);
         draw.paint(game);check(draw.swap->Present(1,0));
     }
-    if(game.hasSave)storeSave(save);
+    if(game.hasSave&&(game.dirty||game.playing()))storeSave(save);
     return 0;
 }
 }
@@ -148,7 +156,7 @@ int WINAPI wWinMain(HINSTANCE instance,HINSTANCE,LPWSTR args,int){
     bool test=wcsstr(args,L"--capture")!=nullptr;
     int result=1;
     CoInitializeEx(nullptr,COINIT_MULTITHREADED);
-    try{result=run(instance,test);}
+    try{result=run(instance,test,wcsstr(args,L"--small")!=nullptr);}
     catch(const std::exception& e){
         if(test)std::ofstream("capture-error.txt")<<e.what();
         else MessageBoxA(nullptr,e.what(),"ASHTIDE",MB_ICONERROR|MB_OK);

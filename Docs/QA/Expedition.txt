@@ -1,0 +1,71 @@
+START real-time inputs=185074
+ROUTE sea=0 lights=0 kills=0 deaths=0 wall=0.374 input=0.017
+STATUS wall=60.0 input=60.00 site=-1 frame=1787
+ROUTE sea=1 lights=0 kills=15 deaths=0 wall=71.905 input=71.883
+STATUS wall=120.0 input=120.02 site=2 frame=3582
+STATUS wall=180.0 input=180.03 site=18 frame=5381
+STATUS wall=240.1 input=240.05 site=11 frame=7175
+STATUS wall=300.1 input=300.05 site=13 frame=8975
+STATUS wall=360.1 input=360.07 site=16 frame=10773
+STATUS wall=420.1 input=420.10 site=15 frame=12558
+ROUTE sea=1 lights=1 kills=52 deaths=0 wall=425.071 input=425.050
+ROUTE sea=2 lights=1 kills=52 deaths=0 wall=427.738 input=427.717
+STATUS wall=480.1 input=480.13 site=-1 frame=14348
+STATUS wall=540.1 input=540.13 site=-1 frame=16148
+STATUS wall=600.1 input=600.13 site=10 frame=17944
+STATUS wall=660.1 input=660.13 site=-1 frame=19744
+STATUS wall=720.2 input=720.15 site=-1 frame=21542
+ROUTE sea=2 lights=2 kills=92 deaths=0 wall=755.526 input=755.500
+ROUTE sea=3 lights=2 kills=92 deaths=0 wall=758.193 input=758.183
+STATUS wall=780.2 input=780.18 site=-1 frame=23333
+STATUS wall=840.2 input=840.18 site=4 frame=25129
+STATUS wall=900.2 input=900.20 site=8 frame=26913
+STATUS wall=960.2 input=960.20 site=13 frame=28713
+STATUS wall=1020.2 input=1020.22 site=19 frame=30246
+STATUS wall=1080.2 input=1080.23 site=-1 frame=31200
+ROUTE sea=3 lights=3 kills=128 deaths=0 wall=1122.917 input=1122.883
+ROUTE sea=4 lights=3 kills=128 deaths=0 wall=1125.720 input=1125.700
+STATUS wall=1140.3 input=1140.27 site=16 frame=32994
+STATUS wall=1200.3 input=1200.27 site=-1 frame=34789
+STATUS wall=1260.3 input=1260.27 site=8 frame=36589
+STATUS wall=1320.3 input=1320.28 site=-1 frame=38389
+STATUS wall=1380.3 input=1380.32 site=9 frame=40188
+STATUS wall=1440.4 input=1440.35 site=15 frame=41987
+ROUTE sea=4 lights=4 kills=166 deaths=0 wall=1443.884 input=1443.883
+ROUTE sea=5 lights=4 kills=166 deaths=0 wall=1446.384 input=1446.367
+STATUS wall=1500.4 input=1500.35 site=5 frame=43780
+STATUS wall=1560.4 input=1560.37 site=-1 frame=45580
+STATUS wall=1620.4 input=1620.37 site=13 frame=47379
+STATUS wall=1680.4 input=1680.38 site=-1 frame=49179
+STATUS wall=1740.4 input=1740.42 site=-1 frame=50965
+STATUS wall=1800.4 input=1800.42 site=19 frame=52765
+ROUTE sea=5 lights=5 kills=202 deaths=0 wall=1849.068 input=1849.050
+ROUTE sea=6 lights=5 kills=202 deaths=0 wall=1852.035 input=1852.017
+STATUS wall=1860.4 input=1860.42 site=5 frame=54559
+STATUS wall=1920.4 input=1920.43 site=6 frame=56359
+STATUS wall=1980.5 input=1980.45 site=16 frame=58144
+STATUS wall=2040.5 input=2040.47 site=12 frame=59944
+STATUS wall=2100.5 input=2100.47 site=-1 frame=61744
+STATUS wall=2160.5 input=2160.48 site=-1 frame=63544
+ROUTE sea=6 lights=6 kills=239 deaths=0 wall=2203.354 input=2203.350
+ROUTE sea=7 lights=6 kills=239 deaths=0 wall=2205.988 input=2205.983
+STATUS wall=2220.5 input=2220.50 site=-1 frame=65335
+STATUS wall=2280.5 input=2280.50 site=3 frame=67135
+STATUS wall=2340.5 input=2340.53 site=6 frame=68935
+STATUS wall=2400.6 input=2400.55 site=11 frame=70735
+STATUS wall=2460.6 input=2460.55 site=13 frame=72535
+STATUS wall=2520.6 input=2520.57 site=10 frame=74335
+STATUS wall=2580.6 input=2580.58 site=15 frame=76134
+ROUTE sea=7 lights=7 kills=280 deaths=0 wall=2624.672 input=2624.667
+ROUTE sea=8 lights=7 kills=280 deaths=0 wall=2627.138 input=2627.133
+STATUS wall=2640.6 input=2640.62 site=4 frame=77923
+STATUS wall=2700.6 input=2700.62 site=3 frame=79723
+STATUS wall=2760.6 input=2760.62 site=11 frame=81509
+STATUS wall=2820.6 input=2820.62 site=19 frame=83309
+STATUS wall=2880.6 input=2880.62 site=-1 frame=85109
+STATUS wall=2940.7 input=2940.65 site=17 frame=86903
+STATUS wall=3000.7 input=3000.65 site=15 frame=88702
+ROUTE sea=8 lights=8 kills=318 deaths=0 wall=3024.563 input=3024.533
+ROUTE sea=0 lights=8 kills=318 deaths=0 wall=3027.029 input=3027.017
+STATUS wall=3060.7 input=3060.68 site=-1 frame=90492
+PASS seconds=3084.567 wall=3084.592 active=2926.900 frames=91209 slow=291 longest_ms=1983.38 kills=319 deaths=0 quests=9 stars=8

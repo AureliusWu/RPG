@@ -1,7 +1,7 @@
 #include "Hud.h"
 
 namespace tide {
-namespace chart {
+namespace cityChart {
 using Text = std::wstring;
 constexpr Color ink=0x071719, paper=0xf8e7c7, brass=0xe0b472, dim=0xa3b9b4,
                 mint=0x8dece2, flame=0xff805a, frost=0xa4d9ef, faint=0x698888;
@@ -184,7 +184,7 @@ void field(Canvas& d,const Game& g){
     for(float r:{36.f,53.f,60.f})ring(d,520,260,r,brass,1,.55f,40);
     gem(d,520,260,73,brass,1,.55f);crown(d,520,260,18);
     d.text(520,354,L"王 的 钟 殿",22,paper,0,true);
-    d.text(599,423,L"悬 钟 长 桥",19,paper,-1,true);
+    d.text(599,423,p.seals==3?L"北桥星盘  ·  远航":L"悬 钟 长 桥",19,paper,-1,true);
     d.text(270,456,L"白 霜 墓 园",23,paper,0,true);
     d.text(770,456,L"红 叶 祭 坛",23,paper,0,true);
     if(std::abs(g.hero.p.z+5.f)>2.7f || std::abs(g.hero.p.x)>7.f)
@@ -194,6 +194,10 @@ void field(Canvas& d,const Game& g){
         d.line(490,461,550,461,flame,3);
         for(int i=0;i<6;++i)d.line(491+i*10.f,454,499+i*10.f,468,flame,1.6f);
         d.text(474,445,L"雾门未开",16,flame,1);
+    }
+    if(p.seals==3){
+        gem(d,520,443,9,mint,2);
+        d.text(475,407,g.seaComplete()?L"钟殿已开":L"归灯  "+std::to_wstring(p.trip.lamps())+L" / 8",17,mint,1);
     }
     seal(d,270,570,true,(p.seals&1)!=0);seal(d,770,570,false,(p.seals&2)!=0);
     for(int i=0;i<3;++i){
@@ -213,7 +217,7 @@ void field(Canvas& d,const Game& g){
         }
         lantern(d,x,y,p.checkpoint==i);
     }
-    if(p.lost>0 && p.grave.z<20)ashes(d,520+10*p.grave.x,570+10*p.grave.z);
+    if(p.lost>0 && !p.trip.graveSea && p.grave.z<20)ashes(d,520+10*p.grave.x,570+10*p.grave.z);
     marker(d,520+10*g.hero.p.x,570+10*g.hero.p.z,g.hero.dir,g.clock);
 
     // Inset for the optional crossing, outside the connected landmass.
@@ -244,7 +248,7 @@ void crypt(Canvas& d,const Game& g){
     d.text(849,253,L"亡魂",20,brass,0,true);
     d.text(849,308,std::to_wstring(g.encounter)+L" / 3",34,paper,0,true);
     d.text(849,353,remaining?L"余 "+std::to_wstring(remaining)+L" 名":L"潮水暂退",17,dim);
-    if(g.save.lost>0&&g.save.grave.z>20)ashes(d,520+20*g.save.grave.x,413+20*(g.save.grave.z-56));
+    if(g.save.lost>0&&!g.save.trip.graveSea&&g.save.grave.z>20)ashes(d,520+20*g.save.grave.x,413+20*(g.save.grave.z-56));
     marker(d,520+20*g.hero.p.x,413+20*(g.hero.p.z-56),g.hero.dir,g.clock);
 }
 void notes(Canvas& d,const Game& g){
@@ -259,7 +263,7 @@ void notes(Canvas& d,const Game& g){
     };
     heading(170,L"归钟之路",L"潮印   "+std::to_wstring(count(p.seals))+L" / 2");
     const wchar_t* routes[]={L"前往东西两岸，击败两名守印者。",L"去东岸的红叶祭坛，击败烬弓祭司。",
-        L"去西岸的白霜墓园，击败守霜人。",L"雾门已开，向北过桥，击败溺冠王。"};
+        L"去西岸的白霜墓园，击败守霜人。",p.trip.aftermath?L"回到钟殿可再次聆听最后的钟声。":g.seaComplete()?L"八盏已明，向北过桥击败溺冠王。":L"去北桥星盘乘船，取回八枚灯芯。"};
     d.text(1030,220,g.arena?L"击败溺冠王，躲开无法弹反的红潮。":routes[p.seals],21,dim,-1);
     seal(d,1047,270,true,(p.seals&1)!=0);
     seal(d,1047,316,false,(p.seals&2)!=0);
@@ -289,10 +293,10 @@ void notes(Canvas& d,const Game& g){
         d.text(1518,y,bonus[i],19,found?paper:dim,1);
     }
 }
-} // namespace chart
+} // namespace cityChart
 
 void drawJournal(Canvas& d,const Game& g){
-    using namespace chart;
+    using namespace cityChart;
     d.rect(0,0,1600,900,0x061316,.977f);
     for(float y:{113.f,768.f}){
         d.line(78,y,1522,y,brass,1,.56f);
@@ -315,12 +319,12 @@ void drawJournal(Canvas& d,const Game& g){
     }
     ashes(d,849,727);d.text(875,727,L"遗烬",19,paper,-1);
     notes(d,g);
-    d.text(78,823,g.save.lost?L"遗烬   "+std::to_wstring(g.save.lost)+(g.cryptActive?L"    ·    留在沉城":L"    ·    靠近遗落处取回"):L"余烬   "+std::to_wstring(g.save.purse),20,g.save.lost?flame:dim,-1);
+    d.text(78,823,g.save.lost?L"遗烬   "+std::to_wstring(g.save.lost)+(g.save.trip.graveSea?Text(L"   ·   ")+legend(g.save.trip.graveSea).name:g.cryptActive?L"    ·    留在沉城":L"    ·    靠近遗落处取回"):L"余烬   "+std::to_wstring(g.save.purse),20,g.save.lost?flame:dim,-1);
     d.rect(600,795,400,54,brass,.13f);
     for(float y:{795.f,849.f})d.line(600,y,1000,y,brass,1,.82f);
     gem(d,633,822,8,brass);gem(d,633,822,3,brass,3);
     d.text(669,822,L"返回旅途",24,paper,-1,true);
     d.text(974,822,g.gamepad?L"视图键   /   B":L"M   /   Esc",19,brass,1);
-    d.text(1522,823,g.save.checkpoint?L"上次休整    ·    悬钟长桥":L"上次休整    ·    沉潮回廊",20,dim,1);
+    d.text(1522,823,L"←  →    心愿簿     /     旅人  "+std::to_wstring(g.save.trip.returned()+(g.save.quest>=3))+L" / 9",20,dim,1);
 }
 }

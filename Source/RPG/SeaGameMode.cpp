@@ -41,7 +41,15 @@ namespace SeaStage
             const uint32 Code = Face.color;
             FLinearColor Color = FLinearColor::FromSRGBColor(FColor(
                 static_cast<uint8>(Code >> 16), static_cast<uint8>(Code >> 8), static_cast<uint8>(Code)));
-            Color.A = (Code >> 24) ? 1.f : 0.f;
+            // The material already scales emissions by 4.8. Reserve the
+            // brightest highlights for hits so red and gold remain distinct.
+            Color.A = (Code >> 24) ? .58f : 0.f;
+            if ((Code >> 24) && Color.R > .12f && Color.G < .15f && Color.B < .09f)
+            {
+                Color.G *= .27f;
+                Color.B *= .32f;
+                Color.A = .32f;
+            }
             for (const FVector& Position : {A, B, C})
             {
                 Indices.Add(Vertices.Add(Position));
@@ -57,7 +65,7 @@ namespace SeaStage
 
     FString SaveFile()
     {
-        return FPaths::Combine(FPaths::ProjectSavedDir(), TEXT("SaveGames"), TEXT("voyage.sav"));
+        return FPaths::Combine(FPaths::ProjectSavedDir(), TEXT("SaveGames"), TEXT("eight-seas.sav"));
     }
 }
 
@@ -75,10 +83,16 @@ void ASeaGameMode::BeginPlay()
     Super::BeginPlay();
     APlayerController* PC = GetWorld()->GetFirstPlayerController();
     if (!PC) return;
-    FString Data;
-    if (FFileHelper::LoadFileToString(Data, *SeaStage::SaveFile()))
+    if (!Proof.Start())
     {
-        Simulation.restore(TCHAR_TO_UTF8(*Data));
+        FString Data;
+        const FString Current = SeaStage::SaveFile();
+        const bool bCurrent = IFileManager::Get().FileExists(*Current);
+        const FString Source = bCurrent ? Current : FPaths::Combine(FPaths::GetPath(Current), TEXT("voyage.sav"));
+        if (FFileHelper::LoadFileToString(Data, *Source) && !Simulation.restore(TCHAR_TO_UTF8(*Data)) && bCurrent)
+        {
+            IFileManager::Get().Copy(*(Current + TEXT(".bad")), *Current);
+        }
     }
     BuildStage();
     Audio = NewObject<USeaAudio>(this);
@@ -105,6 +119,12 @@ void ASeaGameMode::BuildStage()
     Fighters->SetupAttachment(Cathedral);
     Fighters->SetCollisionEnabled(ECollisionEnabled::NoCollision);
     Fighters->RegisterComponent();
+    NearPlayer = NewObject<UProceduralMeshComponent>(Stage, TEXT("PlayerVisibility"));
+    NearPlayer->SetupAttachment(Cathedral);
+    NearPlayer->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+    NearPlayer->SetCastShadow(false);
+    NearPlayer->SetVisibility(false);
+    NearPlayer->RegisterComponent();
     UMaterialInterface* Surface = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Foundry/M_Tide.M_Tide"));
     if (!Surface)
     {
@@ -116,18 +136,16 @@ void ASeaGameMode::BuildStage()
     {
         Cathedral->SetMaterial(0, Surface);
         Fighters->SetMaterial(0, Surface);
+        NearPlayer->SetMaterial(0, Surface);
     }
-    tide::Mesh StaticMesh;
-    tide::cathedral(StaticMesh);
-    tide::crypt(StaticMesh);
-    SeaStage::Upload(Cathedral, StaticMesh);
+    RefreshStage();
 
     ADirectionalLight* Moon = World->SpawnActor<ADirectionalLight>();
     UDirectionalLightComponent* Key = CastChecked<UDirectionalLightComponent>(Moon->GetLightComponent());
     Key->SetMobility(EComponentMobility::Movable);
     Moon->SetActorRotation(FVector(-.44,.59,-1.).Rotation());
     Key->SetLightColor(FLinearColor(1.f, .90f, .77f));
-    Key->SetIntensity(3.6f);
+    Key->SetIntensity(3.12f);
     Key->SetDynamicShadowDistanceMovableLight(5200.f);
 
     AExponentialHeightFog* Mist = World->SpawnActor<AExponentialHeightFog>();
@@ -141,10 +159,21 @@ void ASeaGameMode::BuildStage()
     Camera->SetConstraintAspectRatio(false);
     Camera->SetFieldOfView(65.8104f);
     Camera->PostProcessSettings.bOverride_BloomIntensity = true;
-    Camera->PostProcessSettings.BloomIntensity = .52f;
+    Camera->PostProcessSettings.BloomIntensity = .41f;
+    Camera->PostProcessSettings.bOverride_AutoExposureBias = true;
+    Camera->PostProcessSettings.AutoExposureBias = -.65f;
     Camera->PostProcessSettings.bOverride_VignetteIntensity = true;
     Camera->PostProcessSettings.VignetteIntensity = .39f;
     UpdateCamera();
+}
+
+void ASeaGameMode::RefreshStage()
+{
+    if (ActiveSea == Simulation.land()) return;
+    ActiveSea = Simulation.land();
+    tide::Mesh StaticMesh;
+    tide::buildStatic(ActiveSea, StaticMesh);
+    SeaStage::Upload(Cathedral, StaticMesh);
 }
 
 void ASeaGameMode::UpdateCamera()
@@ -218,29 +247,42 @@ void ASeaGameMode::Tick(float DeltaSeconds)
     Super::Tick(DeltaSeconds);
     APlayerController* PC = GetWorld()->GetFirstPlayerController();
     if (!PC || !View || !Audio) return;
-    if (!FApp::HasFocus())
+    if (!Proof.Active() && !FApp::HasFocus())
     {
         if (bWasActive && Simulation.playing()) Simulation.enter(tide::Mode::Pause);
+        if (bWasActive) Audio->Volume(0.f);
         bWasActive = false;
         return;
     }
     bWasActive = true;
-    Simulation.update(DeltaSeconds, ReadKeys(*PC, DeltaSeconds));
-    if (Simulation.dirty) SaveProfile();
+    if (Proof.Active())
+    {
+        if (!Proof.Advance(Simulation))
+        {
+            UKismetSystemLibrary::QuitGame(this, PC, EQuitPreference::Quit, false);
+            return;
+        }
+    }
+    else Simulation.update(DeltaSeconds, ReadKeys(*PC, DeltaSeconds));
+    RefreshStage();
+    if (Simulation.dirty && !Proof.Active()) SaveProfile();
     if (Simulation.quit)
     {
         UKismetSystemLibrary::QuitGame(this, PC, EQuitPreference::Quit, false);
         return;
     }
-    Audio->Volume(Simulation.volume);
+    Audio->Volume(Simulation.volume, Simulation.duelMusic(), DeltaSeconds);
     for (const std::string& Cue : Simulation.sounds)
         Audio->Play(UTF8_TO_TCHAR(Cue.c_str()));
     UpdateCamera();
-    if (Simulation.playing() || Simulation.mode == tide::Mode::Fallen || Simulation.modeTime <= DeltaSeconds)
+    if (Proof.Active() || Simulation.playing() || Simulation.mode == tide::Mode::Fallen || Simulation.modeTime <= DeltaSeconds)
     {
-        tide::buildFrame(Simulation, MovingGeometry);
+        tide::buildFrame(Simulation, MovingGeometry, &Foreground);
+        NearPlayer->SetVisibility(!Foreground.faces.empty());
+        if (!Foreground.faces.empty()) SeaStage::Upload(NearPlayer, Foreground);
         if (!MovingGeometry.faces.empty()) SeaStage::Upload(Fighters, MovingGeometry);
     }
+    if (Proof.Active()) Proof.Photograph(Simulation);
 }
 
 void ASeaGameMode::SaveProfile()
@@ -258,6 +300,6 @@ void ASeaGameMode::SaveProfile()
 
 void ASeaGameMode::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
-    if (Simulation.hasSave) SaveProfile();
+    if (!Proof.Active() && Simulation.hasSave && (Simulation.dirty || Simulation.playing())) SaveProfile();
     Super::EndPlay(EndPlayReason);
 }

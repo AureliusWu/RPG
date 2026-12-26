@@ -19,6 +19,9 @@ class PreviewMixer
     IXAudio2* engine = nullptr;
     IXAudio2MasteringVoice* master = nullptr;
     IXAudio2SourceVoice* ambience = nullptr;
+    IXAudio2SourceVoice* music = nullptr;
+    SeaSound::Envelope score;
+    float scoreGain = 0.f;
     std::array<IXAudio2SourceVoice*, SeaSound::EffectVoices> effects{};
     std::unordered_map<std::string, std::vector<std::uint8_t>> cache;
     SeaSound::Picker picker;
@@ -33,10 +36,12 @@ class PreviewMixer
             voice = nullptr;
         }
         if (ambience) ambience->DestroyVoice();
+        if (music) music->DestroyVoice();
         if (master) master->DestroyVoice();
         if (engine) engine->Release();
         if (ownsCOM) CoUninitialize();
-        ambience = nullptr;
+        ambience = music = nullptr;
+        score = {}; scoreGain = 0;
         master = nullptr;
         engine = nullptr;
         ownsCOM = false;
@@ -76,7 +81,7 @@ public:
         shutdown();
         ownsCOM = SUCCEEDED(CoInitializeEx(nullptr, COINIT_MULTITHREADED));
         if (FAILED(XAudio2Create(&engine)) || FAILED(engine->CreateMasteringVoice(&master)) ||
-            !createVoice(&ambience, 2))
+            !createVoice(&ambience, 2) || !createVoice(&music, 2))
         {
             shutdown();
             return; // A missing output device should not prevent gameplay.
@@ -103,11 +108,12 @@ public:
                 std::vector<std::uint8_t> bytes(static_cast<std::size_t>(size));
                 file.seekg(0);
                 if (file.read(reinterpret_cast<char*>(bytes.data()), size) &&
-                    SeaSound::Valid(bytes.data(), bytes.size(), key == "coast"))
+                    SeaSound::Valid(bytes.data(), bytes.size(), SeaSound::StereoLoop(key)))
                     cache.emplace(key, std::move(bytes));
             }
         }
         play("coast");
+        play("duel");
     }
 
     void play(const std::string& id)
@@ -116,8 +122,8 @@ public:
         const auto clip = picker.Choose(id);
         const auto found = cache.find(clip.Name);
         if (found == cache.end()) return;
-        const bool loop = (id == "coast");
-        IXAudio2SourceVoice* voice = loop ? ambience : nullptr;
+        const bool loop = SeaSound::StereoLoop(id);
+        IXAudio2SourceVoice* voice = id == "duel" ? music : loop ? ambience : nullptr;
         if (loop && !idle(voice)) return;
         if (!loop)
         {
@@ -131,12 +137,14 @@ public:
         buffer.pAudioData = bytes.data() + SeaSound::HeaderSize;
         buffer.AudioBytes = static_cast<UINT32>(bytes.size() - SeaSound::HeaderSize);
         buffer.LoopCount = loop ? XAUDIO2_LOOP_INFINITE : 0;
-        voice->SetVolume(clip.Gain);
+        if (voice == music) scoreGain = clip.Gain;
+        voice->SetVolume(voice == music ? 0.f : clip.Gain);
         voice->SubmitSourceBuffer(&buffer);
     }
 
-    void volume(float value)
+    void volume(float value, bool duel=false, float dt=0.f)
     {
+        if (music) music->SetVolume(score.Step(duel, dt) * scoreGain);
         gain = value < 0.f ? 0.f : value > 1.f ? 1.f : value;
         if (master) master->SetVolume(gain);
     }

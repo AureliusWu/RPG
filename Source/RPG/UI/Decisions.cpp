@@ -36,7 +36,8 @@ void drawQuest(Canvas& d,const Game& g){
         row(0,weapons[0],L"轻斩 16 体力   /   弹反后的 1.65 秒内，下一次近战攻击伤害提高 25%。");
         row(1,weapons[1],g.armed(1)?L"轻击 24 体力   /   挥动慢，范围广。重击能一击打破守霜人的架势。":L"夺取白霜墓园的霜印后解锁。",g.armed(1));
         row(2,weapons[2],g.armed(2)?L"轻斩 12 体力   /   贴身快攻。三连斩的末击每命中一名敌人恢复 9 体力。":L"夺取红叶祭坛的焰印后解锁。",g.armed(2));
-        d.text(800,766,g.gamepad?L"方向键  选择       A  装备       B  返回":L"↑ ↓  选择       Enter  装备       B / Esc  返回",19,mist);return;
+        d.text(800,718,L"←   护符   →     ·     "+std::wstring(g.save.trip.charm?legend(g.save.trip.charm).charm:L"未佩戴"),21,tan);
+        d.text(800,778,g.gamepad?L"方向键  选择       A  装备       B  返回":L"↑ ↓  选择       Enter  装备       B / Esc  返回",19,mist);return;
     }
     caption(L"T H E    P A S S E N G E R",L"无 名 的 渡 客");
     if(choice){

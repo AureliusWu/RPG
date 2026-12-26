@@ -1,6 +1,7 @@
 [CmdletBinding()]
 param(
     [string]$EngineRoot = $env:UE_ROOT,
+    [string]$Archive,
     [switch]$Launch,
     [switch]$Package
 )
@@ -34,7 +35,11 @@ if (-not (Test-Path -LiteralPath $Material)) {
     if ($LASTEXITCODE -ne 0 -or -not (Test-Path -LiteralPath $Material)) { throw 'Material preparation failed. Check Saved\Logs.' }
 }
 if ($Package) {
-    & $Uat BuildCookRun "-project=$Project" -noP4 -platform=Win64 -clientconfig=Shipping -build -cook -stage -pak -package -archive "-archivedirectory=$Root\Dist" -utf8output
+    if (!$Archive) { $Archive = Join-Path $Root 'Dist' }
+    $Archive = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Archive)
+    & $Build RPG Win64 Shipping "-Project=$Project" -WaitMutex -NoHotReloadFromIDE -MaxParallelActions=3
+    if ($LASTEXITCODE -ne 0) { throw "Game build failed: $LASTEXITCODE" }
+    & $Uat -WaitForUATMutex BuildCookRun "-project=$Project" -noP4 -platform=Win64 -clientconfig=Shipping -skipbuildeditor -cook -stage -pak -compressed -package -archive "-archivedirectory=$Archive" -nodebuginfo -utf8output -unattended
     if ($LASTEXITCODE -ne 0) { throw "Packaging failed: $LASTEXITCODE" }
 }
 if ($Launch) {

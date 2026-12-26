@@ -17,7 +17,7 @@ class RPG_API USeaAudio : public UObject
 public:
     void Init();
     void Play(const FString& Id);
-    void Volume(float Gain);
+    void Volume(float Gain, bool bDuel = false, float Delta = 0.f);
 
 private:
     UPROPERTY(Transient)
@@ -28,5 +28,6 @@ private:
 
     TArray<float> VoiceGains;
     SeaSound::Picker Selector;
+    SeaSound::Envelope Score;
     float MasterGain = 1.0f;
 };

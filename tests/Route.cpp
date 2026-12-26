@@ -1,6 +1,7 @@
 // Compile this file together with Source/RPG/Core/*.cpp as C++20.
 // The route at the bottom plays from the title screen using only Game::update.
 #include "../Source/RPG/Core/Tide.h"
+#include "../Source/RPG/Core/Proof.h"
 #include <cstdio>
 #include <cstdlib>
 
@@ -15,9 +16,13 @@ using namespace tide;
 }
 #define VERIFY(test) do { if (!(test)) fail(#test, __LINE__); } while(false)
 
+const Game* recorded=nullptr;
+std::vector<proof::Frame> recording;
+
 void tick(Game& g, Input keys = {}, float dt = 1.f / 60)
 {
     g.update(dt, keys);
+    if(recorded==&g)recording.push_back(proof::Frame::sample(dt,keys,g));
     VERIFY(g.hero.health >= 0 && g.hero.health <= g.hero.cap);
     VERIFY(g.stamina >= 0 && g.stamina <= g.maxStamina());
     VERIFY(g.flasks >= 0 && g.flasks <= g.maxFlasks());
@@ -52,7 +57,7 @@ void menus()
     VERIFY(g.hasSave && g.playing() && g.mobs.size() == 8);
     tick(g, {.back=true});
     VERIFY(g.mode == Mode::Pause);
-    const float seconds = g.save.seconds;
+    const double seconds = g.save.seconds;
     const float volume = g.volume;
     choose(g, 2);
     VERIFY(g.volume != volume);
@@ -122,10 +127,13 @@ void oath()
     g.strike(g.mobs.front(),900,30,{0,0,-1});
     VERIFY(g.save.purse==48 && g.dirty);
     g.save.seals=3;g.save.choice=5;
+    for(auto& sea:g.save.trip.islands){
+        sea.cleared=0xbF7E;sea.seen=sea.cleared|mark(Harbour)|mark(Oasis)|mark(Summit);
+    }
     g.strike(g.mobs.back(),9999,30,{0,0,-1});
     Game saved;
     VERIFY(saved.restore(g.serialize()) && saved.save.unlocked);
-    choose(saved,0);choose(saved,0);
+    choose(saved,0);choose(saved,1);choose(saved,1);
     VERIFY(saved.save.ivory && !saved.save.vow && saved.hero.phase==2);
     tick(saved,{.use=true});choose(saved,5);
     VERIFY(!saved.save.ivory && saved.hero.phase==1);
@@ -352,21 +360,8 @@ struct Route
         travel({0,0,-8});
         rest(1);
         VERIFY(g.save.stats[1]>=2 && g.mobs.size()==6);
-        travel({0,0,-20});
-        VERIFY(g.arena);
-        duel(int(g.mobs.size())-1);
-        VERIFY(g.mode==Mode::Victory && g.save.won && g.save.deaths==0);
-        VERIFY(phaseTwo && parries>0);
-        std::printf("%d Hz - victory in %.2f game seconds, %d kills, %d parries, %d blade upgrades.\n",
-                    fps, g.save.seconds, g.save.kills, parries, g.save.stats[1]);
-        Game winner;
-        VERIFY(winner.restore(g.serialize()));
-        choose(winner,0);
-        VERIFY(winner.mode==Mode::Victory);
-        choose(winner,0);
-        VERIFY(winner.playing() && winner.save.cycle==2 && !winner.save.won);
-        VERIFY(winner.save.stats==g.save.stats && !winner.save.seals && !winner.save.loot);
-        VERIFY(winner.mobs.back().cap>g.mobs.back().cap);
+        VERIFY(!g.arena && !g.seaComplete());
+        std::printf("%d Hz - prologue (crypt %d) in %.2f game seconds.\n",fps,side,g.save.seconds);
     }
 };
 }
@@ -397,8 +392,15 @@ void equipment()
     g.hero.p=boatman;tick(g);VERIFY(g.save.purse==152&&g.save.lost==0);
 }
 
-int main()
+#include "Crossing.inl"
+#include "Harbour.inl"
+
+int main(int argc, char** argv)
 {
+    if(argc==3&&std::string(argv[1])=="inspect")return inspectTrack(argv[2]);
+    if(argc==3&&std::string(argv[1])=="profile")return checkOldSave(argv[2]);
+    if(argc>1)return campaign(argc,argv);
+    harbourChecks();
     menus();
     recovery();
     defense();

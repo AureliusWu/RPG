@@ -86,7 +86,7 @@ void Game::specialMenu(Input in){
         if(cursor==0&&save.quest==1&&save.seals)challenge();
         else{cue("click");enter(Mode::Run);}
     }else if(mode==Mode::Offering){
-        save.quest=3+cursor;save.purse+=90;dirty=true;
+        save.quest=3+cursor;save.purse=std::min(100000000,save.purse+90);dirty=true;
         if(cryptActive)leaveCrypt();else enter(Mode::Run);
         if(save.quest==3)flasks=std::min(maxFlasks(),flasks+1);
         cue("level");message(save.quest==3?L"归海    ·    药剂上限 +1    /    余烬 +90":L"铸锋    ·    三连击释放潮刃    /    余烬 +90",3.8f);

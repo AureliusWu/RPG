@@ -12,6 +12,7 @@ void rule(Canvas& d,float x,float y,float r,Color c){
 }
 void bar(Canvas& d,float x,float y,float w,float h,float ratio,Color c){
     d.rect(x-2,y-2,w+4,h+4,0x080e12,.91f);d.rect(x,y,w,h,0x352933,.85f);
+    ratio=std::clamp(ratio,0.f,1.f);
     if(ratio>0){d.rect(x,y,w*ratio,h,c);d.rect(x,y,w*ratio,2,mix(c,0xffffff,.6f),.8f);}
 }
 void button(Canvas& d,const Game& g,int index,float y,const W& t,const W& sub=L""){
@@ -48,29 +49,38 @@ void menuLayer(Canvas& d,const Game& g){
         if(g.hasSave){button(d,g,1,462,L"新的旅途");i=2;}
         button(d,g,i,397+65.f*i,L"战斗手册");
         button(d,g,i+1,462+65.f*i,L"退出游戏");
-        if(g.hasSave)d.text(132,702,L"第 "+num(g.save.cycle)+L" 轮  /  "+(g.save.won?L"归钟之人":g.save.checkpoint?L"悬钟长桥":L"沉潮回廊")+L"  ·  "+num(g.save.kills)+L" 斩",20,muted,-1);
+        if(g.hasSave)d.text(132,702,L"第 "+num(g.save.cycle)+L" 轮  /  "+(g.save.won?L"归钟之人":g.frontier()?legend(g.land()).name:g.save.checkpoint?L"悬钟长桥":L"沉潮回廊")+L"  ·  "+num(g.save.kills)+L" 斩",20,muted,-1);
+        if(g.hasSave)d.text(132,743,L"灯芯   "+num(g.save.trip.lamps())+L" / 8        心愿   "+num(g.save.trip.returned()+(g.save.quest>=3))+L" / 9        "+num(int(g.save.seconds/60))+L" 分钟",18,gold,-1);
         d.text(130,836,g.gamepad?L"方向键   选择          A   确认":L"↑ ↓   选择          ENTER   确认",17,muted,-1);
-        d.text(1536,836,L"烬潮    /    第一章     0.2",17,paper,1);
+        d.text(1536,836,L"八 海 长 明    /    v0.3.0",17,paper,1);
         return;
     }
     d.rect(0,0,1600,900,black,g.mode==Mode::Guide?.94f:.79f);
     if(g.mode==Mode::Guide){
         d.text(800,105,L"守  灯  人  手  册",48,paper,0,true);rule(d,800,167,385,gold);
-        const wchar_t* binds[][2]={{L"W A S D",L"移动  ·  靠近目标自动朝向"},{L"左键  /  J",L"轻斩  ·  连按三次收尾"},{L"右键  /  K",L"重击  ·  破防后处决"},{L"空 格",L"翻滚  ·  静止时后撤"},{L"Shift  /  L",L"弹反  ·  迎击金色攻击"},{L"Q",L"归潮  ·  满潮息时爆发"},{L"R",L"饮药  ·  受击会中断"},{L"E",L"拾取遗物  /  在灯火休整"},{L"Tab  /  中键",L"锁定最近的敌人"},{L"Esc  /  F1",L"暂停  /  手册"}};
+        const wchar_t* binds[][2]={{L"W A S D",L"移动  ·  靠近目标自动朝向"},{L"左键  /  J",L"轻斩  ·  连按三次收尾"},{L"右键  /  K",L"重击  ·  破防后处决"},{L"空 格",L"翻滚  ·  静止时后撤"},{L"Shift  /  L",L"弹反  ·  迎击金色攻击"},{L"Q",L"归潮  ·  爆发并清除附近飞箭"},{L"R",L"饮药  ·  受击会中断"},{L"E",L"交谈  /  休整  /  登船"},{L"Tab  /  中键",L"锁定最近的敌人"},{L"Esc  /  F1",L"暂停  /  手册"}};
         const wchar_t* controller[]={L"左摇杆",L"RB",L"RT",L"B",L"LB",L"LT",L"X",L"A",L"按右摇杆",L"菜单键"};
         for(int i=0;i<10;i++){
             float x=i<5?209.f:859.f,y=239.f+64*(i%5);
             d.text(x,y,g.gamepad?controller[i]:binds[i][0],22,gold,-1);d.text(x+181,y,binds[i][1],22,paper,-1);
         }
-        d.text(800,601,L"夺回东西两枚潮印，穿过北桥。金色扇面即将合拢时弹反，红圈只能躲避。",22,gold);
-        d.text(800,650,L"休整会补满药剂并复活普通敌人。阵亡后靠近遗烬即可取回，再次阵亡则消散。",21,muted);
-        d.text(800,702,g.gamepad?L"Y   武库       视图键   绘卷       A   确认       B   返回":L"B   武库       M   绘卷       E / Enter   确认       Esc   返回",19,gold);
+        d.text(800,581,L"取回东西两枚潮印，在北桥搭船。每湾点亮五处，击败守门人与海主，取回八枚灯芯。",21,gold);
+        d.text(800,626,L"金色预警快合拢时弹反，红色热区用翻滚躲开。受击后立刻反击，可夺回浅色生命。",20,muted);
+        d.text(800,667,L"绘卷可标记路线，非交战时可传送至亮起的灯台。再次阵亡会丢失上次的遗烬。",20,muted);
+        d.text(800,710,g.gamepad?L"Y   武库       视图键   绘卷       A   确认       B   返回":L"B   武库       M   绘卷       E / Enter   确认       Esc   返回",19,gold);
         button(d,g,0,748,L"返回");return;
     }
     if(g.mode==Mode::Fallen){
         d.text(800,335,L"潮  水  没  顶",88,red,0,true);rule(d,800,427,277,red);
         d.text(800,485,L"遗落 "+num(g.save.lost)+L" 余烬    ·    返回倒下之处即可寻回",24,paper);
-        if(g.modeTime>1)button(d,g,0,581,L"在灯火旁苏醒");
+        d.text(800,534,g.lesson,21,gold);
+        if(g.modeTime>1){
+            button(d,g,0,581,L"在灯火旁苏醒");
+            if(g.rows()>1){
+                button(d,g,1,646,L"开启护航后再战   ·   减伤 42%");
+                d.text(800,750,L"护航会提示弹反和翻滚时机，可在暂停菜单随时关闭。",18,muted);
+            }
+        }
         return;
     }
     if(g.mode==Mode::Victory){
@@ -78,9 +88,18 @@ void menuLayer(Canvas& d,const Game& g){
         d.text(800,275,L"归  钟  之  人",72,paper,0,true);rule(d,800,348,315,gold);
         d.text(800,398,g.save.quest==3?L"钟声落下，小船已经到了彼岸。":g.save.quest==4?L"海水退尽，剑刃里还有一个孩子的回声。":L"最后一声钟响，海水退到了群山之后。",26,paper,0,true);
         d.text(800,456,L"第 "+num(g.save.cycle)+L" 轮      "+num(g.save.kills)+L" 斩      "+num(g.save.deaths)+L" 次阵亡      "+num(int(g.save.seconds/60))+L" 分 "+num(int(g.save.seconds)%60)+L" 秒",22,gold);
-        button(d,g,0,540,L"再入潮汐    ·    下一轮");button(d,g,1,605,L"返回标题");
-        d.text(800,732,L"下一轮保留属性等级，敌人变得更强。",19,muted);
-        d.text(800,774,g.save.unlocked?L"已解锁月白披风   ·   可在灯火切换":L"挑战   ·   以燃命誓约击败溺冠王可解锁月白披风",20,gold);return;
+        int promises=g.save.trip.returned()+(g.save.quest>=3);
+        d.text(800,498,L"灯芯   "+num(g.save.trip.lamps())+L" / 8       旅人心愿   "+num(promises)+L" / 9       猎星   "+num(g.save.trip.stars())+L" / 8",20,teal);
+        button(d,g,0,540,L"回到北桥    ·    继续探索");
+        button(d,g,1,605,L"再入潮汐    ·    下一轮");button(d,g,2,670,L"返回标题");
+        d.text(800,765,promises==9?L"九名旅人带着你的灯，走进了黎明。":L"下一轮保留属性等级，敌人变得更强。",19,muted);
+        d.text(800,817,g.save.unlocked?L"已解锁月白披风   ·   可在灯火切换":L"挑战   ·   以燃命誓约击败溺冠王可解锁月白披风",20,gold);return;
+    }
+    if(g.mode==Mode::Cycle){
+        d.text(800,290,L"再入潮汐",54,paper,0,true);
+        d.text(800,370,L"下一轮继承属性与已解锁披风，本轮的海图、任务和护符将重置。",23,gold);
+        d.text(800,412,L"想补完心愿，可先回到北桥。",20,muted);
+        button(d,g,0,460,L"留下并返回");button(d,g,1,525,L"进入下一轮");return;
     }
     if(g.mode==Mode::Confirm){
         d.text(800,290,L"重启旅途",54,paper,0,true);
@@ -104,22 +123,34 @@ void menuLayer(Canvas& d,const Game& g){
         button(d,g,2,466,L"耐力    +16  体力          Lv. "+num(g.save.stats[2]));
         button(d,g,3,531,L"离开灯火");
         button(d,g,4,596,g.save.vow?L"燃命誓约     ·    已立誓":L"燃命誓约     ·    未立誓");
-        if(g.save.unlocked)button(d,g,5,661,g.save.ivory?L"披风     ·    月白":L"披风     ·    绯红");
-        d.text(800,761,g.msgTime>0?g.msg:L"已记录灯火，药剂补满，寻常敌人重生。",21,g.msgTime>0?gold:muted);
-        d.text(800,810,L"燃命誓约使承受伤害与余烬收益各提高 50%。立誓击败溺冠王，可解锁月白披风。",19,gold);
+        if(g.save.seals==3)button(d,g,5,661,L"远航    ·    八海航图");
+        if(g.save.unlocked)button(d,g,g.rows()-1,336.f+65*(g.rows()-1),g.save.ivory?L"披风     ·    月白":L"披风     ·    绯红");
+        d.text(800,809,g.msgTime>0?g.msg:g.frontier()?L"已记录灯台，药剂补满，点亮的地点不会重置。":L"已记录灯火，药剂补满，寻常敌人重生。",20,g.msgTime>0?gold:muted);
+        d.text(800,851,L"燃命誓约使承受伤害与余烬收益各提高 50%。立誓击败溺冠王，可解锁月白披风。",19,gold);
     }else{
-        button(d,g,0,336,L"继续旅途");button(d,g,1,401,L"战斗手册");
-        button(d,g,2,466,L"音量    ‹    "+num(int(g.volume*100+.5f))+L"%    ›");
-        button(d,g,3,531,L"保存并返回标题");
-        d.text(800,663,L"生命 "+num(int(g.hero.cap))+L"     攻击 +"+num(int(g.save.stats[1]*14.5f))+L"%     体力 "+num(int(g.maxStamina()))+L"     阵亡 "+num(g.save.deaths),21,muted);
+        auto option=[&](int i,const W& text){button(d,g,i,pauseRow(i),text);};
+        option(0,L"继续旅途");option(1,L"战斗手册");
+        option(2,L"音量    ‹    "+num(int(g.volume*100+.5f))+L"%    ›");
+        option(3,L"保存并返回标题");
+        option(4,g.save.trip.gentle?L"护航    ·    减伤 42%":L"护航    ·    关闭");
+        option(5,g.save.trip.tracker?L"寻路指引    ·    开启":L"寻路指引    ·    关闭");
+        option(6,g.save.trip.music?L"战斗配乐    ·    开启":L"战斗配乐    ·    关闭");
+        option(7,g.save.trip.steady?L"减弱动态效果    ·    开启":L"减弱动态效果    ·    关闭");
+        if(g.cursor==4)d.text(800,288,L"护航会减少 42% 受伤，并在危险临近时提示弹反或翻滚",20,teal);
+        else if(g.cursor==5)d.text(800,288,L"脚下金色箭头指向下一段路。绘卷可标记其他目的地。",20,teal);
+        else if(g.cursor==6)d.text(800,288,L"切换守门人、无灯猎场与首领战的配乐，保留战斗音效",20,teal);
+        else if(g.cursor==7)d.text(800,288,L"关闭镜头震动和角色受击闪光，保留攻击范围与伤害数字",20,teal);
+        else if(g.cursor==3)d.text(800,288,L"保留已完成的挑战，继续游戏时从记录的灯火出发",20,gold);
+        else d.text(800,288,L"本轮  "+num(int(g.save.seconds/60))+L" 分 "+num(int(g.save.seconds)%60)+L" 秒      灯芯  "+num(g.save.trip.lamps())+L" / 8",20,gold);
+        d.text(800,810,L"生命 "+num(int(g.hero.cap))+L"     攻击 +"+num(int(g.save.stats[1]*14.5f))+L"%     体力 "+num(int(g.maxStamina()))+L"     阵亡 "+num(g.save.deaths),21,muted);
         W perks=L"潮印    ";if(!g.save.choice)perks+=L"尚未取得";
         if(g.perk(1))perks+=L"碎岳    ";if(g.perk(2))perks+=L"返生    ";if(g.perk(4))perks+=L"集潮";if(g.perk(8))perks+=L"息风";
-        d.text(800,715,perks,22,gold);
-        d.text(800,797,L"继续存档时从最近休整过的灯火出发。",18,muted);
+        d.text(800,847,perks,20,gold);
     }
 }
 }
 void drawHud(Canvas& d,const Game& g){
+    if(g.navigating()){drawNavigation(d,g);return;}
     if(g.mode==Mode::Journal){drawJournal(d,g);return;}
     if(g.mode==Mode::Arsenal||g.mode==Mode::Ferry||g.mode==Mode::Offering){drawQuest(d,g);return;}
     if(g.mode!=Mode::Run){menuLayer(d,g);return;}
@@ -132,24 +163,34 @@ void drawHud(Canvas& d,const Game& g){
         V3 q=p-cam;float z=dot(q,fw),k=1236.36f/std::max(1.f,z);
         return V3{800+q.x*k,450-dot(q,up)*k,z};
     };
+    bool overlap=false;
     for(size_t i=0;i<g.mobs.size();i++){
         const auto& e=g.mobs[i];if(e.health<=0)continue;
         bool boss=e.kind==Kind::Boss;
         V3 v=proj(e.p+V3{0,boss?4.15f:e.kind==Kind::Brute?3.05f:2.43f,0});
         if(e.alert&&boss){
-            label(800,758,e.phase==1?L"溺  冠  王    ·    赫  铎":L"溺  冠  王    ·    猩  红  潮  汐",28,paper);
+            if(length(e.p-g.hero.p)<3.9f)overlap=true;
+            W name=g.frontier()?siteName(g.land(),g.run.site):L"溺 冠 王   ·   赫 铎";
+            if(g.run.site==Secret)name=L"无灯猎手   ·   "+W(legend(g.land()).name);
+            label(800,758,name+L"     /     "+(e.phase==1?L"初潮":e.phase==2?L"怒潮":L"绝潮"),27,paper);
             bar(d,345,790,910,13,e.health/e.cap,0xc44735);bar(d,345,809,910,4,e.stagger/e.resist,gold);
         }else if((e.alert||e.seal||int(i)==g.locked)&&v.z>0&&v.x>0&&v.x<1600&&v.y>10&&v.y<900&&!boss){
             float w=e.seal?170.f:94.f;
             if(e.seal)label(v.x,v.y-22,e.seal==1?L"守霜人":L"烬弓祭司",19,gold);
             bar(d,v.x-w/2,v.y,w,7,e.health/e.cap,0xce533c);
-            bar(d,v.x-w/2,v.y+10,w,3,e.stagger/e.resist,0xe1b66c);
+            if(e.shield>0)label(v.x,v.y-22,L"重击破盾",17,teal);
+            if(!e.structure())bar(d,v.x-w/2,v.y+10,w,3,e.stagger/e.resist,0xe1b66c);
         }
         if(int(i)==g.locked)diamond(d,v.x,v.y+43,8,paper,2.4f);
         if(e.broken)label(v.x,v.y-46,L"破防  /  重击",20,teal);
     }
+    const V3 player=proj(g.hero.p);
+    drawTells(d,g,player,overlap);
     for(auto& e:g.effects)if(e.type==2){
-        auto v=proj(e.p);label(v.x+21,v.y,num(e.number),26,e.color);
+        const V3 v=proj(e.p);
+        const float side=v.x+8<player.x?-1.f:1.f;
+        const float x=std::clamp(v.x+side*(overlap?88.f:64.f),44.f,1556.f);
+        label(x,v.y,num(e.number),26,e.color);
     }
     for(int i=0;i<23;i++){
         d.rect(0,i*6.f,1600,6,black,(23-i)*.027f);d.rect(0,900-(i+1)*4.f,1600,4,black,(23-i)*.029f);
@@ -161,37 +202,89 @@ void drawHud(Canvas& d,const Game& g){
     diamond(d,81,79,39,gold,2);diamond(d,81,79,32,gold,1);label(81,78,num(g.flasks),34,paper);
     label(81,139,g.gamepad?L"X  饮药":L"R  饮药",17,paper);
     bar(d,128,52,311,15,g.hero.health/g.hero.cap,0xdd5039);
+    if(g.rally>0){
+        float start=g.hero.health/g.hero.cap,end=std::min(1.f,start+g.rally/g.hero.cap);
+        if(end>start)d.rect(128+311*start,52,311*(end-start),15,0xffc27d,.77f);
+    }
     bar(d,128,76,258,9,g.stamina/g.maxStamina(),0x78c7a0);
-    bar(d,128,95,206,6,g.spirit/100,g.spirit>=100?gold:teal);
+    bar(d,128,95,206,6,g.spirit/g.skillCost(),g.spirit>=g.skillCost()?gold:teal);
     label(452,59,num(int(std::ceil(g.hero.health)))+L" / "+num(int(g.hero.cap)),18,paper,-1);
-    label(129,124,g.spirit>=100?(g.gamepad?L"LT   归潮就绪":L"Q   归潮就绪"):L"潮息   "+num(int(g.spirit))+L"%",17,g.spirit>=100?gold:muted,-1);
+    label(129,124,g.spirit>=g.skillCost()?(g.gamepad?L"LT   归潮就绪":L"Q   归潮就绪"):L"潮息   "+num(int(g.spirit))+L" / "+num(g.skillCost()),17,g.spirit>=g.skillCost()?gold:muted,-1);
     label(1539,55,(g.save.vow?W(L"燃命   ·   "):W())+L"余烬   "+num(g.save.purse),26,gold,1);
-    W objective=g.arena?L"击败溺冠王":g.save.seals==3?L"向北过桥  ·  挑战溺冠王":g.save.seals==2?L"向西夺回霜印":g.save.seals==1?L"向东夺回焰印":L"夺回潮印     西 · 霜    /    东 · 焰";
-    if(g.cryptActive)objective=L"潮骨地窖     /     第 "+num(std::max(1,g.encounter))+L" 波，共 3 波";
-    label(1539,100,objective,21,paper,1);
+    label(1539,99,g.task(),21,paper,1);
+    if(g.save.trip.gentle)label(292,124,L"护航",17,teal,-1);
+    if(g.frontier()){
+        W detail=W(legend(g.land()).name)+L"   ·   灯芯  "+num(g.save.trip.lamps())+L" / 8";
+        if(g.run.site>=0){
+            const auto type=chart(g.land()).trials[g.run.site];
+            if(type==Trial::Lanterns||type==Trial::Circuit){
+                detail=(type==Trial::Lanterns?W(g.run.carrying?L"送往光柱":L"拾取灯火"):W(L"按顺序巡火"))+
+                    L"    "+num(g.run.step)+L" / "+num(g.lightsNeeded());
+            }else if(type==Trial::Watch||type==Trial::Ordeal||type==Trial::Sentinel||type==Trial::Pursuit||g.run.challenged)
+                detail=L"击退敌人   ·   第 "+num(g.run.round)+L" / 2 队";
+            else if(type==Trial::Siege||type==Trial::Battery){
+                int structures=0;
+                for(const auto& f:g.mobs)if(f.structure()&&f.health>0)++structures;
+                detail=structures?(type==Trial::Siege?W(L"锚石剩余   "):W(L"弩台剩余   "))+num(structures):L"消灭残余守卫";
+            }
+        }
+        label(1539,136,detail,18,teal,1);
+        if(g.zone==Harbour){
+            V3 dock=chart(g.land()).sites[Harbour];
+            for(int i=0;i<2;i++){
+                V3 p=dock+(i?mooring:passenger);if(length(g.hero.p-p)>10)continue;
+                auto v=proj(p+V3{0,i?2.72f:4.34f,0});
+                if(v.y>203&&v.x>=110&&v.x<1460)label(v.x,v.y,i?L"远航":legend(g.land()).npc,18,i?gold:teal);
+            }
+        }
+        drawBearings(d,g);
+    }
     if(g.cryptActive&&g.intermission>0&&g.encounter<3)
         label(800,255,L"潮涌将至    "+num(int(std::ceil(g.intermission))),24,teal);
-    if(!g.cryptActive&&g.save.quest<3&&length(g.hero.p-boatman)<8.9f){
+    if(!g.frontier()&&!g.cryptActive&&g.save.quest<3&&length(g.hero.p-boatman)<8.9f){
         V3 ferry=proj(boatman+V3{0,2.8f,0});
         label(ferry.x,ferry.y,L"摆渡人",19,teal);
     }
     label(54,806,W(g.gamepad?L"Y   ":L"B   ")+weapons[g.save.weapon],19,g.weaponFlow>0?teal:gold,-1);
-    if(g.save.lost>0){
+    if(g.save.trip.charm)label(54,774,W(L"护符   ")+legend(g.save.trip.charm).charm,17,teal,-1);
+    if(g.save.lost>0&&g.save.trip.graveSea==g.land()&&!g.cryptActive){
         V3 v=proj(g.save.grave);
         label(std::clamp(v.x,100.f,1500.f),std::clamp(v.y-80,160.f,705.f),L"遗烬  "+num(int(length(g.hero.p-g.save.grave)))+L" m",20,red);
     }
     if(g.areaTime>0&&(g.arena||g.locked<0)){
         const wchar_t* names[]={L"沉 潮 回 廊",L"白 霜 墓 园",L"红 叶 祭 坛",L"悬 钟 长 桥",L"王 的 钟 殿",L"潮 骨 地 窖"};
-        label(800,86,names[g.zone],35,paper);rule(d,800,121,149,gold);
+        W where=g.frontier()?siteName(g.land(),g.zone):W(names[g.zone]);
+        if(g.frontier()&&sanctuary(g.zone))where=W(legend(g.land()).name)+L"  ·  "+where;
+        label(800,86,where,g.frontier()?28.f:35.f,paper);rule(d,800,121,149,gold);
     }
     int use=g.nearby();
     if(use>=0&&!g.arena){
-        W s=use<2?L"E     灯火休整  /  升级":use==5?L"需要两枚潮印":use==6?L"E     与摆渡人交谈":L"E     搜寻遗物";
+        W s=L"E     搜寻遗物";
+        if(use<2||use==8)s=L"E     灯火休整  /  升级";
+        if(use==5)s=L"需要两枚潮印";
+        if(use==6)s=L"E     与摆渡人交谈";
+        if(use==7||use==12)s=L"E     远航  /  八海航图";
+        if(use==9)s=L"E     交谈    ·    "+W(legend(g.land()).npc);
+        if(use==10)s=L"E     检查机关";
+        if(use==13)s=L"E     归钟    /    回看结局";
+        if(use==11)s=chart(g.land()).trials[g.run.site]==Trial::Circuit?L"E     敲响铜钟":g.run.carrying?L"E     送入灯火":L"E     拾取灯火";
         if(g.gamepad&&s[0]==L'E')s[0]=L'A';
-        d.rect(638,682,324,49,black,.78f);label(800,706,s,22,paper);
+        d.rect(600,682,400,49,black,.78f);label(800,706,s,22,paper);
     }
-    if(g.msgTime>0)label(800,181,g.msg,24,gold);
-    if(g.parryGlow>0)label(800,333,L"完 美 弹 反",32,teal);
+    if(g.msgTime>0){
+        float half=std::min(583.f,19.f+11.7f*float(g.msg.size()));
+        d.rect(800-half,157,half*2,45,black,.68f);
+        label(800,180,g.msg,22,gold);
+    }
+    else if(!g.frontier()&&!g.arena&&!g.cryptActive&&g.save.trip.tracker&&g.save.cycle==1&&g.save.seconds<60&&g.save.kills==0
+            &&!g.mobs.empty()&&g.mobs[0].alert&&g.parryGlow<=0&&g.hero.health>0){
+        const W hint=g.mobs[0].broken?(g.gamepad?L"已经破防   ·   靠近按 RT 重击":L"已经破防   ·   靠近按 K 重击"):
+            g.gamepad?L"等金弧快合拢时，按 LB 弹反":L"等金弧快合拢时，按 Shift 弹反";
+        d.rect(585,157,430,45,black,.76f);
+        label(800,180,hint,22,gold);
+    }
+    if(g.parryGlow>0)label(800,303,L"完 美 弹 反",28,teal);
+    else if(g.dodgeGlow>0)label(800,303,L"踏 浪  ·  体力恢复",24,teal);
     label(55,855,g.gamepad?L"左摇杆  移动      RB  轻斩      RT  重击      B  翻滚      LB  弹反      RS  锁定      LT  归潮":
         L"WASD  移动      J  轻斩      K  重击      空格  翻滚      Shift  弹反      Tab  锁定      Q  归潮",19,paper,-1);
     label(1545,855,g.gamepad?L"视图键  绘卷      菜单键  暂停":L"M  绘卷      F1  手册      Esc  暂停",19,muted,1);

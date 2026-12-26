@@ -4,6 +4,7 @@
 #include "GameFramework/GameModeBase.h"
 #include "Core/Tide.h"
 #include "Core/Pad.h"
+#include "SeaProof.h"
 #include "SeaGameMode.generated.h"
 
 class USeaAudio;
@@ -23,13 +24,17 @@ public:
 
 private:
     void BuildStage();
+    void RefreshStage();
+    int32 ActiveSea = -1;
     void UpdateCamera();
     void SaveProfile();
     tide::Input ReadKeys(APlayerController& PC, float DeltaSeconds);
+    FSeaProof Proof;
     tide::Pad Controller;
-    tide::Mesh MovingGeometry;
+    tide::Mesh MovingGeometry, Foreground;
     UPROPERTY() TObjectPtr<UProceduralMeshComponent> Cathedral;
     UPROPERTY() TObjectPtr<UProceduralMeshComponent> Fighters;
+    UPROPERTY() TObjectPtr<UProceduralMeshComponent> NearPlayer;
     UPROPERTY() TObjectPtr<ACameraActor> View;
     UPROPERTY() TObjectPtr<USeaAudio> Audio;
     FVector2D LastMouse = FVector2D(-1, -1);

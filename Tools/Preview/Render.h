@@ -107,10 +107,11 @@ struct Renderer:Canvas {
     ComPtr<ID2D1Bitmap> cover;
     std::map<int,ComPtr<IDWriteTextFormat>> fonts;
     UINT w=0,h=0,rw=0,rh=0,total=0,used=0,capacity=0;
+    int currentSea=-1;
     HWND window=nullptr;std::wstring background;
     struct Vertex {V3 p,n;UINT c;};
     struct Uniform {XMMATRIX vp,sv;XMFLOAT4 center;};
-    Mesh models;
+    Mesh models,foreground;
     ComPtr<ID3DBlob> compile(const char* entry,const char* profile){
         ComPtr<ID3DBlob> binary,error;
         if(FAILED(D3DCompile(shader,strlen(shader),"Tide",nullptr,nullptr,entry,profile,D3DCOMPILE_OPTIMIZATION_LEVEL3,0,&binary,&error)))
@@ -148,7 +149,6 @@ struct Renderer:Canvas {
         D3D11_RASTERIZER_DESC rd={};rd.CullMode=D3D11_CULL_NONE;rd.FillMode=D3D11_FILL_SOLID;rd.DepthClipEnable=TRUE;
         check(dev->CreateRasterizerState(&rd,&raster));
         resize(width,height);
-        Mesh m;cathedral(m);crypt(m);total=upload(m,level,true);
     }
     void resize(UINT width,UINT height){
         if(!width||!height||(w==width&&h==height))return;
@@ -203,7 +203,14 @@ struct Renderer:Canvas {
         bool scene=g.mode!=Mode::Title&&g.mode!=Mode::Confirm&&!(g.mode==Mode::Guide&&g.previous==Mode::Title);
         const float clear[]={.11f,.19f,.21f,1};
         if(scene){
-            buildFrame(g,models);used=upload(models,dyn,false);
+            if(currentSea!=g.land()){
+                Mesh m;buildStatic(g.land(),m);
+                level.Reset();total=upload(m,level,true);currentSea=g.land();
+            }
+            buildFrame(g,models,&foreground);
+            UINT casters=UINT(models.faces.size()*3);
+            models.faces.insert(models.faces.end(),foreground.faces.begin(),foreground.faces.end());
+            used=upload(models,dyn,false);
             V3 p=cameraTarget(g);float k=cameraScale(g);
             auto at=XMVectorSet(p.x,p.y,p.z,1),y=XMVectorSet(0,1,0,0);
             auto view=XMMatrixLookAtRH(at+XMVectorSet(0,14*k,15*k,0),at,y);
@@ -213,18 +220,18 @@ struct Renderer:Canvas {
             ctx->VSSetConstantBuffers(0,1,cb.GetAddressOf());ctx->PSSetConstantBuffers(0,1,cb.GetAddressOf());
             ctx->IASetInputLayout(layout.Get());ctx->IASetPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST);ctx->RSSetState(raster.Get());
             ctx->PSSetSamplers(0,1,smooth.GetAddressOf());ctx->PSSetSamplers(1,1,pcf.GetAddressOf());
-            auto draw=[&](float x,float ysize){
+            auto draw=[&](float x,float ysize,UINT count){
                 D3D11_VIEWPORT vp={0,0,x,ysize,0,1};ctx->RSSetViewports(1,&vp);
                 UINT stride=sizeof(Vertex),offset=0;
                 ctx->IASetVertexBuffers(0,1,level.GetAddressOf(),&stride,&offset);ctx->Draw(total,0);
-                ctx->IASetVertexBuffers(0,1,dyn.GetAddressOf(),&stride,&offset);ctx->Draw(used,0);
+                ctx->IASetVertexBuffers(0,1,dyn.GetAddressOf(),&stride,&offset);ctx->Draw(count,0);
             };
             ID3D11ShaderResourceView* none[2]={};ctx->PSSetShaderResources(0,2,none);
             ctx->ClearDepthStencilView(shadeZ.Get(),D3D11_CLEAR_DEPTH,1,0);
-            ctx->OMSetRenderTargets(0,nullptr,shadeZ.Get());ctx->VSSetShader(svs.Get(),nullptr,0);ctx->PSSetShader(nullptr,nullptr,0);draw(2048,2048);
+            ctx->OMSetRenderTargets(0,nullptr,shadeZ.Get());ctx->VSSetShader(svs.Get(),nullptr,0);ctx->PSSetShader(nullptr,nullptr,0);draw(2048,2048,casters);
             ctx->ClearDepthStencilView(z.Get(),D3D11_CLEAR_DEPTH,1,0);ctx->ClearRenderTargetView(hdr.Get(),clear);
             ctx->OMSetRenderTargets(1,hdr.GetAddressOf(),z.Get());ctx->VSSetShader(vs.Get(),nullptr,0);ctx->PSSetShader(ps.Get(),nullptr,0);
-            ctx->PSSetShaderResources(0,1,shadow.GetAddressOf());draw(float(rw),float(rh));
+            ctx->PSSetShaderResources(0,1,shadow.GetAddressOf());draw(float(rw),float(rh),used);
             D3D11_VIEWPORT bounds={0,0,float(w),float(h),0,1};ctx->RSSetViewports(1,&bounds);
             ctx->OMSetRenderTargets(1,target.GetAddressOf(),nullptr);ctx->GenerateMips(lit.Get());
             ctx->PSSetShaderResources(1,1,lit.GetAddressOf());ctx->VSSetShader(screen.Get(),nullptr,0);ctx->PSSetShader(post.Get(),nullptr,0);

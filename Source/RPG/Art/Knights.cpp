@@ -857,7 +857,7 @@ struct Artisan {
                 face.c = face.c*c.scale;
             }
             if (flash > 0)
-                face.color = mix(face.color,bone,flash) | 0xff000000u;
+                face.color = mix(face.color,bone,flash*.53f);
             m.faces[kept++] = face;
         }
         m.faces.resize(kept);

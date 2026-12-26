@@ -14,7 +14,7 @@ void USeaAudio::Init()
     const FString Directory = FPaths::Combine(FPaths::ProjectContentDir(), TEXT("Audio/samples"));
     for (const auto& Entry : SeaSound::Bank)
     {
-        const bool bCoast = Entry.Id == "coast";
+        const bool bLoop = SeaSound::StereoLoop(Entry.Id);
         for (int32 Index = 0; Index < Entry.Count; ++Index)
         {
             const std::string Key = Entry.Name(Index);
@@ -22,7 +22,7 @@ void USeaAudio::Init()
             const FString File = FPaths::Combine(Directory, Name + TEXT(".wav"));
             TArray<uint8> Bytes;
             if (!FFileHelper::LoadFileToArray(Bytes, *File) ||
-                !SeaSound::Valid(Bytes.GetData(), Bytes.Num(), bCoast))
+                !SeaSound::Valid(Bytes.GetData(), Bytes.Num(), bLoop))
             {
                 UE_LOG(LogTemp, Warning, TEXT("Cannot read PCM sound %s"), *File);
                 continue;
@@ -34,15 +34,15 @@ void USeaAudio::Init()
             PCM.SetNumUninitialized(ByteCount / 2);
             FMemory::Memcpy(PCM.GetData(), Bytes.GetData() + SeaSound::HeaderSize, ByteCount);
             USoundWavePCMBuffer* Wave = NewObject<USoundWavePCMBuffer>(this);
-            Wave->SetPCMData(MoveTemp(PCM), bCoast ? 2 : 1, SeaSound::SampleRate);
-            Wave->bLooping = bCoast;
+            Wave->SetPCMData(MoveTemp(PCM), bLoop ? 2 : 1, SeaSound::SampleRate);
+            Wave->bLooping = bLoop;
             Samples.Add(Name, Wave);
         }
     }
 
-    // Reserve channel 0 for the coast. The actor unregisters all channels on teardown.
-    VoiceGains.SetNumZeroed(SeaSound::EffectVoices + 1);
-    for (int32 Index = 0; Index <= SeaSound::EffectVoices; ++Index)
+    // Reserve channels 0 and 1 for the coast and the orchestral loop. The actor unregisters all channels on teardown.
+    VoiceGains.SetNumZeroed(SeaSound::EffectVoices + 2);
+    for (int32 Index = 0; Index < SeaSound::EffectVoices + 2; ++Index)
     {
         UAudioComponent* Voice = NewObject<UAudioComponent>(Owner);
         Voice->SetAutoActivate(false);
@@ -64,29 +64,32 @@ void USeaAudio::Play(const FString& Id)
     USoundWavePCMBuffer* Wave = Samples.FindRef(Key).Get();
     if (!IsValid(Wave)) return;
 
-    const bool bCoast = Clip.Name == "coast";
-    const int32 EndIndex = bCoast ? 1 : Voices.Num();
-    for (int32 Index = bCoast ? 0 : 1; Index < EndIndex; ++Index)
+    const int32 Begin = Clip.Name == "coast" ? 0 : Clip.Name == "duel" ? 1 : 2;
+    const int32 EndIndex = Begin < 2 ? FMath::Min(Begin + 1, Voices.Num()) : Voices.Num();
+    for (int32 Index = Begin; Index < EndIndex; ++Index)
     {
         UAudioComponent* Voice = Voices[Index].Get();
         if (!IsValid(Voice) || Voice->IsPlaying()) continue;
         VoiceGains[Index] = Clip.Gain;
         Voice->SetSound(Wave);
-        Voice->SetVolumeMultiplier(MasterGain * Clip.Gain);
+        Voice->SetVolumeMultiplier(MasterGain * Clip.Gain * (Index == 1 ? Score.Step(false, 0.f) : 1.f));
         Voice->Play();
         return;
     }
 }
 
-void USeaAudio::Volume(float Gain)
+void USeaAudio::Volume(float Gain, bool bDuel, float Delta)
 {
+    const float Mix = Score.Step(bDuel, Delta);
     MasterGain = FMath::Clamp(Gain, 0.0f, 1.0f);
     for (int32 Index = 0; Index < Voices.Num(); ++Index)
     {
         UAudioComponent* Voice = Voices[Index].Get();
         if (IsValid(Voice))
-            Voice->SetVolumeMultiplier(MasterGain * VoiceGains[Index]);
+            Voice->SetVolumeMultiplier(MasterGain * VoiceGains[Index] * (Index == 1 ? Mix : 1.f));
     }
     if (MasterGain > 0 && !Voices.IsEmpty() && IsValid(Voices[0].Get()) && !Voices[0]->IsPlaying())
         Play(TEXT("coast"));
+    if (MasterGain > 0 && Voices.Num() > 1 && IsValid(Voices[1].Get()) && Mix > 0 && !Voices[1]->IsPlaying())
+        Play(TEXT("duel"));
 }

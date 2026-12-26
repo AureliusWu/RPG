@@ -1,5 +1,5 @@
 #include "Scene.h"
-#include "../Core/Tide.h"
+#include "ArchArt.h"
 
 namespace tide {
 namespace {
@@ -19,14 +19,16 @@ void model(Mesh& m,const Game& g,const Fighter& f){
     float t=g.worldTime;
     float pct=f.state==Act::Dead&&hero?std::min(g.modeTime*1.6f,1.f):f.pct();
     size_t b=m.faces.size();
-    knight(m,{f.kind,f.state,pct,f.moving,t,f.variant,f.phase,f.flash,hero?g.save.weapon:0});
+    if(f.role!=Role::Normal)marineModel(m,f,g);
+    else knight(m,{f.kind,f.state,pct,f.moving,t,f.variant,f.phase,g.save.trip.steady?0.f:f.flash,hero?g.save.weapon:0});
     float s=-f.dir.x,c=-f.dir.z;
     auto place=[&](V3 p){return V3{p.x*c+p.z*s,p.y,p.z*c-p.x*s}+f.p;};
     for(size_t i=b;i<m.faces.size();i++){
         auto& fce=m.faces[i];fce.a=place(fce.a);fce.b=place(fce.b);fce.c=place(fce.c);
     }
     if(f.state==Act::Dead)return;
-    if(f.state==Act::Windup){
+    if(f.state==Act::Windup&&f.role!=Role::Normal)attackSign(m,f);
+    else if(f.state==Act::Windup){
         bool nova=boss&&f.variant==2;
         float r=nova?5.6f:boss?4.f:f.kind==Kind::Brute?3.3f:2.35f;
         Color tint=nova?0xffff2d22:0xffffbf54;
@@ -52,7 +54,9 @@ void model(Mesh& m,const Game& g,const Fighter& f){
     if(hero&&(f.state==Act::Parry||g.parryGlow>0)){
         ring(m,f.p+V3{0,.72f,0},1.15f,.085f,0xff99ffef,std::atan2(f.dir.x,f.dir.z)-1.4f,2.8f);
     }
-    if(hero&&g.spirit>=100)ring(m,f.p,.68f,.035f,0xffffbd53,t,4.58f);
+    if(hero&&g.dodgeGlow>0)ring(m,f.p,1.42f-g.dodgeGlow,.068f,0xff4bece5,t,turn*.92f);
+    if(hero&&g.veil&&g.charm(4))ring(m,f.p,.88f,.028f,0xffd6eaff,-t,turn*.77f);
+    if(hero&&g.spirit>=g.skillCost())ring(m,f.p,.68f,.035f,0xffffbd53,t,4.58f);
 }
 void altar(Mesh& m,V3 p,float t,Color hot){
     m.rod(p,p+V3{0,.16f,0},.75f,.62f,0x393635,8);
@@ -66,15 +70,58 @@ void altar(Mesh& m,V3 p,float t,Color hot){
 }
 }
 V3 cameraTarget(const Game& g){
-    float q=g.shake*.255f;
+    float q=g.save.trip.steady?0.f:g.shake*.255f;
     return g.eye+V3{q*std::cos(g.clock*119),.38f+q*std::sin(g.clock*83),0};
 }
-float cameraScale(const Game& g){return g.arena||g.cryptActive?1.075f:.89f;}
-void buildFrame(const Game& g,Mesh& m){
+float cameraScale(const Game& g){
+    if(g.frontier()){
+        float reveal=sanctuary(g.zone)&&g.run.site<0?.29f*arch::ease((g.areaTime-.4f)/2.35f):0.f;
+        return g.arena?1.22f:g.run.site>=0?1.09f:1.01f+reveal;
+    }
+    return g.arena?1.16f:g.cryptActive?1.075f:.89f;
+}
+namespace {
+// Viewed from the south, tall adversaries can fully hide the player's
+// attack pose. Keep the physical mesh for shadows, then re-project its
+// triangles along their exact eye rays in a shadowless foreground pass.
+void showThrough(const Game& g,const Mesh& world,size_t begin,size_t end,Mesh& front){
+    if(g.hero.health<=0)return;
+    bool masked=false;
+    for(const Fighter& foe:g.mobs){
+        if(foe.health<=0&&foe.elapsed>.78f)continue;
+        const V3 gap=foe.p-g.hero.p;
+        const bool large=foe.major()||foe.kind==Kind::Boss;
+        if(gap.z<-.3f||gap.z>(large?5.4f:3.2f)||std::abs(gap.x)>(large?2.64f:1.31f))continue;
+        masked=true;break;
+    }
+    if(!masked)return;
+    const V3 eye=cameraTarget(g)+V3{0,14,15}*cameraScale(g);
+    const V3 view=unit(eye-g.hero.p);
+    auto bringForward=[&](V3 p){return p+(eye-p)*.34f;};
+    front.faces.reserve(end-begin);
+    for(size_t i=begin;i<end;++i){
+        const auto& f=world.faces[i];
+        const V3 normal=unit(cross(f.b-f.a,f.c-f.a));
+        const float rim=1.f-std::abs(dot(normal,view));
+        const Color tint=mix(f.color,0x8ff5dc,.56f*rim*rim*rim);
+        front.tri(bringForward(f.a),bringForward(f.b),bringForward(f.c),tint);
+    }
+}
+}
+void buildFrame(const Game& g,Mesh& m,Mesh* foreground){
+    if(foreground)foreground->faces.clear();
     m.faces.clear();
-    if(g.mode==Mode::Title||g.mode==Mode::Confirm||(!g.cryptActive&&g.mobs.empty()))return;
+    if(g.mode==Mode::Title||g.mode==Mode::Confirm||(!g.frontier()&&!g.cryptActive&&g.mobs.empty()))return;
     float t=g.worldTime;
-    if(g.cryptActive){
+    seaEffects(g,m);
+    arch::spellIndicators(g,m);
+    if(g.frontier()){
+        for(int i:{Harbour,Oasis,Summit}){
+            V3 p=chart(g.land()).sites[i];
+            if(g.log().allows(i)&&length(p-g.hero.p)<23)
+                altar(m,p,t,(g.log().seen&mark(i))?0xffff8c34:0xff78dfeb);
+        }
+    }else if(g.cryptActive){
         for(int i=0;i<100;i++){
             float a=i*2.39996f+t*.14f,k=std::fmod(i*.3215f+t*.23f,1.f);
             V3 p=V3{0,4.6f*k,56}+polar(a)*(2+9.8f*std::abs(std::sin(i*12.47f)));
@@ -89,8 +136,8 @@ void buildFrame(const Game& g,Mesh& m){
         ring(m,boatman,.87f,.026f,0xff8fdadf,t,turn*.83f);
     }
     for(auto p:beacons)if(length(p-g.hero.p)<20)altar(m,p,t,0xffff8324);
-    if(g.save.seals!=3||g.arena){
-        float z=g.arena?-18.f:-11.f;
+    if(!g.seaComplete()||g.arena){
+        float z=g.save.seals!=3?-11.f:-18.f;
         for(int i=-21;i<=21;i++){
             V3 p={i*.135f,0,z};
             float top=1.64f+.47f*std::cos(3*t+i*.48f);
@@ -98,7 +145,7 @@ void buildFrame(const Game& g,Mesh& m){
         }
     }
     for(int i=0;i<4;i++){
-        if(i==3?g.save.lost==0:(g.save.loot&(1<<i))!=0)continue;
+        if(i==3?(g.save.lost==0||g.save.trip.graveSea!=0):(g.save.loot&(1<<i))!=0)continue;
         V3 p=i==3?g.save.grave:relics[i];
         Color c=i==3?0xffff5e31:0xff88ffff;
         ring(m,p,.57f,.035f,c);
@@ -108,7 +155,9 @@ void buildFrame(const Game& g,Mesh& m){
     }
     }
     for(auto& e:g.mobs)model(m,g,e);
+    const size_t heroStart=m.faces.size();
     model(m,g,g.hero);
+    if(foreground)showThrough(g,m,heroStart,m.faces.size(),*foreground);
     for(auto& s:g.shots){
         V3 p=s.p+V3{0,1,0};Color c=s.friendly?0xff93faff:0xffff5530;
         m.rod(p-unit(s.velocity)*1.24f,p,0,.135f,c,6);

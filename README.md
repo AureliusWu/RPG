@@ -1,58 +1,80 @@
-# 烬潮 · 归钟  /  ASHTIDE
+# 烬潮 · 归钟　ASHTIDE
 
-在退不去的潮水中，最后一座钟殿还亮着灯。夺回东西两岸的潮印，穿过北桥，给溺冠王敲响最后一声钟。
+**八海长明　·　v0.3.0　·　Windows x64 单人动作 RPG**
 
-这是面向 Windows 的单人 3D 类魂动作 RPG 首章原型。UE 5.9 工程和 Windows 独立试玩程序共用 C++ 战斗、场景、角色动画、界面布局和存档格式。两者使用各自的渲染、声音、输入和存档目录。
+钟殿的灯灭了。你带着一柄归钟长剑，去八片海域取回灯芯。盐港里少了一个名字，枫庭里多了一封没烧掉的信。最后一战时，曾经遇见的旅人会用你替他们做的选择回应你。
 
-## UE 5.9 打包版
+[**下载 Unreal Engine 5.9 试玩版**](https://github.com/AureliusWu/RPG/releases/download/v0.3.0/AshTide-UE59-Win64.zip)　·　[轻量预览版](https://github.com/AureliusWu/RPG/releases/download/v0.3.0/AshTide-Win64.zip)　·　[58 秒虚幻实机短片](https://github.com/AureliusWu/RPG/releases/download/v0.3.0/AshTide-Gameplay.mp4)　·　[发行页与校验值](https://github.com/AureliusWu/RPG/releases/tag/v0.3.0)　·　[操作手册](Docs/Play.txt)
 
-首选本机项目下的 `Dist\Windows\RPG.exe`。如使用压缩包，完整解压后启动 `RPG.exe`，保留旁边的 Engine 和 RPG 文件夹。无需打开编辑器。存档默认在 `%LOCALAPPDATA%\RPG\Saved\SaveGames\voyage.sav`。测试时可用命令行 `-UserDir="绝对路径"` 隔离存档。
+完整解压一个 ZIP 即可。推荐版运行 `AshTide-UE59\RPG.exe`，轻量版运行 `AshTide\AshTide.exe`。保留程序旁的文件夹，无需安装编辑器。两版共用玩法，各自保存进度。
 
-## 试玩
+![回廊中央的守灯人](Docs/Images/Court.png)
 
-本机构建完成后，运行 `Preview\AshTide.exe`。分发包需要先完整解压，保留 Content 目录。独立试玩使用 Direct3D 11 和 XAudio2，不需要安装 Unreal Editor。请看[操作说明](Docs/Play.txt)。
+## 第一次出航
 
-- 回廊中央的剑士适合练弹反。金色光弧快要合拢时按 Shift，破防后按 K。
-- M 打开地图和支线记录。取得任一潮印后，拜访回廊西南角的摆渡人，挑战潮骨地窖三波敌人。归海增加一瓶药，铸锋让轻斩三连击释放潮刃。两条路线有不同的结尾。
-- B 进入武库。归钟长剑强化弹反后的追击，霜墓重锤易于破防，烬羽双刀在连段结束时恢复体力。XInput 手柄按视图键和 Y 可使用地图和武库。
-- 西岸重锤可选重击强化或弹反回血，东岸弓手可选快速蓄能或快速回体。
-- 归潮在潮息满后可用。它能清除身边的弹幕。第二阶段的红潮无法弹反。
-- 灯火处可消费余烬强化属性。燃命誓约允许用更高的风险加快养成，立誓击败最终首领可解锁月白披风。
-- 阵亡后前往遗烬位置取回未消费的余烬，途中再次阵亡会丢失上一次的遗烬。普通守卫会在休整或读档时复活。
-- 单存档。独立试玩保存在 `Preview\Save\voyage.sav`，编辑器运行保存在 `Saved\SaveGames\voyage.sav`。关闭程序后可复制文件迁移，保留旧档备份。
+1. **在回廊找剑士练习。** WASD 移动，J 轻斩，K 重击。金弧快合拢时按 Shift 弹反，再用重击破防追击。遇到红色热区，按空格翻滚。刚挨打时反击，能夺回血条上浅色的那一段。
+2. **先取两枚潮印。** 东西两岸顺序任选。西岸解锁重锤，东岸解锁双刀。在灯火旁按 E 补给和强化。第一印到手后可以找摆渡人下地窖。
+3. **在北桥星盘按 E 出海。** 每片海域有两湾，各六处挑战，打通其中五处并击败守门人，即可前进。引灯、巡火、反射弩矢、追猎和机关各有解法。解印时按 K 可以直接迎战守卫。
+4. **在地图上选择路线。** M 开绘卷，点击地点标记下一站。脱战后能传到已点亮的灯台。初航灯台左侧有旅人，青色菱形是心愿线索，紫星是无灯猎场。按 B 打开武库，左右换到护符页。
+5. **带八枚灯芯回钟殿。** 通关后可以留在本轮补支线、在航图重战海主，或者确认进入下一轮。下一轮保留强化属性和披风解锁。
 
-## Unreal Engine 5.9
+**想轻松探索**可以在暂停页开启护航，降低所受伤害并显示防御提示。**想挑战更高风险**可以在灯火处立下燃命誓约，受到的伤害和击杀奖励都增加一半。两项都可手动关闭。若对震动或闪光敏感，可在暂停页开启「减弱动态效果」，保留攻击预警，关闭受击时的镜头震动和角色闪光。
 
-需要 [Unreal Engine 5.9](https://www.unrealengine.com/download)、MSVC x64 游戏开发工具、Windows SDK 和 .NET Framework SDK。已通过本机 UE 5.9.0、MSVC 14.44、Windows SDK 10.0.26100.0 和 .NET Framework SDK 4.8.1 头文件及链接库完成编译。源代码包内已包含双面顶点色材质。下方脚本自动编译 RPGEditor，仅当缺少材质时调用 Unreal Python 生成。
+![在绯灯枫庭弹反灯蛾姬的火羽](Docs/Images/Duel.png)
+
+## 每一盏灯都有来处
+
+| 海域 | 海主 | 旅人的心愿 | 完成后获得的护符 |
+| --- | --- | --- | --- |
+| 鲸骨盐港 | 沉锚伯 · 乌岬 | 空舱名单 | 逆浪扣，弹反回血 |
+| 绯灯枫庭 | 灯蛾姬 · 朱翎 | 别烧掉那封信 | 火羽签，翻滚后散射 |
+| 青苔花坞 | 负春鹿 · 木生 | 第七次春天 | 芽心，更快饮药 |
+| 白瓷雪峡 | 裂釉双生 · 皎与晦 | 一杯两影 | 月白釉，减免首次受击 |
+| 赤铜风炉 | 铸脊师 · 夔父 | 没有刀刃的铁 | 铜砧，强化重击破防 |
+| 雨葬戏台 | 折伞魁 · 千面 | 末场戏票 | 回身面，延长翻滚无敌时间 |
+| 风眼星台 | 观星使 · 砾 | 多出来的星 | 坠星仪，扩大归潮范围 |
+| 玄潮龙脊 | 吞灯龙 · 玄鳞 | 腹中的灯塔 | 鲸息珠，低血量近战回血 |
+
+每片海域有 20 个落点，包括 3 座灯台、12 处两湾挑战、1 位海主、3 条线索和 1 处猎场。八段新心愿与旧城的摆渡人合计九条支线。每段心愿都有两个答复，青灯在终战恢复生命与体力，紫灯恢复潮息。每次只能装备一枚护符。
+
+| [从北桥选择出海的方向](Docs/Images/Atlas.png) | [初航灯台旁的纸匠阿绫](Docs/Images/Letter.png) |
+| --- | --- |
+| ![八海航图](Docs/Images/Atlas.png) | ![旅人心愿](Docs/Images/Letter.png) |
+
+## 时长与存档
+
+虚幻 Windows 发行包从标题到结算，实时自动通关用时为**主线 33 分 04 秒，全支线含猎场 51 分 25 秒**。自动操作预先知道路线和机关解法，首次探索、阅读和反复挑战会影响个人用时。详见[验收记录与原始日志](Docs/QA.md)。
+
+| 版本 | 存档 |
+| --- | --- |
+| UE Windows 版 | `%LOCALAPPDATA%\RPG\Saved\SaveGames\eight-seas.sav` |
+| 轻量预览版 | `AshTide\Save\eight-seas.sav` |
+| 编辑器独立游戏 | 项目内 `Saved\SaveGames\eight-seas.sav` |
+
+首次未找到新档时，会尝试读取同目录的旧档 `voyage.sav`，原文件保留。旧版已通关角色可从北桥出海。每版各一个活动存档。更换目录前请关闭游戏，保留原件并复制存档。重开旅程和下一轮都有确认页。
+
+## 从源码构建
+
+UE 5.9 工程随附顶点色材质、插画和音频。本机验证工具链为 UE 5.9.0、MSVC 14.44、Windows SDK 10.0.26100.0 与 .NET Framework SDK 4.8.1。需要 Visual Studio 的 C++ 游戏开发工具。引擎位置默认取 `UE_ROOT`、仓库同级的 `UE_5.9` 或 Epic 安装记录。
 
 ```powershell
-.\Tools\BuildUE.ps1 -EngineRoot 'H:\CodexAI\UE_5.9' -Launch
+.\Tools\BuildUE.ps1 -Launch
+.\Tools\BuildUE.ps1 -Package -Archive .\Dist
+.\Tools\BuildPreview.cmd
+.\Tools\CheckVoyage.cmd
+.\Intermediate\Voyage\routecheck.exe main 60
+.\Intermediate\Voyage\routecheck.exe all 60
+python .\Tools\PackageWindows.py ..\Deliveries\v0.3.0
 ```
 
-可省略路径并使用同级 UE_5.9 目录、UE_ROOT 环境变量或 Epic 注册的 5.9 安装目录。运行 `-Package` 可调用 UAT，将 Win64 Shipping 版本写入 Dist。地图使用引擎的空白 Entry 入口，关卡和角色在游戏开始时由 GameMode 创建。在编辑器中请选独立游戏模式查看，编辑状态下空场景是预期行为。请先跑一次脚本生成材质，再双击 RPG.uproject。
+打包脚本需要 Python 3.10 或更新版本，输出目录须为新目录。UE 工程以引擎的 Entry 空关卡启动，GameMode 根据八份手工布局生成关卡、桥、碰撞和角色。进入游戏后才能看到实际场景。轻量版用 Direct3D 11 和 XAudio2 运行相同的 C++ 逻辑。
 
-## 本地验证
-
-在开发者命令行里运行以下命令，可独立编译试玩版和无图形测试。
-
-```bat
-Tools\BuildPreview.cmd
-cl /nologo /std:c++20 /utf-8 /EHsc /O2 /W4 /WX /MP tests\Route.cpp Source\RPG\Core\*.cpp /FoIntermediate\Preview\ /Fe:Intermediate\Preview\routecheck.exe
-Intermediate\Preview\routecheck.exe
-```
-
-测试在 30、60、120 和 144 Hz 下从标题出发，以模拟输入完成路线。另有两条经过地窖的通关测试，覆盖两种奖励。其他用例覆盖弹反箭矢、翻滚、休整、遗烬、誓约、解锁和坏档。`tests/PadTest.cpp` 可单独编译，模拟手柄输入。独立程序加 `--capture` 参数可在当前目录输出固定状态的渲染检查图，不改玩家存档。UE 编辑器的运行结果需单独验证。
-
-## 目录
-
-| 文件夹 | 职责 |
+| 目录 | 内容 |
 | --- | --- |
-| Source/RPG/Core | 战斗、敌人行为、地图碰撞、经济、存档 |
-| Source/RPG/Art | 模型、程序化关节动画、建筑、海面、武器和特效 |
-| Source/RPG/UI | 菜单、战斗 HUD 和提示布局 |
-| Source/RPG/Sea* | UE 的 GameMode、相机、网格、Slate 界面和音频适配 |
-| Content | 原创插画、音效和合成脚本 |
-| Tools/Preview | Win32 独立试玩和截图工具 |
-| Docs | [标题画制作记录](Docs/Art.md)与[商业化和测试建议](Docs/Release.md) |
+| `Source/RPG/Core` | 战斗、地图、解谜、任务、存档及输入回放 |
+| `Source/RPG/Art` | 角色网格、动作、武器、地标、场地与预警 |
+| `Source/RPG/UI` | 菜单、绘卷、任务簿和战斗界面 |
+| `Source/RPG/Sea*` | 虚幻相机、场景、Slate、音频与离线验证 |
+| `tests`、`Tools` | 路线验证、手柄与音频检查、独立预览和打包 |
 
-当前为单章原型。没有联网游戏、支付系统、平台成就或付费解锁。正式发行前请按[验收记录](Docs/QA.md)和[发行建议](Docs/Release.md)继续测试。
+试玩版免费，无付费解锁、广告或联网进度。详见[制作记录](Docs/Art.md)和[后续发行计划](Docs/Release.md)。

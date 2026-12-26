@@ -1,0 +1,64 @@
+#pragma once
+#include "Tide.h"
+#include <cstring>
+
+// Offline Windows validation. Data contains sampled controls and expectations,
+// never positions, timers or health to inject into the running game.
+namespace tide::proof {
+inline constexpr char signature[]="ASHTIDE_INPUT_01";
+struct Frame {
+    float dt=0,mx=0,mz=0,x=-1,y=-1;
+    uint32_t buttons=0,expected=0;
+    static uint32_t state(const Game& game){
+        return uint32_t(game.mode)|(uint32_t(game.land())<<5)|
+               (uint32_t(game.run.site+1)<<9)|(uint32_t(game.save.trip.lamps())<<14)|
+               (uint32_t(game.save.kills&4095)<<18);
+    }
+    static constexpr bool Input::*bindings[]={
+        &Input::attack,&Input::heavy,&Input::roll,&Input::parry,&Input::skill,&Input::heal,
+        &Input::use,&Input::back,&Input::lock,&Input::up,&Input::down,&Input::accept,&Input::left,
+        &Input::right,&Input::click,&Input::mouseMoved,&Input::help,&Input::journal,&Input::armory,&Input::pad
+    };
+    static Frame sample(float elapsed,const Input& in,const Game& game){
+        Frame f{elapsed,in.move.x,in.move.z,in.x,in.y,0,state(game)};
+        uint32_t bit=1;
+        for(auto key:bindings){if(in.*key)f.buttons|=bit;bit<<=1;}
+        return f;
+    }
+    bool valid()const{
+        return dt>=.002f&&dt<=.1f&&std::abs(mx)<512.f&&std::abs(mz)<512.f&&
+            x>=-1&&x<=1600&&y>=-1&&y<=900&&buttons<(1u<<20);
+    }
+    Input controls()const{
+        Input user;
+        user.move={mx,0,mz};user.x=x;user.y=y;
+        uint32_t bit=1;
+        for(auto key:bindings){user.*key=(buttons&bit)!=0;bit<<=1;}
+        return user;
+    }
+};
+static_assert(sizeof(Frame)==28);
+struct Playback {
+    std::vector<Frame> frames;
+    size_t index=0;
+    double elapsed=0;
+    bool read(const void* data,size_t size){
+        if(size<=sizeof(signature)||size>40*1024*1024||std::memcmp(data,signature,sizeof(signature)))return false;
+        size-=sizeof(signature);
+        if(size%sizeof(Frame))return false;
+        frames.resize(size/sizeof(Frame));
+        std::memcpy(frames.data(),static_cast<const uint8_t*>(data)+sizeof(signature),size);
+        for(const auto& f:frames)if(!f.valid())return false;
+        index=0;elapsed=0;
+        return true;
+    }
+    bool done()const{return index==frames.size();}
+    bool step(Game& game){
+        if(done())return false;
+        const auto& frame=frames[index++];
+        game.update(frame.dt,frame.controls());
+        elapsed+=frame.dt;
+        return frame.expected==Frame::state(game);
+    }
+};
+}

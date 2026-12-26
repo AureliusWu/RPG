@@ -1,0 +1,53 @@
+START real-time inputs=119060
+ROUTE sea=0 lights=0 kills=0 deaths=0 wall=0.143 input=0.017
+ROUTE sea=1 lights=0 kills=8 deaths=0 wall=45.705 input=45.700
+STATUS wall=60.0 input=60.02 site=2 frame=1790
+STATUS wall=120.0 input=120.03 site=4 frame=3590
+STATUS wall=180.0 input=180.03 site=12 frame=5388
+STATUS wall=240.0 input=240.03 site=15 frame=7181
+ROUTE sea=1 lights=1 kills=33 deaths=0 wall=259.243 input=259.233
+ROUTE sea=2 lights=1 kills=33 deaths=0 wall=259.677 input=259.667
+STATUS wall=300.1 input=300.05 site=-1 frame=8978
+STATUS wall=360.1 input=360.08 site=-1 frame=10774
+STATUS wall=420.1 input=420.12 site=-1 frame=12562
+ROUTE sea=2 lights=2 kills=58 deaths=0 wall=473.429 input=473.400
+ROUTE sea=3 lights=2 kills=58 deaths=0 wall=474.195 input=474.183
+STATUS wall=480.1 input=480.12 site=-1 frame=14357
+STATUS wall=540.1 input=540.13 site=4 frame=16157
+STATUS wall=600.2 input=600.17 site=13 frame=17953
+STATUS wall=660.2 input=660.18 site=15 frame=19752
+ROUTE sea=3 lights=3 kills=79 deaths=0 wall=672.088 input=672.083
+ROUTE sea=4 lights=3 kills=79 deaths=0 wall=672.921 input=672.917
+STATUS wall=720.2 input=720.20 site=6 frame=21542
+STATUS wall=780.2 input=780.22 site=8 frame=23342
+STATUS wall=840.2 input=840.23 site=-1 frame=25140
+STATUS wall=900.3 input=900.27 site=15 frame=26924
+ROUTE sea=4 lights=4 kills=110 deaths=0 wall=917.147 input=917.133
+ROUTE sea=5 lights=4 kills=110 deaths=0 wall=917.980 input=917.950
+STATUS wall=960.3 input=960.27 site=5 frame=28719
+STATUS wall=1020.3 input=1020.30 site=9 frame=30213
+STATUS wall=1080.3 input=1080.30 site=10 frame=31151
+STATUS wall=1140.3 input=1140.33 site=15 frame=32950
+ROUTE sea=5 lights=5 kills=136 deaths=0 wall=1147.973 input=1147.967
+ROUTE sea=6 lights=5 kills=136 deaths=0 wall=1148.273 input=1148.250
+STATUS wall=1200.3 input=1200.33 site=3 frame=34740
+STATUS wall=1260.3 input=1260.33 site=11 frame=36540
+STATUS wall=1320.4 input=1320.35 site=9 frame=38340
+STATUS wall=1380.4 input=1380.37 site=15 frame=40137
+ROUTE sea=6 lights=6 kills=159 deaths=0 wall=1395.202 input=1395.183
+ROUTE sea=7 lights=6 kills=159 deaths=0 wall=1395.836 input=1395.833
+STATUS wall=1440.4 input=1440.38 site=1 frame=41934
+STATUS wall=1500.4 input=1500.40 site=13 frame=43734
+STATUS wall=1560.4 input=1560.40 site=-1 frame=45534
+STATUS wall=1620.4 input=1620.40 site=15 frame=47333
+ROUTE sea=7 lights=7 kills=187 deaths=0 wall=1676.843 input=1676.833
+ROUTE sea=8 lights=7 kills=187 deaths=0 wall=1677.914 input=1677.883
+STATUS wall=1680.4 input=1680.42 site=-1 frame=49127
+STATUS wall=1740.4 input=1740.43 site=-1 frame=50912
+STATUS wall=1800.4 input=1800.43 site=9 frame=52712
+STATUS wall=1860.5 input=1860.45 site=13 frame=54512
+STATUS wall=1920.5 input=1920.45 site=15 frame=56311
+ROUTE sea=8 lights=8 kills=207 deaths=0 wall=1926.297 input=1926.283
+ROUTE sea=0 lights=8 kills=207 deaths=0 wall=1926.830 input=1926.800
+STATUS wall=1980.5 input=1980.47 site=-1 frame=58091
+PASS seconds=1984.333 wall=1984.347 active=1875.758 frames=58207 slow=346 longest_ms=1247.67 kills=208 deaths=0 quests=0 stars=0

@@ -1,6 +1,7 @@
 #pragma once
 
 #include <array>
+#include <algorithm>
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
@@ -15,6 +16,19 @@ namespace SeaSound
     inline constexpr int EffectVoices = 16;
     inline constexpr int SampleRate = 44100;
     inline constexpr int HeaderSize = 44;
+    constexpr bool StereoLoop(std::string_view Id) { return Id == "coast" || Id == "duel"; }
+
+    struct Envelope
+    {
+        float Level = 0.f;
+
+        float Step(bool Active, float Delta)
+        {
+            const float Seconds = std::clamp(Delta, 0.f, .1f);
+            Level = std::clamp(Level + Seconds * (Active ? .63f : -.93f), 0.f, 1.f);
+            return Level * Level * (3.f - 2.f * Level);
+        }
+    };
 
     struct Event
     {
@@ -33,7 +47,7 @@ namespace SeaSound
     };
 
     inline constexpr Event Bank[] = {
-        {"coast", .19f}, {"click", .30f, 1, 25}, {"start", .48f},
+        {"coast", .19f}, {"duel", .185f}, {"click", .30f, 1, 25}, {"start", .48f},
         {"swing", .38f, 3}, {"heavy", .47f}, {"hit", .60f, 3, 37},
         {"hurt", .47f, 2}, {"break", .54f}, {"parry", .63f, 2},
         {"roll", .34f}, {"heal", .36f}, {"cast", .38f}, {"blast", .52f},
