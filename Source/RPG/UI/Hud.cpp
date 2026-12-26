@@ -61,16 +61,21 @@ void menuLayer(Canvas& d,const Game& g){
     d.rect(0,0,1600,900,black,g.mode==Mode::Guide?.94f:.79f);
     if(g.mode==Mode::Guide){
         d.text(800,105,L"守  灯  人  手  册",48,paper,0,true);rule(d,800,167,385,gold);
-        const wchar_t* binds[][2]={{L"W A S D",L"移动  ·  靠近目标自动朝向"},{L"左键  /  J",L"轻斩  ·  连按三次收尾"},{L"右键  /  K",L"重击  ·  破防后处决"},{L"空 格",L"翻滚  ·  静止时后撤"},{L"Shift  /  L",L"弹反  ·  迎击金色攻击"},{L"Q",L"归潮  ·  爆发并清除附近飞箭"},{L"R",L"饮药  ·  受击会中断"},{L"E",L"交谈  /  休整  /  登船"},{L"Tab  /  中键",L"锁定最近的敌人"},{L"Esc  /  F1",L"暂停  /  手册"}};
-        const wchar_t* controller[]={L"左摇杆",L"RB",L"RT",L"B",L"LB",L"LT",L"X",L"A",L"按右摇杆",L"菜单键"};
+        constexpr int ids[]={0,4,5,7,6,8,9,10,11,-1};
+        const wchar_t* help[]={L"移动  ·  靠近目标自动朝向",L"轻斩  ·  连按三次收尾",L"重击  ·  破防后处决",
+            L"翻滚  ·  静止时后撤",L"弹反  ·  迎击可反攻击",L"归潮  ·  爆发并清除附近飞箭",L"饮药  ·  受击会中断",
+            L"交谈  /  休整  /  登船",L"锁定  ·  再按切换敌人",L"暂停  /  手册"};
         for(int i=0;i<10;i++){
             float x=i<5?209.f:859.f,y=239.f+64*(i%5);
-            d.text(x,y,g.gamepad?controller[i]:binds[i][0],22,gold,-1);d.text(x+181,y,binds[i][1],22,paper,-1);
+            W label=i==0?g.directionKeys():i==9?(g.gamepad?W(L"菜单键"):W(L"Esc  /  F1")):g.bindLabel(ids[i]);
+            if(!g.gamepad&&i==1)label=L"左键 / "+label;
+            if(!g.gamepad&&i==2)label=L"右键 / "+label;
+            d.text(x,y,label,label.size()>10?17.f:22.f,gold,-1);d.text(x+181,y,help[i],22,paper,-1);
         }
         d.text(800,581,L"取回东西两枚潮印，在北桥搭船。每湾点亮五处，击败守门人与海主，取回八枚灯芯。",21,gold);
         d.text(800,626,L"金色预警快合拢时弹反，红色热区用翻滚躲开。受击后立刻反击，可夺回浅色生命。",20,muted);
         d.text(800,667,L"绘卷可标记路线，非交战时可传送至亮起的灯台。再次阵亡会丢失上次的遗烬。",20,muted);
-        d.text(800,710,g.gamepad?L"Y   武库       视图键   绘卷       A   确认       B   返回":L"B   武库       M   绘卷       E / Enter   确认       Esc   返回",19,gold);
+        d.text(800,710,g.bindLabel(13)+L"   武库       "+g.bindLabel(12)+L"   绘卷    "+(g.gamepad?L"       A   确认       B   返回":L"       Enter   确认       Esc   返回"),19,gold);
         button(d,g,0,748,L"返回");return;
     }
     if(g.mode==Mode::Fallen){
@@ -137,14 +142,16 @@ void menuLayer(Canvas& d,const Game& g){
         option(3,L"保存并返回标题");
         option(4,g.save.trip.gentle?L"护航    ·    减伤 42%":L"护航    ·    关闭");
         option(5,g.save.trip.tracker?L"寻路指引    ·    开启":L"寻路指引    ·    关闭");
-        option(6,g.save.trip.music?L"战斗配乐    ·    开启":L"战斗配乐    ·    关闭");
+        option(6,g.save.trip.music?L"游戏配乐    ·    开启":L"游戏配乐    ·    关闭");
         option(7,g.save.trip.steady?L"减弱动态效果    ·    开启":L"减弱动态效果    ·    关闭");
-        if(g.cursor==4)d.text(800,288,L"护航会减少 42% 受伤，并在危险临近时提示弹反或翻滚",20,teal);
-        else if(g.cursor==5)d.text(800,288,L"脚下金色箭头指向下一段路。绘卷可标记其他目的地。",20,teal);
-        else if(g.cursor==6)d.text(800,288,L"切换守门人、无灯猎场与首领战的配乐，保留战斗音效",20,teal);
-        else if(g.cursor==7)d.text(800,288,L"关闭镜头震动和角色受击闪光，保留攻击范围与伤害数字",20,teal);
-        else if(g.cursor==3)d.text(800,288,L"保留已完成的挑战，继续游戏时从记录的灯火出发",20,gold);
-        else d.text(800,288,L"本轮  "+num(int(g.save.seconds/60))+L" 分 "+num(int(g.save.seconds)%60)+L" 秒      灯芯  "+num(g.save.trip.lamps())+L" / 8",20,gold);
+        option(8,L"操作与声音    ·    改键");
+        if(g.cursor==8)d.text(800,272,L"自定义键盘与手柄操作，分别调整配乐和音效",20,teal);
+        else if(g.cursor==4)d.text(800,272,L"护航会减少 42% 受伤，并在危险临近时提示弹反或翻滚",20,teal);
+        else if(g.cursor==5)d.text(800,272,L"脚下金色箭头指向下一段路。绘卷可标记其他目的地。",20,teal);
+        else if(g.cursor==6)d.text(800,272,L"切换游戏配乐，保留环境和战斗音效",20,teal);
+        else if(g.cursor==7)d.text(800,272,L"关闭镜头震动和角色受击闪光，保留攻击范围与伤害数字",20,teal);
+        else if(g.cursor==3)d.text(800,272,L"保留已完成的挑战，继续游戏时从记录的灯火出发",20,gold);
+        else d.text(800,272,L"本轮  "+num(int(g.save.seconds/60))+L" 分 "+num(int(g.save.seconds)%60)+L" 秒      灯芯  "+num(g.save.trip.lamps())+L" / 8",20,gold);
         d.text(800,810,L"生命 "+num(int(g.hero.cap))+L"     攻击 +"+num(int(g.save.stats[1]*14.5f))+L"%     体力 "+num(int(g.maxStamina()))+L"     阵亡 "+num(g.save.deaths),21,muted);
         W perks=L"潮印    ";if(!g.save.choice)perks+=L"尚未取得";
         if(g.perk(1))perks+=L"碎岳    ";if(g.perk(2))perks+=L"返生    ";if(g.perk(4))perks+=L"集潮";if(g.perk(8))perks+=L"息风";
@@ -157,6 +164,7 @@ void drawHud(Canvas& d,const Game& g){
     if(g.navigating()){drawNavigation(d,g);return;}
     if(g.mode==Mode::Journal){drawJournal(d,g);return;}
     if(g.mode==Mode::Arsenal||g.mode==Mode::Ferry||g.mode==Mode::Offering){drawQuest(d,g);return;}
+    if(g.mode==Mode::Controls){drawControls(d,g);return;}
     if(g.mode!=Mode::Run){menuLayer(d,g);return;}
     auto label=[&](float x,float y,const W& t,float size,Color c,int align=0){
         d.text(x+1,y+2,t,size,black,align);d.text(x,y,t,size,c,align);
@@ -204,7 +212,7 @@ void drawHud(Canvas& d,const Game& g){
         d.rect(i*6.f,0,6,900,0xb61c12,a);d.rect(1594-i*6.f,0,6,900,0xb61c12,a);
     }
     diamond(d,81,79,39,gold,2);diamond(d,81,79,32,gold,1);label(81,78,num(g.flasks),34,paper);
-    label(81,139,g.gamepad?L"X  饮药":L"R  饮药",17,paper);
+    label(81,139,g.bindLabel(9)+L"  饮药",17,paper);
     bar(d,128,52,311,15,g.hero.health/g.hero.cap,0xdd5039);
     if(g.rally>0){
         float start=g.hero.health/g.hero.cap,end=std::min(1.f,start+g.rally/g.hero.cap);
@@ -213,7 +221,7 @@ void drawHud(Canvas& d,const Game& g){
     bar(d,128,76,258,9,g.stamina/g.maxStamina(),0x78c7a0);
     bar(d,128,95,206,6,g.spirit/g.skillCost(),g.spirit>=g.skillCost()?gold:teal);
     label(452,59,num(int(std::ceil(g.hero.health)))+L" / "+num(int(g.hero.cap)),18,paper,-1);
-    label(129,124,g.spirit>=g.skillCost()?(g.gamepad?L"LT   归潮就绪":L"Q   归潮就绪"):L"潮息   "+num(int(g.spirit))+L" / "+num(g.skillCost()),17,g.spirit>=g.skillCost()?gold:muted,-1);
+    label(129,124,g.spirit>=g.skillCost()?g.bindLabel(8)+L"   归潮就绪":L"潮息   "+num(int(g.spirit))+L" / "+num(g.skillCost()),17,g.spirit>=g.skillCost()?gold:muted,-1);
     label(1539,55,(g.save.vow?W(L"燃命   ·   "):W())+L"余烬   "+num(g.save.purse),26,gold,1);
     label(1539,99,g.task(),21,paper,1);
     if(g.save.trip.gentle)label(292,124,L"护航",17,teal,-1);
@@ -250,7 +258,7 @@ void drawHud(Canvas& d,const Game& g){
         V3 ferry=proj(boatman+V3{0,2.8f,0});
         label(ferry.x,ferry.y,L"摆渡人",19,teal);
     }
-    label(54,806,W(g.gamepad?L"Y   ":L"B   ")+weapons[g.save.weapon],19,g.weaponFlow>0?teal:gold,-1);
+    label(54,806,g.bindLabel(13)+L"   "+weapons[g.save.weapon],19,g.weaponFlow>0?teal:gold,-1);
     if(g.save.trip.charm)label(54,774,W(L"护符   ")+legend(g.save.trip.charm).charm,17,teal,-1);
     if(g.ashHere()&&!g.cryptActive){
         V3 v=proj(g.save.grave);
@@ -274,7 +282,7 @@ void drawHud(Canvas& d,const Game& g){
         if(use==14)s=L"E     听船底的钟声";
         if(use==13)s=L"E     归钟    /    回看结局";
         if(use==11)s=chart(g.land()).trials[g.run.site]==Trial::Circuit?L"E     敲响铜钟":g.run.carrying?L"E     送入灯火":L"E     拾取灯火";
-        if(g.gamepad&&s[0]==L'E')s[0]=L'A';
+        if(!s.empty()&&s[0]==L'E')s=g.bindLabel(10)+s.substr(1);
         d.rect(600,682,400,49,black,.78f);label(800,706,s,22,paper);
     }
     if(g.msgTime>0){
@@ -284,15 +292,14 @@ void drawHud(Canvas& d,const Game& g){
     }
     else if(!g.frontier()&&!g.arena&&!g.cryptActive&&g.save.trip.tracker&&g.save.cycle==1&&g.save.seconds<60&&g.save.kills==0
             &&!g.mobs.empty()&&g.mobs[0].alert&&g.parryGlow<=0&&g.hero.health>0){
-        const W hint=g.mobs[0].broken?(g.gamepad?L"已经破防   ·   靠近按 RT 重击":L"已经破防   ·   靠近按 K 重击"):
-            g.gamepad?L"等金弧快合拢时，按 LB 弹反":L"等金弧快合拢时，按 Shift 弹反";
+        const W hint=g.mobs[0].broken?L"已经破防   ·   靠近按 "+g.bindLabel(5)+L" 重击":
+            L"等金弧快合拢时，按 "+g.bindLabel(6)+L" 弹反";
         d.rect(585,157,430,45,black,.76f);
         label(800,180,hint,22,gold);
     }
     if(g.parryGlow>0)label(800,303,L"完 美 弹 反",28,teal);
     else if(g.dodgeGlow>0)label(800,303,L"踏 浪  ·  体力恢复",24,teal);
-    label(55,855,g.gamepad?L"左摇杆  移动      RB  轻斩      RT  重击      B  翻滚      LB  弹反      RS  锁定      LT  归潮":
-        L"WASD  移动      J  轻斩      K  重击      空格  翻滚      Shift  弹反      Tab  锁定      Q  归潮",19,paper,-1);
-    label(1545,855,g.gamepad?L"视图键  绘卷      菜单键  暂停":L"M  绘卷      F1  手册      Esc  暂停",19,muted,1);
+    label(55,855,g.footGuide(),18,paper,-1);
+    label(1545,855,g.bindLabel(12)+L"  绘卷     "+(g.gamepad?L"菜单键  暂停":L"F1  手册     Esc  暂停"),19,muted,1);
 }
 }

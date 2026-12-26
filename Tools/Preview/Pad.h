@@ -38,11 +38,11 @@ public:
     PreviewPad(const PreviewPad&)=delete;
     PreviewPad& operator=(const PreviewPad&)=delete;
 
-    void poll(tide::Input& in,bool playing,float dt){
+    void poll(tide::Input& in,bool playing,float dt,const std::array<int,10>& buttons=tide::usualPad){
         if(!read)return;
         if(selected<XUSER_MAX_COUNT){
             const auto s=sample(selected);
-            mapper.poll(in,s,playing,dt);
+            mapper.poll(in,s,playing,dt,buttons);
             if(!s.connected){
                 present[selected]=false;
                 selected=XUSER_MAX_COUNT;
@@ -65,6 +65,6 @@ public:
             candidate=s;
             if(tide::Pad::active(s)){selected=slot;break;}
         }
-        mapper.poll(in,candidate,playing,dt);
+        mapper.poll(in,candidate,playing,dt,buttons);
     }
 };

@@ -188,25 +188,29 @@ tide::Input ASeaGameMode::ReadKeys(APlayerController& PC, float DeltaSeconds)
     tide::Input In;
     auto Press = [&PC](FKey Key){ return PC.WasInputKeyJustPressed(Key); };
     auto Hold = [&PC](FKey Key){ return PC.IsInputKeyDown(Key) ? 1.f : 0.f; };
-    In.move = {Hold(EKeys::D)-Hold(EKeys::A), 0, Hold(EKeys::S)-Hold(EKeys::W)};
+    static const FKey Keyboard[] = { EKeys::A,EKeys::B,EKeys::C,EKeys::D,EKeys::E,EKeys::F,EKeys::G,
+        EKeys::H,EKeys::I,EKeys::J,EKeys::K,EKeys::L,EKeys::M,EKeys::N,EKeys::O,EKeys::P,EKeys::Q,
+        EKeys::R,EKeys::S,EKeys::T,EKeys::U,EKeys::V,EKeys::W,EKeys::X,EKeys::Y,EKeys::Z,
+        EKeys::SpaceBar,EKeys::Tab,EKeys::LeftShift };
+    auto Movement = [&](int32 Index) {
+        const int Code = Simulation.keys[Index];
+        return Code == 28 && Hold(EKeys::RightShift) > 0 ? 1.f : Hold(Keyboard[Code]);
+    };
+    if (Simulation.playing()) In.move = {Movement(3)-Movement(2), 0, Movement(1)-Movement(0)};
     In.click = Press(EKeys::LeftMouseButton);
-    In.attack = In.click || Press(EKeys::J);
-    In.heavy = Press(EKeys::K) || Press(EKeys::RightMouseButton);
-    In.parry = Press(EKeys::LeftShift) || Press(EKeys::RightShift) || Press(EKeys::L);
-    In.roll = Press(EKeys::SpaceBar);
-    In.use = Press(EKeys::E);
-    In.heal = Press(EKeys::R);
-    In.skill = Press(EKeys::Q);
-    In.lock = Press(EKeys::Tab) || Press(EKeys::MiddleMouseButton);
+    In.attack = In.click;
+    In.heavy = Press(EKeys::RightMouseButton);
+    In.lock = Press(EKeys::MiddleMouseButton);
     In.back = Press(EKeys::Escape);
     In.help = Press(EKeys::F1);
-    In.journal = Press(EKeys::M);
-    In.armory = Press(EKeys::B);
     In.accept = Press(EKeys::Enter);
-    In.up = Press(EKeys::W) || Press(EKeys::Up);
-    In.down = Press(EKeys::S) || Press(EKeys::Down);
-    In.left = Press(EKeys::A) || Press(EKeys::Left);
-    In.right = Press(EKeys::D) || Press(EKeys::Right);
+    In.up = Press(EKeys::Up);
+    In.down = Press(EKeys::Down);
+    In.left = Press(EKeys::Left);
+    In.right = Press(EKeys::Right);
+    for(int32 I=0; I<UE_ARRAY_COUNT(Keyboard); ++I)
+        if (Press(Keyboard[I])) Simulation.bindPress(In, I);
+    if (Press(EKeys::RightShift)) Simulation.bindPress(In, 28);
     int32 Width = 0, Height = 0;
     PC.GetViewportSize(Width, Height);
     if (Width > 0 && Height > 0 && PC.GetMousePosition(In.x, In.y))
@@ -238,7 +242,7 @@ tide::Input ASeaGameMode::ReadKeys(APlayerController& PC, float DeltaSeconds)
     Bind(EKeys::Gamepad_DPad_Down, PadKeys::Down);
     Bind(EKeys::Gamepad_DPad_Left, PadKeys::Left);
     Bind(EKeys::Gamepad_DPad_Right, PadKeys::Right);
-    Controller.poll(In, Pad, Simulation.playing(), DeltaSeconds);
+    Controller.poll(In, Pad, Simulation.playing(), DeltaSeconds, Simulation.pads);
     return In;
 }
 

@@ -50,13 +50,29 @@ void drawTells(Canvas& d,const Game& g,V3 player,bool overlap){
             d.line(x-s*6,y-5,x,y,c,w);d.line(x,y,x-s*6,y+5,c,w);
         }
     }
-    if(!g.save.trip.gentle)return;
     const auto alert=threat(g);
     if(alert==Response::None)return;
     bool dodge=alert==Response::Dodge;
     Color c=dodge?0xff966a:0xffda86;
+    if(!g.save.trip.gentle){
+        // The icon and written verb remain legible in grayscale.
+        float x=player.x,y=player.y+41;
+        d.rect(x-41,y-15,82,30,0x07141d,.95f);
+        if(dodge){
+            d.line(x-29,y+6,x-21,y-7,c,2.1f);
+            d.line(x-21,y-7,x-13,y+6,c,2.1f);
+            d.line(x-13,y+6,x-29,y+6,c,2.1f);
+        }else{
+            for(float side:{-1.f,1.f}){
+                d.line(x-21,y-8,x-21+side*8,y,c,2.1f);
+                d.line(x-21,y+8,x-21+side*8,y,c,2.1f);
+            }
+        }
+        d.text(x+12,y,dodge?L"避":L"反",20,0xfff4de);
+        return;
+    }
     d.rect(player.x-77,player.y+28,154,37,0x051013,.92f);
     d.line(player.x-77,player.y+28,player.x+77,player.y+28,c,2);
-    d.text(player.x,player.y+46,dodge?(g.gamepad?L"B   翻滚":L"空格   翻滚"):(g.gamepad?L"LB   弹反":L"Shift   弹反"),21,c);
+    d.text(player.x,player.y+46,g.bindLabel(dodge?7:6)+(dodge?L"   翻滚":L"   弹反"),21,c);
 }
 }

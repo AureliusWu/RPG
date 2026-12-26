@@ -54,7 +54,7 @@ public:
                                s.x*s.x+s.y*s.y>=.27f*.27f);
     }
 
-    void poll(Input& in,const PadState& s,bool playing,float dt){
+    void poll(Input& in,const PadState& s,bool playing,float dt,const std::array<int,10>& buttons=usualPad){
         if(otherDevice(in))controlled=false;
         if(!s.connected){
             if(controlled){
@@ -104,18 +104,15 @@ public:
         controlled=in.pad=true;
         if(!in.click)in.mouseMoved=false;
         if(edge&Keys::Start)in.back=true;
-        if(edge&Keys::View)in.journal=true;
-        if(edge&Keys::Y)in.armory=true;
+        constexpr unsigned layout[]={Keys::RB,triggerR,Keys::LB,Keys::B,triggerL,Keys::X,Keys::A,Keys::RS,Keys::View,Keys::Y};
+        for(int i=0;i<10;i++)if(edge&layout[i]){in.padCode=i;break;}
         if(playing){
-            if(edge&Keys::A)in.use=true;
-            if(edge&Keys::B)in.roll=true;
-            if(edge&Keys::RB)in.attack=true;
-            if(edge&triggerR)in.heavy=true;
-            if(edge&Keys::LB)in.parry=true;
-            if(edge&triggerL)in.skill=true;
-            if(edge&Keys::X)in.heal=true;
-            if(edge&Keys::RS)in.lock=true;
+            constexpr bool Input::*action[]={&Input::attack,&Input::heavy,&Input::parry,&Input::roll,&Input::skill,
+                                           &Input::heal,&Input::use,&Input::lock,&Input::journal,&Input::armory};
+            for(int i=0;i<10;i++)if(edge&layout[buttons[i]])in.*action[i]=true;
         }else{
+            if(edge&Keys::View)in.journal=true;
+            if(edge&Keys::Y)in.armory=true;
             if(edge&Keys::A)in.accept=true;
             if(edge&Keys::B)in.back=true;
             if(pulse){

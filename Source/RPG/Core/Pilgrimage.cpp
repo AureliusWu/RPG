@@ -78,6 +78,7 @@ void Game::reset(bool newRun){
     else if(((save.seals&1)&&!(save.choice&3))||((save.seals&2)&&!(save.choice&12)))enter(Mode::Choose);
 }
 int Game::rows()const{
+    if(mode==Mode::Controls)return ControlsRows;
     if(bellMenuOpen())return bellRows();
     switch(mode){
     case Mode::Title:return hasSave?4:3;
@@ -86,7 +87,7 @@ int Game::rows()const{
     case Mode::Offering:return 2;
     case Mode::Ferry:return save.seals&&save.quest==1?2:1;
     case Mode::Rest:return 5+(save.seals==3?1:0)+(save.unlocked?1:0);
-    case Mode::Pause:return 8;
+    case Mode::Pause:return 9;
     case Mode::Victory:return 4;
     case Mode::Choose:case Mode::Confirm:case Mode::Cycle:return 2;
     case Mode::Fallen:return save.deaths>=2&&!save.trip.gentle?2:1;
@@ -95,6 +96,7 @@ int Game::rows()const{
     }
 }
 int Game::hover(float x,float y)const{
+    if(mode==Mode::Controls)return controlsHit(x,y);
     if(bellMenuOpen())return bellHit(x,y);
     if(navigating())return chartHover(x,y);
     if(mode==Mode::Journal)return x>=600&&x<=1000&&y>=795&&y<=855?0:-1;
@@ -113,6 +115,7 @@ int Game::hover(float x,float y)const{
     return int((y-top)/stride);
 }
 void Game::menu(Input in){
+    if(mode==Mode::Controls){controlsMenu(in);return;}
     if(bellMenuOpen()){bellMenu(in);return;}
     if(mode==Mode::Title&&(in.left||in.right||(in.click&&in.y>=644&&in.y<694&&in.x>=126&&in.x<=526))){
         slotRequest=(slot+((in.left||(in.click&&in.x<326))?2:1))%3;cue("click");return;
@@ -157,6 +160,7 @@ void Game::menu(Input in){
         else if(cursor==5){save.trip.tracker=!save.trip.tracker;dirty=true;}
         else if(cursor==6){save.trip.music=!save.trip.music;dirty=true;}
         else if(cursor==7){save.trip.steady=!save.trip.steady;dirty=true;}
+        else if(cursor==8){enter(Mode::Controls);assigning=-1;confirmDefaults=false;controlTip.clear();}
         break;
     case Mode::Rest:
         if(cursor==3)enter(Mode::Run);

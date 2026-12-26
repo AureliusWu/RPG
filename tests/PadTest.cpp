@@ -167,6 +167,15 @@ int main(){
         XINPUT_GAMEPAD_RIGHT_THUMB==Keys::RS && XINPUT_GAMEPAD_DPAD_UP==Keys::Up &&
         XINPUT_GAMEPAD_DPAD_DOWN==Keys::Down && XINPUT_GAMEPAD_DPAD_LEFT==Keys::Left &&
         XINPUT_GAMEPAD_DPAD_RIGHT==Keys::Right);
+    tide::Pad remapped;
+    auto order=tide::usualPad;
+    std::swap(order[0],order[3]);std::swap(order[4],order[6]);
+    Input pressed;
+    remapped.poll(pressed,{true,Keys::B|Keys::A},true,frame,order);
+    REQUIRE(pressed.attack&&pressed.skill&&!pressed.roll&&!pressed.use);
+    pressed={};remapped.poll(pressed,neutral,false,frame,order);
+    remapped.poll(pressed,{true,Keys::B},false,frame,order);
+    REQUIRE(pressed.padCode==3&&pressed.back&&!pressed.attack);
     PreviewPad preview;
     Input sample;
     preview.poll(sample,false,frame);

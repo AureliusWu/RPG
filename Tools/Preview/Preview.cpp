@@ -20,6 +20,10 @@ bool active=true,full=false;
 RECT previous{};
 Input input;
 
+int inputCode(WPARAM key){
+    return key>='A'&&key<='Z'?int(key-'A'):key==VK_SPACE?26:key==VK_TAB?27:key==VK_SHIFT?28:-1;
+}
+int virtualKey(int code){return code<26?'A'+code:code==26?VK_SPACE:code==27?VK_TAB:VK_SHIFT;}
 LRESULT CALLBACK procedure(HWND wnd,UINT msg,WPARAM k,LPARAM l){
     if(msg==WM_DESTROY){PostQuitMessage(0);return 0;}
     if(msg==WM_KILLFOCUS){active=false;input={};if(game.playing())game.enter(Mode::Pause);}
@@ -30,6 +34,7 @@ LRESULT CALLBACK procedure(HWND wnd,UINT msg,WPARAM k,LPARAM l){
     if(msg==WM_MBUTTONDOWN)input.lock=true;
     if(msg==WM_MOUSEMOVE)input.mouseMoved=true;
     if(msg==WM_KEYDOWN&&!(l&(1<<30))){
+        game.bindPress(input,inputCode(k));
         switch(k){
         case VK_F11:{
             full=!full;
@@ -39,23 +44,13 @@ LRESULT CALLBACK procedure(HWND wnd,UINT msg,WPARAM k,LPARAM l){
             SetWindowLongPtr(wnd,GWL_STYLE,(full?WS_POPUP:WS_OVERLAPPEDWINDOW)|WS_VISIBLE);
             SetWindowPos(wnd,HWND_TOP,r.left,r.top,r.right-r.left,r.bottom-r.top,SWP_FRAMECHANGED);
             break;}
-        case 'W':case VK_UP:input.up=true;break;
-        case 'S':case VK_DOWN:input.down=true;break;
-        case 'A':case VK_LEFT:input.left=true;break;
-        case 'D':case VK_RIGHT:input.right=true;break;
-        case 'J':input.attack=true;break;
-        case 'K':input.heavy=true;break;
-        case 'L':case VK_SHIFT:input.parry=true;break;
-        case VK_SPACE:input.roll=true;break;
-        case VK_TAB:input.lock=true;break;
+        case VK_UP:input.up=true;break;
+        case VK_DOWN:input.down=true;break;
+        case VK_LEFT:input.left=true;break;
+        case VK_RIGHT:input.right=true;break;
         case VK_ESCAPE:input.back=true;break;
-        case 'Q':input.skill=true;break;
-        case 'E':input.use=true;break;
-        case 'R':input.heal=true;break;
         case VK_RETURN:input.accept=true;break;
         case VK_F1:input.help=true;break;
-        case 'M':input.journal=true;break;
-        case 'B':input.armory=true;break;
         }
     }
     return DefWindowProc(wnd,msg,k,l);
@@ -128,8 +123,9 @@ int run(HINSTANCE inst,bool test,bool compactShots){
         POINT p;GetCursorPos(&p);ScreenToClient(wnd,&p);
         input.x=p.x*1600.f/draw.w;input.y=p.y*900.f/draw.h;
         auto held=[](int v){return (GetAsyncKeyState(v)&0x8000)?1.f:0.f;};
-        input.move={held('D')-held('A'),0,held('S')-held('W')};
-        pad.poll(input,game.playing(),dt);
+        auto moveKey=[&](int index){return held(virtualKey(game.keys[index]));};
+        if(game.playing())input.move={moveKey(3)-moveKey(2),0,moveKey(1)-moveKey(0)};
+        pad.poll(input,game.playing(),dt,game.pads);
         game.update(dt,input);input={};
         profiles.sync(game,dt);
         mixer.volume(game.volume,game.soundtrack(),dt,game.musicVolume,game.effectsVolume);for(auto& s:game.sounds)mixer.play(s);

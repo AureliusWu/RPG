@@ -10,6 +10,7 @@ struct Canvas {
     virtual void text(float x,float y,const std::wstring& value,float size,Color c,int align=0,bool serif=false,float alpha=1)=0;
     virtual void art()=0;
 };
+void drawControls(Canvas& d,const Game& g);
 void drawHud(Canvas& draw,const Game& g);
 void drawBellMenu(Canvas& d,const Game& g);
 void drawBellHud(Canvas& d,const Game& g);

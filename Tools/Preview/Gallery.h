@@ -79,5 +79,15 @@ template<class SaveImage> void gallery(Game& g,SaveImage take){
     king.pattern=Pattern::Wheel;king.act(Act::Windup,1);king.elapsed=.74f;take(L"king.png");
     g.enter(Mode::Victory);g.save.seconds=2940;take(L"victory.png");
     g.enter(Mode::Title);take(L"resume.png");
+    g.enter(Mode::Pause);g.cursor=8;take(L"actions.png");
+    g.enter(Mode::Controls);g.cursor=8;take(L"settings.png");g.assigning=6;take(L"listen.png");g.assigning=-1;
+    g.save.trip.aftermath=true;g.sailTo(0);take(L"shipyard.png");
+    g.enter(Mode::Waybill);g.cursor=1;take(L"pilot.png");
+    g.save.bells.discovered|=mark(Breakwater);g.sailTo(Breakwater);
+    g.hero.p=g.eye=g.reachMap().ports[7].pos()+V3{3.6f,0,3.8f};
+    g.zone=7;g.bellFight(7);g.areaTime=g.msgTime=0;
+    Fighter& mariner=g.mobs[0];mariner.pattern=Pattern::Charge;mariner.phase=2;
+    mariner.act(Act::Windup,1);mariner.elapsed=.57f;
+    take(L"catch.png");
 }
 }

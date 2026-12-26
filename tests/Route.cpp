@@ -392,6 +392,29 @@ void equipment()
     g.hero.p=boatman;tick(g);VERIFY(g.save.purse==152&&g.save.lost==0);
 }
 
+void controlTests(){
+    Game g;g.reset(true);
+    tick(g,{.back=true});choose(g,8);
+    VERIFY(g.mode==Mode::Controls&&g.cursor==0);
+    tick(g,{.left=true});tick(g,{.down=true});tick(g,{.left=true});
+    VERIFY(std::abs(g.musicVolume-.7f)<.001f&&std::abs(g.effectsVolume-.9f)<.001f);
+    tick(g,{.down=true});tick(g,{.accept=true});
+    VERIFY(g.assigning==0);
+    Input z;g.bindPress(z,25);tick(g,z);VERIFY(g.keys[0]==25);
+    choose(g,6);tick(g,{.keyCode=10});
+    VERIFY(g.keys[4]==10&&g.keys[5]==9&&g.assigning==-1);
+    tick(g,{.accept=true,.pad=true,.padCode=6});tick(g,{.back=true,.pad=true,.padCode=3});
+    VERIFY(g.pads[0]==3&&g.pads[3]==0&&g.assigning==-1);
+    tick(g,{.back=true});VERIFY(g.cursor==8);tick(g,{.back=true});
+    VERIFY(g.playing());
+    Input attack;g.bindPress(attack,10);VERIFY(attack.attack&&!attack.heavy);
+    Game again;VERIFY(again.restore(g.serialize())&&again.pads==g.pads&&again.keys==g.keys);
+    VERIFY(std::abs(again.effectsVolume-.9f)<.001f);
+    tick(g,{.back=true});choose(g,8);choose(g,16);
+    VERIFY(g.keys[0]==25);tick(g,{.accept=true});VERIFY(g.keys==usualKeys&&g.pads==usualPad);
+    std::puts("Action swaps, volume controls, controller remap, menu safety and reset passed.");
+}
+
 #include "Crossing.inl"
 #include "Harbour.inl"
 #include "BellSpec.inl"
@@ -403,7 +426,7 @@ int main(int argc, char** argv)
     if(argc==3&&std::string(argv[1])=="profile")return checkOldSave(argv[2]);
     if(argc>1)return campaign(argc,argv);
     harbourChecks();
-    bellChecks();
+    bellChecks();controlTests();
     menus();
     recovery();
     defense();

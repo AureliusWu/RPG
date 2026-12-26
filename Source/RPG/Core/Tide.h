@@ -12,7 +12,11 @@ struct Input {
     bool left=false,right=false,click=false,mouseMoved=false,help=false;
     float x=-1,y=-1;
     bool journal=false,armory=false,pad=false;
+    int keyCode=-1,padCode=-1;
 };
+inline constexpr std::array<int,14> usualKeys={22,18,0,3,9,10,28,26,16,17,4,27,12,1};
+inline constexpr std::array<int,10> usualPad={0,1,2,3,4,5,6,7,8,9};
+inline constexpr int ControlsRows=17;
 struct Fighter {
     Kind kind=Kind::Hero;
     V3 p{},home{},dir={0,0,-1};
@@ -63,8 +67,18 @@ struct Game {
     Expedition run{};
     Resonance echo{};
     float musicVolume=.75f,effectsVolume=1.f;
-    std::array<int,14> keys{22,18,0,3,9,10,28,26,16,17,4,27,12,1};
-    std::array<int,10> pads{0,1,2,3,4,5,6,7,8,9};
+    std::array<int,14> keys=usualKeys;
+    std::array<int,10> pads=usualPad;
+    int assigning=-1;
+    bool bindingPad=false,confirmDefaults=false;
+    std::wstring controlTip;
+    void bindPress(Input& in,int code)const;
+    void controlsMenu(Input in);
+    int controlsHit(float x,float y)const;
+    std::wstring binding(int action,bool pad)const;
+    std::wstring bindLabel(int action)const{return binding(action,gamepad);}
+    std::wstring footGuide()const;
+    std::wstring directionKeys()const;
     bool below()const{return save.bells.place>=0;}
     int stage()const{return below()?SeaCount+1+save.bells.place:land();}
     int saltChoice()const{return save.trip.islands[0].request;}
@@ -208,7 +222,7 @@ constexpr V3 beacons[]={{0,0,8},{0,0,-16}};
 constexpr V3 boatman={-5,0,6},landing={0,0,64};
 constexpr const wchar_t* weapons[]={L"归钟长剑",L"霜墓重锤",L"烬羽双刀",L"引潮枪",L"折帆刃"};
 constexpr float menuWidth=400.f;
-constexpr float pauseRow(int i){return 322.f+58.f*i;}
+constexpr float pauseRow(int i){return 298.f+54.f*i;}
 V3 cameraTarget(const Game& g);
 float cameraScale(const Game& g);
 void buildFrame(const Game& g,Mesh& out,Mesh* foreground=nullptr);

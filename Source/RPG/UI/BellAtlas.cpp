@@ -161,7 +161,7 @@ void drawBellHud(Canvas& d,const Game& g){
     if(g.echo.active<0&&g.save.trip.tracker){
         d.rect(1300,512,240,229,soot,.77f);
         diagram(d,g,true);
-        d.text(1420,710,g.gamepad?L"视图键  ·  展开":L"M  ·  展开航图",16,amber);
+        d.text(1420,710,g.bindLabel(12)+L"  ·  展开航图",16,amber);
     }
     if(g.echo.active>=0&&g.echo.armed){
         auto job=g.reachMap().ports[g.echo.active].job;
@@ -172,7 +172,7 @@ void drawBellHud(Canvas& d,const Game& g){
     W text=g.bellPrompt();
     if(!text.empty()){
         d.rect(537,684,526,47,soot,.84f);
-        d.text(800,707,(g.gamepad?W(L"A    "):W(L"E    "))+text,22,paper);
+        d.text(800,707,g.bindLabel(10)+L"    "+text,22,paper);
     }
     int i=g.pier();
     if(g.echo.active<0&&i>=0&&g.reachMap().ports[i].refuge()){
