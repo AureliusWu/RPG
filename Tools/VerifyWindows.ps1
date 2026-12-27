@@ -9,6 +9,7 @@ param(
     [ValidateRange(360,4320)][int]$Height,
     [ValidateRange(30,240)][int]$Fps=60,
     [switch]$WithAudio,
+    [switch]$IsolatedWindow,
     [int]$Focus=-1,
     [int]$Span=0,
     [string]$Work,
@@ -54,13 +55,29 @@ if ($Quick) { $Options += '-ProofQuick' }
 if ($Screens) { $Options += '-ProofScreens' }
 Write-Host "Verification report $Report"
 $Launch = [Diagnostics.Stopwatch]::StartNew()
-$Game = Start-Process -FilePath $Binary -ArgumentList $Options -WorkingDirectory (Split-Path $Binary -Parent) -WindowStyle Hidden -PassThru -Wait
-if (!(Test-Path -LiteralPath $Report)) { throw "No verification report. Process result $($Game.ExitCode)" }
+if ($IsolatedWindow) {
+    if (!$IsWindows -or [IO.Path]::GetFileName($Binary) -ine 'RPG-Win64-Shipping.exe') {
+        throw 'Pass the Win64 Shipping executable under RPG\Binaries\Win64 for a windowed run.'
+    }
+    $Runner = Join-Path $Root 'Intermediate\Voyage\windowroute.exe'
+    if (!(Test-Path -LiteralPath $Runner -PathType Leaf)) {
+        throw 'Build the desktop test runner with Tools\BuildWindowRoute.cmd first.'
+    }
+    $Options = @($Options | Where-Object { $_ -ne '-RenderOffscreen' })
+    $Options = @('-ProofWindow') + $Options
+    & $Runner $Binary ($Options -join ' ') $Width $Height
+    $Status = $LASTEXITCODE
+} else {
+    $Game = Start-Process -FilePath $Binary -ArgumentList $Options -WorkingDirectory (Split-Path $Binary -Parent) -WindowStyle Hidden -PassThru -Wait
+    $Status = $Game.ExitCode
+}
+if (!(Test-Path -LiteralPath $Report)) { throw "No verification report. Process result $Status" }
 $Launch.Stop()
 $Lines = Get-Content -LiteralPath $Report -Encoding UTF8
 $Lines | Select-Object -Last 6
-if ($Game.ExitCode -ne 0 -or $Lines[-1] -notmatch '^PASS seconds=([0-9.]+) wall=([0-9.]+)') {
-    throw "Cooked game check failed with exit code $($Game.ExitCode)"
+if ($IsolatedWindow -and $Lines -notcontains "WINDOW mode=windowed") { throw "Expected windowed measurements." }
+if ($Status -ne 0 -or $Lines[-1] -notmatch '^PASS seconds=([0-9.]+) wall=([0-9.]+)') {
+    throw "Cooked game check failed with exit code $Status"
 }
 if (!$Quick) {
     $Duration = [double]$Matches[1]

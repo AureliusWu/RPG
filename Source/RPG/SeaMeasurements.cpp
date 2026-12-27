@@ -167,6 +167,21 @@ void FSeaProof::WriteMetrics()
         Log(FString::Printf(TEXT("FRAMES group=%s stage=%d n=%d fps=%.3f p50=%.3f p95=%.3f p99=%.3f gt20=%d gt33=%d gt50=%d gt100=%d worst=%.3f input=%d"),
             Name,Id,N,N*1000./Total,Percentile(.50f),Percentile(.95f),Percentile(.99f),Late20,Late33,Late50,Late100,Worst,WorstInput));
     };
+    // Emit stalls after the timed run, without adding disk I/O to the measured frames.
+    FString Hitches;
+    int32 Count = 0;
+    for (const Segment& Sample : Segments)
+    {
+        if (Sample.Ms <= 50.f) continue;
+        if (Count < 256)
+        {
+            if (Count) Hitches += LINE_TERMINATOR;
+            Hitches += FString::Printf(TEXT("HITCH input=%d stage=%d ms=%.3f transfer=%d"),
+                Sample.Input, int32(Sample.Stage), Sample.Ms, int32((Sample.Flags & Transfer) != 0));
+        }
+        ++Count;
+    }
+    if (Count) Log(Hitches);
     Stats(TEXT("overall"),0);
     Stats(TEXT("stable"),-int32(Transfer));
     Stats(TEXT("crowd"),Raid);

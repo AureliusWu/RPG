@@ -21,8 +21,16 @@ bool FSeaProof::Start()
     if (!FParse::Param(Cmd, TEXT("VoyageProof"))) return false;
     bActive = true;
     FString UserDirectory;
-    if (!FParse::Value(Cmd, TEXT("UserDir="), UserDirectory) || UserDirectory.IsEmpty() ||
-        !FParse::Param(Cmd, TEXT("unattended")) || !FParse::Param(Cmd, TEXT("RenderOffscreen")))
+    const bool bHasDirectory = FParse::Value(Cmd, TEXT("UserDir="), UserDirectory) && !UserDirectory.IsEmpty();
+    const bool bOffscreen = FParse::Param(Cmd, TEXT("RenderOffscreen"));
+    bool bWindowTest = false;
+#if PLATFORM_WINDOWS && !WITH_EDITOR
+    bWindowTest = bHasDirectory && FParse::Param(Cmd, TEXT("ProofWindow")) &&
+        FParse::Param(Cmd, TEXT("windowed")) && !bOffscreen &&
+        FPaths::IsSamePath(FPaths::ConvertRelativePathToFull(UserDirectory / TEXT("Saved/VoyageProof")),
+                           FPaths::ConvertRelativePathToFull(FPaths::ProjectSavedDir() / TEXT("VoyageProof")));
+#endif
+    if (!bHasDirectory || !FParse::Param(Cmd, TEXT("unattended")) || (!bOffscreen && !bWindowTest))
     {
         bFinished = true;
         return true;
@@ -88,6 +96,7 @@ bool FSeaProof::Start()
     }
     Log(FString::Printf(TEXT("START %s inputs=%d"), bQuick ? TEXT("accelerated") : TEXT("real-time"), int32(Replay.frames.size())));
     Log(FString::Printf(TEXT("SETUP rate=%d start=%d end=%d"),Rate,SpotStart,SpotEnd));
+    if (bWindowTest) Log(TEXT("WINDOW mode=windowed"));
     if (GEngine && !bQuick) GEngine->SetMaxFPS(float(Rate));
     return true;
 }

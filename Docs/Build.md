@@ -68,23 +68,43 @@ if ($LASTEXITCODE) { throw 'Scene checks failed' }
 $game = Join-Path $unzip 'AshTide-UE59\RPG.exe'
 $base = @{GameExe=$game; Work=(Join-Path $out 'Proof'); Width=1920; Height=1080}
 .\Tools\VerifyWindows.ps1 @base -Replay "$results\main.replay" -Quick -WithAudio
-foreach ($cap in 30,60,120) {
-    .\Tools\VerifyWindows.ps1 @base -Replay "$results\main.replay" -WithAudio -Fps $cap -Focus 160170 -Span 3900
+foreach ($clip in @(@{Focus=160170;Span=3900},@{Focus=164170;Span=4800})) {
+    foreach ($cap in 30,60,120) {
+        .\Tools\VerifyWindows.ps1 @base @clip -Replay "$results\main.replay" -WithAudio -Fps $cap
+    }
+    .\Tools\VerifyWindows.ps1 -GameExe $game -Work "$out\Proof" -Replay "$results\main.replay" -WithAudio -Fps 60 -Width 3440 -Height 1440 @clip
 }
-.\Tools\VerifyWindows.ps1 -GameExe $game -Work "$out\Proof" -Replay "$results\main.replay" -WithAudio -Fps 60 -Width 3440 -Height 1440 -Focus 160170 -Span 3900
 .\Tools\VerifyWindows.ps1 @base -Replay "$results\dream.replay" -FrameList "$results\dream-quick.txt"
 foreach ($route in 'main','dream') {
     .\Tools\VerifyWindows.ps1 @base -Replay "$results\$route.replay" -Fps 60 -WithAudio
 }
 ```
 
-每次调用创建独立的 `-UserDir`，从空旅程开始。进度和终局结果写入这个目录的 `Saved/VoyageProof/proof.log`。验证模式要求显式的隔离目录、无人值守和离屏渲染，跳过正式档的导入和写入。
+每次调用创建独立的 `-UserDir`，从空旅程开始。进度和终局结果写入这个目录的 `Saved/VoyageProof/proof.log`。验证模式要求显式的隔离目录和无人值守，默认离屏渲染，跳过正式档的导入和写入。
 
-- 以上四个 `-Focus` 片段复现收锚人和潮变。另可用 `-Focus 169485 -Span 8620` 复查过渡场景。要复测整个加速集，对每个 `.replay` 依次执行上面的 `-Quick -WithAudio`。
+- 第一组 `-Focus` 片段复现封港堤的收锚人战斗，第二组单独复现水面之下的六次切潮。另可用 `-Focus 169485 -Span 8620` 复查过渡场景。要复测整个加速集，对每个 `.replay` 依次执行上面的 `-Quick -WithAudio`。
 - 不传加速参数会按单调时钟投递控制输入，显示帧和输入步数可以不同。`-Fps` 设定渲染上限。完整实时测试需要数小时。
 - `-WithAudio` 让 UE 离线渲染主混音，检查信号和时钟。这不依赖扬声器，也不录制麦克风或桌面声音。
 - `-Quick` 合并相邻步骤的渲染。`-Focus` 和 `-Span` 仅在选段内按墙钟运行。`-FrameList` 会在列出的输入号取无损 PNG。截图和加速期间的耗时不用于评估正常帧率。
 - 不要把回放、测试用档和构建日志提交进仓库。
+
+## 用独立桌面的游戏窗口复测
+
+Windows 下可以将同一份输入送入正常的游戏窗口，比较窗口呈现和离屏渲染。先编译测试程序，再传入解压目录下的 Shipping 本体。测试程序创建独立的 Windows 桌面，核对窗口可见性和客户区尺寸。运行期间不会切换你正在使用的桌面。测量仍然取游戏更新之间的间隔，未测量显示器输出延迟。
+
+```powershell
+.\Tools\BuildWindowRoute.cmd
+if ($LASTEXITCODE) { throw 'Window test build failed' }
+$binary = Join-Path $unzip 'AshTide-UE59\RPG\Binaries\Win64\RPG-Win64-Shipping.exe'
+$window = @{GameExe=$binary; Work=(Join-Path $out 'WindowRoute'); Width=1920; Height=1080; Fps=60; IsolatedWindow=$true; WithAudio=$true}
+.\Tools\VerifyWindows.ps1 @window -Replay "$results\main.replay" -Focus 0 -Span 93600
+.\Tools\VerifyWindows.ps1 @window -Replay "$results\dream.replay" -Focus 423600 -Span 6000
+foreach ($route in 'main','dream') {
+    .\Tools\VerifyWindows.ps1 @window -Replay "$results\$route.replay"
+}
+```
+
+第一段从标题开始运行 26 分钟。第二段复测无针表楼 100 秒。最后两次从头走完整条路线。可以从参数表去掉 `IsolatedWindow`，对相同输入运行默认的离屏测试。需要复测个别慢帧时，可在对应记录里找 `HITCH` 的输入号，从它前面约 360 步开始，选取 900 步。每次回放结束时最多逐条写出 256 个超过 50 毫秒的间隔，分类统计覆盖整个计时区间。
 
 ## 在 Windows 私有桌面操作两个客户端
 
