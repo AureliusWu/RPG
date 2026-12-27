@@ -22,7 +22,19 @@ void safeProfiles(){
     const std::string old3="ASH3 1 0 0 0 32 32 1 0 2 0 0 0 6 1 62 0 0.75 0 0 0";
     const std::string old4="ASH4 1 3 5 1 65 0 1 3 7 2 2 0 0 0 108 1 0.75 1 1 1 3 1";
     Game g;
+    tick(g,{.heavy=true});VERIFY(g.logSheet==-1&&g.mode==Mode::Title&&!g.hasSave);
     VERIFY(g.restore(old3)&&g.save.lost==32&&!g.save.won);
+    {
+        const auto data=g.serialize();const bool dirty=g.dirty;g.cursor=1;
+        tick(g,{.click=true,.x=266,.y=785});VERIFY(g.logSheet==0&&g.logRow==0);
+        tick(g,{.left=true,.pad=true});VERIFY(g.gamepad&&g.logSheet==2&&g.slotRequest<0);
+        tick(g,{.up=true,.pad=true});VERIFY(g.logRow==RailLines-1);
+        tick(g,{.click=true,.x=950,.y=110});VERIFY(g.logSheet==1&&g.logRow==0);
+        tick(g,{.mouseMoved=true,.x=700,.y=670});VERIFY(g.logRow==7);
+        tick(g,{.accept=true});VERIFY(g.logSheet==-1&&g.cursor==1&&g.slotRequest<0);
+        VERIFY(g.mode==Mode::Title&&data==g.serialize()&&g.dirty==dirty);
+        g.cursor=0;
+    }
     VERIFY(g.restore(old4)&&!g.save.won&&g.save.checkpoint==1&&g.save.weapon==1&&g.save.quest==3);
     auto data=g.serialize();VERIFY(data.rfind("ASH14 ",0)==0&&g.restore(data));
     auto reject=[&](const Game& invalid){
@@ -119,6 +131,13 @@ void merchantChecks(){
         }
         g.hero.p=chart(1).sites[0]+passenger;
         tick(g,{.use=true});VERIFY(g.mode==Mode::Request);
+        auto before=g.serialize();
+        tick(g,{.click=true,.x=1100,.y=816});VERIFY(g.viewingWish()&&g.run.pavilion==0);
+        tick(g,{.click=true,.x=1487,.y=442});VERIFY(g.viewingWish()&&g.run.pavilion==1);
+        tick(g,{.back=true,.pad=true});VERIFY(!g.viewingWish()&&g.gamepad&&g.mode==Mode::Request);
+        tick(g,{.heavy=true,.pad=true});VERIFY(g.viewingWish());
+        tick(g,{.accept=true,.pad=true});VERIFY(!g.viewingWish()&&g.mode==Mode::Request);
+        VERIFY(before==g.serialize()&&g.cursor==0);
         choose(g,decision);VERIFY(g.log().request==2+decision&&g.save.trip.charm==1);
         int purse=g.save.purse;
         tick(g,{.use=true});choose(g,0);VERIFY(g.save.purse==purse&&g.log().request==2+decision);

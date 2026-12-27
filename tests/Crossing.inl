@@ -46,7 +46,7 @@ struct Pilot : Route {
     bool completionist=false,verbose=false,brute=false,alternate=false,gentle=false,jitter=false;
     bool resume=false,legacy=false,lights=false;
     int islandLights=0,bellLights=0;
-    bool relay=false,shapes=false,tryMasks=false;
+    bool relay=false,shapes=false,tryMasks=false,pictures=false;
     int fixedAspect=0;
     std::array<int,9> borrowings{},quickForms{},strongForms{};
     void equipMask(int id){
@@ -392,7 +392,36 @@ struct Pilot : Route {
     void speak(){
         approach(chart(g.land()).sites[0]+passenger);key({.use=true});
         if(g.mode!=Mode::Request)stuck("NPC not here");
-        int choice=g.log().errands()==3?g.land()%2:0;pick(choice);
+        bool promise=g.log().errands()==3;
+        int choice=promise?(g.land()%2)^int(pictures&&alternate):0;
+        if(pictures){
+            const auto before=g.serialize();
+            const int row=g.cursor;
+            if(promise){
+                key({.heavy=true});
+                VERIFY(g.viewingWish()&&g.run.pavilion==row);
+                for(int j=0;j<fps*2;++j)key();
+                key({.right=true});VERIFY(g.run.pavilion==1-row);
+                for(int j=0;j<fps*2;++j)key();
+                key({.back=true});VERIFY(!g.viewingWish()&&g.mode==Mode::Request);
+            }else{
+                key({.heavy=true});key({.left=true});key({.accept=true});
+                VERIFY(!g.viewingWish()&&g.mode==Mode::Request);
+            }
+            VERIFY(g.cursor==row&&before==g.serialize());
+        }
+        pick(choice);
+        if(pictures&&promise){
+            int pay=g.save.purse;
+            VERIFY(g.log().request==choice+2);
+            key({.use=true});VERIFY(g.mode==Mode::Request);
+            key({.heavy=true});VERIFY(g.viewingWish()&&g.run.pavilion==choice);
+            for(int j=0;j<fps/2;++j)key();
+            key({.back=true});key({.back=true});
+            VERIFY(!g.viewingWish()&&g.save.purse==pay&&g.log().request==choice+2);
+            VERIFY(g.run.pavilion==-1&&g.mode==Mode::Run);
+            std::printf("LANTERN sea=%d choice=%d two previews, original reply persisted.\n",g.land(),choice);
+        }
         VERIFY(g.playing());
         if(g.log().request>=2){
             VERIFY(g.save.trip.owns(g.land()));
@@ -541,7 +570,7 @@ int inspectTrack(const char* file){
     proof::Playback track;
     VERIFY(track.read(data.data(),data.size()));
     Game g;
-    std::puts("frame,seconds,sea,zone,site,trial,mode,cursor,act,hp,arena,phase,pattern,enemy,tells,shots,course,leg,task,progress,hull,raiders,high,skill,rig,vault,inTrial,alert,onReturn,hook,rune,post,clock,notice,x,z,weapon,watch,round,duty,shade,links,embers,chain,purse,rooms,tuned,mate,workshop,assist,contact,score,mask,aspect,heat,strokes,paired,trialMask,after,oldSea,oldRoom,lockStep,lockPart,locks,wall,banks,decree,retries,gate,intro,answered,railLine,railStop,railCar,taskCar,side,signalLevel,horizontal,remaining,jumpRail,freed,luggage,flown,derail,leap,catches,punches,blink,conduct,reel,head,remainingReel,attempt,deflect,cues");
+    std::puts("frame,seconds,sea,zone,site,trial,mode,cursor,act,hp,arena,phase,pattern,enemy,tells,shots,course,leg,task,progress,hull,raiders,high,skill,rig,vault,inTrial,alert,onReturn,hook,rune,post,clock,notice,x,z,weapon,watch,round,duty,shade,links,embers,chain,purse,rooms,tuned,mate,workshop,assist,contact,score,mask,aspect,heat,strokes,paired,trialMask,after,oldSea,oldRoom,lockStep,lockPart,locks,wall,banks,decree,retries,gate,intro,answered,railLine,railStop,railCar,taskCar,side,signalLevel,horizontal,remaining,jumpRail,freed,luggage,flown,derail,leap,catches,punches,blink,conduct,reel,head,remainingReel,attempt,deflect,pavilion,request,finds,logSheet,logRow,cues");
     while(!track.done()){
         VERIFY(track.step(g));
         const Fighter* lord=nullptr;
@@ -600,6 +629,8 @@ int inspectTrack(const char* file){
             tr.alarm,tr.jump,tr.cleared,int(tr.parcel),int(tr.dropped),g.save.tickets.mishaps,tr.leaps,tr.shifts,
             g.save.tickets.total(),tr.flare,tr.sequence);
         std::printf("%d,%.3f,%.3f,%d,%d,",int(g.review.state),g.review.head,g.review.remaining(),g.review.retries,g.review.deflected);
+        std::printf("%d,%d,%d,",g.viewingWish()?g.run.pavilion:-1,g.frontier()?g.log().request:0,g.frontier()?g.log().errands():0);
+        std::printf("%d,%d,",g.logSheet,g.logRow);
         for(const auto& cue:g.sounds)std::printf("%s ",cue.c_str());
         std::putchar('\n');
     }
@@ -620,6 +651,7 @@ int campaign(int argc,char** argv){
         if(std::string(argv[i])=="school")school=true;
         if(std::string(argv[i])=="relay")pilot.relay=true;
         if(std::string(argv[i])=="home")pilot.homestead=true;
+        if(std::string(argv[i])=="pictures")pilot.pictures=true;
         if(std::string(argv[i])=="dream")pilot.dreams=true;
         if(std::string(argv[i])=="waking")pilot.dreams=pilot.interrupted=true;
         if(std::string(argv[i])=="masks")pilot.shapes=true;

@@ -233,6 +233,23 @@ struct BellRun {
             destination(p.alternate?1:2);area();
         }
         destination(0);area();
+        if(p.pictures){
+            send({.back=true});VERIFY(g.mode==Mode::Pause);
+            const auto saved=g.serialize();
+            send({.click=true,.x=1160,.y=475});VERIFY(g.logSheet==0&&g.logRow==5);
+            for(int page=0;page<3;page++){
+                int startRow=g.logRow;
+                for(int i=0;i<(page==2?RailLines:SeaCount);i++){
+                    VERIFY(g.logSheet==page&&g.mode==Mode::Pause&&g.cursor==0);
+                    send({.down=true});
+                }
+                VERIFY(g.logRow==startRow);
+                send({.right=true});
+            }
+            send({.click=true,.x=1245,.y=801});VERIFY(g.logSheet==-1&&g.mode==Mode::Pause);
+            VERIFY(g.serialize()==saved&&g.slotRequest<0);
+            send({.back=true});VERIFY(g.playing());
+        }
         for(int i=0;i<5;i++){
             send({.use=true});VERIFY(g.mode==Mode::Coda);p.pick(p.alternate?1:0);
             VERIFY(g.echo.ending==(p.alternate?2:1));battle();

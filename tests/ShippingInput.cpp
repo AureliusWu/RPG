@@ -53,14 +53,15 @@ std::string read(const fs::path& p){
     std::ifstream f(p,std::ios::binary);
     return {std::istreambuf_iterator<char>(f),{}};
 }
-void current(const fs::path& root,int mode,int row,int slot,int review=-1,int tries=40){
+void current(const fs::path& root,int mode,int row,int slot,int review=-1,int tries=40,int sheet=-2){
     const std::string expected="mode="+std::to_string(mode)+" row="+std::to_string(row)+" slot="+std::to_string(slot)+" ";
     std::string last;
     for(int i=0;i<tries;++i){
         const auto text=read(root/L"Saved"/L"window-test.log");
         size_t at=text.rfind("mode=");
         if(at!=std::string::npos)last=text.substr(at);
-        if(last.starts_with(expected)&&(review<0||last.find(" review="+std::to_string(review))!=std::string::npos))return;
+        if(last.starts_with(expected)&&(review<0||last.find(" review="+std::to_string(review))!=std::string::npos)&&
+           (sheet==-2||last.find(" sheet="+std::to_string(sheet)+" ")!=std::string::npos))return;
         Sleep(75);
     }
     std::fprintf(stderr,"Expected %s but saw %s\n",expected.c_str(),last.c_str());
@@ -88,6 +89,13 @@ void run(const Session& own,int pass,const fs::path& base,bool extended){
     auto button=[&](int key){press(own,key);};
     current(base,0,0,pass==4?3:pass==1||pass>=5?1:2);
     if(pass==1){
+        if(extended){
+            button('K');current(base,0,0,1,-1,40,0);
+            button(VK_RIGHT);current(base,0,0,1,-1,40,1);
+            button(VK_RIGHT);current(base,0,0,1,-1,40,2);
+            button(VK_ESCAPE);current(base,0,0,1,-1,40,-1);
+            std::puts("PASS voyage index in saved title, three pages, kept original slot.");
+        }
         check(!fs::exists(first),"Title wrote progress");
         button(VK_RETURN);Sleep(1100); // ASH5 victory
         std::printf("Continue wrote an ASH14 profile = %d\n",int(fs::exists(first)));
@@ -127,6 +135,12 @@ void run(const Session& own,int pass,const fs::path& base,bool extended){
             std::puts("PASS enter a borrowed shape, try dragon breath, leave without writes, then equip.");
         }
         button(VK_ESCAPE);
+        if(extended){
+            button('K');current(base,4,0,1,-1,40,0);
+            button(VK_LEFT);current(base,4,0,1,-1,40,2);
+            button(VK_UP);button(VK_RETURN);current(base,4,0,1,-1,40,-1);
+            std::puts("PASS voyage index while paused, wrap at both edges, return keeps exact focus.");
+        }
         for(int k=0;k<3;k++)button(VK_DOWN);
         button(VK_RETURN);Sleep(300); // save and title
         auto text=read(first);

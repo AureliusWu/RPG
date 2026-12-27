@@ -14,6 +14,8 @@ struct Frame {
         const uint32_t site=uint32_t((game.below()?game.echo.active:game.run.site)+1);
         uint32_t result=(uint32_t(game.mode)&31u)|(scene<<5)|(site<<10)|
                       (uint32_t(game.save.trip.lamps())<<15)|(uint32_t(game.save.kills&4095)<<19);
+        if(game.logSheet>=0)result^=uint32_t(1+game.logSheet)*81349u+uint32_t(game.logRow)*863u;
+        if(game.viewingWish())result^=uint32_t(game.run.pavilion+1)*23251u;
         if(game.review.active()){
             const auto& v=game.visible();
             result^=uint32_t(game.review.state)*40517u+uint32_t(game.review.retries)*26783u+

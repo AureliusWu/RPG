@@ -3,6 +3,12 @@
 namespace preview {
 template<class SaveImage> void gallery(Game& g,SaveImage take){
     g.reset(true);
+    g.enter(Mode::Title);take(L"directory-tab.png");
+    g.update(.02f,{.heavy=true});take(L"directory-start.png");
+    g.update(.02f,{.right=true});take(L"directory-coast.png");
+    g.update(.02f,{.right=true});take(L"directory-train.png");
+    g.update(.02f,{.back=true});
+    g.reset(true);
     for(int i=0;i<2700&&g.playing();i++){
         Input walk;if(g.hero.p.z>.19f)walk.move={0,0,-1};
         g.update(1.f/60,walk);
@@ -29,6 +35,18 @@ template<class SaveImage> void gallery(Game& g,SaveImage take){
         for(int n=0;n<ReachCount;n++)book.maps[n].done=reach(n).required;
         g.save.trip.aftermath=true;
         g.reset(false);
+        if(!line){
+            g.enter(Mode::Pause);take(L"directory-pause.png");
+            g.update(.02f,{.heavy=true});
+            for(int k=0;k<3;k++){
+                for(int j=0;j<(k==2?RailLines:SeaCount);j++){
+                    take((L"directory-"+std::to_wstring(k)+L"-"+std::to_wstring(g.logRow)+L".png").c_str());
+                    g.update(.02f,{.down=true});
+                }
+                g.update(.02f,{.right=true});
+            }
+            g.update(.02f,{.back=true});g.update(.02f,{.back=true});
+        }
         g.openPassage();takeRail(L"trains-");
         g.enter(Mode::Timetable);g.cursor=line;takeRail(L"table-");
         g.chooseTrain(line,false);takeRail(L"rail-door-");
@@ -172,6 +190,15 @@ template<class SaveImage> void gallery(Game& g,SaveImage take){
         g.msgTime=0;g.areaTime=1.1f;g.worldTime=7.52f;
         g.hero.p+=V3{1.2f,0,3.6f};g.eye=g.hero.p;
         named(L"isle");
+        {
+            Game keep=g;
+            g.enter(Mode::Request);
+            g.update(1.f/60,{.heavy=true});
+            named(L"votive-a");
+            g.update(1.f/60,{.right=true});
+            named(L"votive-b");
+            g=keep;
+        }
         if(sea==2){
             g.enter(Mode::Request);take(L"letter.png");
             g.enter(Mode::Log);g.cursor=1;take(L"log.png");
