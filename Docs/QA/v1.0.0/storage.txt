@@ -1,0 +1,3 @@
+Rejected 718 interrupted prefixes and trailing fields without replacing the loaded slot.
+Blocked replacement, pending slot switch, automatic retry and restart kept both generations.
+Save desk: slot import, BOM, interrupted first/second writes, read-back, damage prompt and recovery passed.

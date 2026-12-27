@@ -1,0 +1,46 @@
+60 Hz, main route. Solve seals
+REWIND 60 Hz death=739 study=827 block=1242 trial=1277 result=1455 end=1507. Parry succeeded, campaign unchanged.
+60 Hz - prologue (crypt 0) in 54.49 game seconds.
+   sea 1 213.9s    movement 68.8    encounters 144.7 (ruler 26.9)   kills 25  deaths 0, stats 1 6 1
+   sea 2 214.5s    movement 65.3    encounters 148.9 (ruler 26.2)   kills 25  deaths 0, stats 3 7 1
+   sea 3 198.7s    movement 64.8    encounters 133.3 (ruler 26.9)   kills 21  deaths 0, stats 4 7 2
+   sea 4 245.0s    movement 75.4    encounters 169.1 (ruler 31.2)   kills 31  deaths 0, stats 5 8 2
+   sea 5 230.2s    movement 60.9    encounters 169.0 (ruler 33.1)   kills 26  deaths 0, stats 5 8 4
+   sea 6 247.5s    movement 71.9    encounters 175.3 (ruler 43.7)   kills 23  deaths 0, stats 6 8 4
+   sea 7 282.0s    movement 72.2    encounters 209.4 (ruler 57.3)   kills 28  deaths 0, stats 6 8 5
+   sea 8 248.9s    movement 74.7    encounters 173.7 (ruler 36.1)   kills 20  deaths 0, stats 6 8 6
+   crown 56.7s
+COMPLETE 2030.14s, active 1887.78s, prelude 90.55, travel 555.95, encounters 1380.20 (boss 338.05), menus 3.43, falls 0.00. kills 208 parries 204 deaths 1.
+  district 0 time 68.9 travel 33.3 encounters 35.4 kills 9 deaths 0 shifts 2 trials 3 HP 264
+  channel 0 time 31.52 legs 5 ship 0 hits 3 parries 0 wrecks 0
+  district 1 time 79.1 travel 24.3 encounters 54.8 kills 10 deaths 0 shifts 2 trials 4 HP 264
+  channel 1 time 51.70 legs 5 ship 1 hits 7 parries 5 wrecks 0
+  district 2 time 144.5 travel 46.1 encounters 98.2 kills 17 deaths 0 shifts 10 trials 6 HP 264
+  district 3 time 145.6 travel 41.5 encounters 103.9 kills 14 deaths 0 shifts 8 trials 6 HP 264
+  channel 2 time 64.65 legs 5 ship 2 hits 12 parries 4 wrecks 0
+  4:7 job=20 score=0 clear in 59.17s HP=264.0 flasks=4
+  district 4 time 134.0 travel 24.8 encounters 109.0 kills 8 deaths 0 shifts 2 trials 3 HP 264
+  district 5 time 90.7 travel 38.3 encounters 52.2 kills 7 deaths 0 shifts 6 trials 5 HP 288
+TRAIN 0 destination 6: 133.55s, parcels 2, leaps 39, narrow 8, total deaths 0
+  district 6 time 152.6 travel 45.9 encounters 106.5 kills 14 deaths 0 shifts 6 trials 6 HP 312
+  channel 3 time 65.70 legs 6 ship 0 hits 8 parries 4 wrecks 0
+  district 7 time 286.6 travel 87.9 encounters 198.6 kills 23 deaths 0 shifts 10 trials 10 HP 312
+TRAIN 1 destination 8: 137.93s, parcels 0, leaps 82, narrow 21, total deaths 0
+  district 8 time 251.7 travel 60.8 encounters 190.7 kills 23 deaths 0 shifts 9 trials 9 HP 312
+  channel 4 time 66.83 legs 6 ship 1 hits 20 parries 5 wrecks 0
+  district 9 time 239.7 travel 52.8 encounters 186.8 kills 19 deaths 0 shifts 6 trials 8 HP 312
+TRAIN 2 destination 10: 152.12s, parcels 3, leaps 126, narrow 35, total deaths 0
+  district 10 time 274.6 travel 93.2 encounters 181.3 kills 26 deaths 0 shifts 14 trials 9 HP 312
+  channel 5 time 62.60 legs 6 ship 2 hits 14 parries 2 wrecks 0
+  district 11 time 230.1 travel 60.3 encounters 169.7 kills 20 deaths 0 shifts 9 trials 7 HP 312
+TRAIN 3 destination 12: 151.53s, parcels 0, leaps 172, narrow 52, total deaths 0
+  district 12 time 151.6 travel 45.0 encounters 106.5 kills 13 deaths 0 shifts 2 trials 6 HP 312
+TRAIN 6 destination 13: 170.73s, parcels 0, leaps 222, narrow 74, total deaths 0
+  13:8 job=21 score=2 clear in 93.50s HP=312.0 flasks=3
+  district 13 time 263.7 travel 49.5 encounters 214.1 kills 14 deaths 0 shifts 5 trials 6 HP 312
+  13:8 job=21 score=2 clear in 17.78s HP=312.0 flasks=4
+  ENDING 1 letters 0 post 0 loaded 0
+RAIL 745.867s runs=5 stops=20 leaps=222 near=74 obstacles=116 parries=65 deaths=0 parcels=5
+SHIPS 343.10s navigation 207.15 battles 134.93 legs 33 parries 20 losses 0 flags 0
+BELLS total 3620.52s encounters 1825.28 travel 1449.32 choices 0.10 areas 14 battles 88 tide switches 91 deaths 1 kills 425
+Verified 339719 frames replayed through Game::update in 5661.984 game seconds.

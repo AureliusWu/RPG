@@ -1,0 +1,29 @@
+Legacy profiles, gates, map clicks, transport, choices, recovery and hazards passed.
+Impact: 3315 warning/strike/parry pairs, wide prologue swings, burst and moving tide cover passed.
+Vigil: ASH8 import, unavailable nights, KO, fading well, phase protection, exit, cosmetics and NG+ passed.
+Relay: five counters, fixed menu input, title drill, reserve equip, recovery limits, old F binding and ASH9 import passed.
+House: eight rooms, eight refits for 34510 ash, all restarts, lost ash and exit verified.
+Companions: 16 combat behaviours, riposte protection, shot direction, cooldown, lethal damage passed.
+Borrow: eight trials, full and partial forms, boundaries, echo hit counts, surrender, death, persistence and ASH11 import passed.
+Memories: 8 seas, 256 directed paths, 41216 walk samples, masked dream save/return, death, pressure plate and both boons passed.
+Rail: 723240 deck and opposite hook samples, 140 sections, one fare, damaged load, return, baggage and retries passed.
+REWIND 30 Hz death=370 study=414 block=623 trial=641 result=730 end=758. Parry succeeded, campaign unchanged.
+REWIND 60 Hz death=739 study=827 block=1242 trial=1277 result=1455 end=1507. Parry succeeded, campaign unchanged.
+REWIND 120 Hz death=1478 study=1653 block=2480 trial=2549 result=2905 end=3006. Parry succeeded, campaign unchanged.
+REWIND 144 Hz death=1767 study=1976 block=2968 trial=3051 result=3478 end=3598. Parry succeeded, campaign unchanged.
+REWIND 340 consecutive frames reconstructed exactly, all defeat menus and twenty takeovers isolated.
+Bells: ASH5 import, both favours, no favour, tide in hitstun, rescue, latch, ashes, reef and boat counters, rematch and invalid saves passed.
+City: all 8 crew choices, both meeting orders, lift, melody errors, mirror, timings, ward, endings, repeat payouts and NG+ passed.
+Open sea: 14 voyages, 81 legs, handoff, shatter, reflect, wreck, save/restore, upgrade validation, ASH6 passed.
+Vault: ASH7 import, 102 rooms, 114 trails, rope endpoints, return, death ashes, one payout, 8 rune effects, safety and NG+ passed.
+Light paths: 136 island returns, combat, mail, tide, wheel, cursor, saved progress and ashes passed.
+School: death, retry, early parry, focus loss, inventory and frozen phase-two boss state passed.
+Action swaps, volume controls, controller remap, menu safety and reset passed.
+30 Hz - prologue (crypt 0) in 42.53 game seconds.
+60 Hz - prologue (crypt 0) in 42.47 game seconds.
+120 Hz - prologue (crypt 0) in 42.48 game seconds.
+144 Hz - prologue (crypt 0) in 42.46 game seconds.
+60 Hz - prologue (crypt 1) in 67.20 game seconds.
+144 Hz - prologue (crypt 1) in 67.21 game seconds.
+Route checks passed.
+Gamepad mapping, dead zones, navigation and disconnect checks passed.

@@ -1,0 +1,139 @@
+SCHOOL 7 lessons and 5 weapons passed through normal input; the campaign stayed clean.
+60 Hz, all route. Solve seals
+60 Hz - prologue (crypt 1) in 67.20 game seconds.
+   deck visit 1 stage 1 cabins=01 tuned=00 active=1 paid=360 left=379
+  Vault 1: 83.18s rooms 12 ropes 6 rune 1
+TALE 1 99.45s 10 streets, 0 deaths, decree 1, seals 9
+LANTERN sea=1 choice=1 two previews, original reply persisted.
+   sea 1 480.9s    movement 220.2    encounters 253.8 (ruler 46.3)   kills 45  deaths 0, stats 2 8 1
+   deck visit 2 stage 2 cabins=03 tuned=00 active=2 paid=1040 left=359
+  Vault 2: 112.72s rooms 13 ropes 8 rune 2
+TALE 2 121.08s 10 streets, 0 deaths, decree 2, seals 18
+LANTERN sea=2 choice=0 two previews, original reply persisted.
+   sea 2 528.7s    movement 234.6    encounters 287.4 (ruler 65.7)   kills 46  deaths 0, stats 4 8 3
+   deck visit 3 stage 3 cabins=07 tuned=00 active=3 paid=2160 left=1351
+  Vault 3: 117.08s rooms 13 ropes 6 rune 3
+TALE 3 109.52s 10 streets, 0 deaths, decree 1, seals 27
+LANTERN sea=3 choice=1 two previews, original reply persisted.
+   sea 3 541.4s    movement 247.5    encounters 286.6 (ruler 63.4)   kills 41  deaths 0, stats 4 8 5
+   deck visit 4 stage 4 cabins=0f tuned=00 active=4 paid=3700 left=1423
+  Vault 4: 96.60s rooms 13 ropes 6 rune 4
+TALE 4 98.60s 10 streets, 0 deaths, decree 2, seals 36
+LANTERN sea=4 choice=0 two previews, original reply persisted.
+   sea 4 506.5s    movement 199.0    encounters 300.8 (ruler 67.7)   kills 43  deaths 0, stats 5 8 6
+  Vault 5: 114.07s rooms 13 ropes 10 rune 5
+TALE 5 124.10s 10 streets, 0 deaths, decree 1, seals 45
+LANTERN sea=5 choice=1 two previews, original reply persisted.
+   sea 5 588.5s    movement 260.1    encounters 321.8 (ruler 66.4)   kills 46  deaths 0, stats 5 8 8
+   deck visit 5 stage 6 cabins=2f tuned=00 active=6 paid=6370 left=364
+  Vault 6: 129.33s rooms 13 ropes 10 rune 6
+TALE 6 119.90s 10 streets, 0 deaths, decree 2, seals 54
+LANTERN sea=6 choice=0 two previews, original reply persisted.
+   sea 6 593.7s    movement 246.7    encounters 340.1 (ruler 86.2)   kills 44  deaths 0, stats 6 8 8
+  Vault 7: 101.40s rooms 12 ropes 9 rune 7
+   deck visit 6 stage 7 cabins=2f tuned=01 active=6 paid=6970 left=299
+   deck visit 7 stage 7 cabins=2f tuned=03 active=6 paid=7890 left=609
+TALE 7 132.02s 10 streets, 0 deaths, decree 1, seals 63
+LANTERN sea=7 choice=1 two previews, original reply persisted.
+   sea 7 564.6s    movement 231.8    encounters 326.1 (ruler 78.5)   kills 44  deaths 0, stats 8 8 8
+   deck visit 8 stage 8 cabins=3f tuned=03 active=6 paid=10000 left=271
+  Vault 8: 130.37s rooms 13 ropes 8 rune 8
+   deck visit 9 stage 8 cabins=3f tuned=07 active=6 paid=11320 left=1591
+   deck visit 10 stage 8 cabins=3f tuned=0f active=6 paid=13130 left=1075
+TALE 8 136.78s 10 streets, 0 deaths, decree 2, seals 72
+LANTERN sea=8 choice=0 two previews, original reply persisted.
+   sea 8 637.9s    movement 252.4    encounters 378.7 (ruler 82.3)   kills 45  deaths 0, stats 8 8 8
+   crown 60.5s
+COMPLETE 4771.74s, active 4305.68s, prelude 103.39, travel 2054.92, encounters 2555.78 (boss 616.97), menus 57.65, falls 0.00. kills 370 parries 358 deaths 0.
+VAULTS 8 time 884.8 ropes 63
+   deck visit 11 stage 9 cabins=3f tuned=0f active=5 paid=13130 left=1964
+   deck visit 12 stage 9 cabins=3f tuned=1f active=5 paid=15470 left=454
+  district 0 time 99.6 travel 54.5 encounters 44.0 kills 11 deaths 0 shifts 2 trials 4 HP 352
+  channel 0 time 31.52 legs 5 ship 0 hits 3 parries 0 wrecks 0
+   deck visit 13 stage 10 cabins=3f tuned=1f active=6 paid=15470 left=1004
+  district 1 time 134.1 travel 50.3 encounters 83.2 kills 13 deaths 0 shifts 3 trials 6 HP 352
+  channel 1 time 51.70 legs 5 ship 1 hits 7 parries 5 wrecks 0
+  district 2 time 196.9 travel 75.0 encounters 121.3 kills 17 deaths 0 shifts 17 trials 7 HP 352
+   deck visit 14 stage 12 cabins=3f tuned=3f active=6 paid=18520 left=229
+  district 3 time 185.3 travel 70.5 encounters 113.9 kills 15 deaths 0 shifts 14 trials 7 HP 352
+  channel 2 time 64.65 legs 5 ship 2 hits 12 parries 4 wrecks 0
+   deck visit 15 stage 13 cabins=3f tuned=3f active=1 paid=18520 left=1584
+  4:7 job=20 score=0 clear in 50.33s HP=352.0 flasks=5
+  district 4 time 178.9 travel 54.1 encounters 124.1 kills 11 deaths 0 shifts 6 trials 5 HP 352
+  channel 6 time 67.03 legs 6 ship 0 hits 14 parries 3 wrecks 0
+  channel 7 time 85.08 legs 6 ship 1 hits 22 parries 4 wrecks 0
+  channel 8 time 68.33 legs 6 ship 2 hits 13 parries 6 wrecks 0
+  channel 9 time 61.08 legs 6 ship 0 hits 13 parries 7 wrecks 0
+  channel 10 time 85.27 legs 6 ship 1 hits 23 parries 6 wrecks 0
+  channel 11 time 74.92 legs 6 ship 2 hits 14 parries 3 wrecks 0
+  channel 12 time 71.82 legs 6 ship 0 hits 13 parries 8 wrecks 0
+  channel 13 time 95.63 legs 6 ship 1 hits 19 parries 4 wrecks 0
+  all eight return cargoes, craft 3, 689.23s
+   deck visit 16 stage 14 cabins=ff tuned=3f active=2 paid=26140 left=719
+  district 5 time 151.6 travel 65.9 encounters 84.6 kills 11 deaths 0 shifts 8 trials 8 HP 352
+TRAIN 0 destination 6: 137.37s, parcels 4, leaps 45, narrow 9, total deaths 0
+   deck visit 17 stage 15 cabins=ff tuned=7f active=3 paid=29890 left=319
+  district 6 time 221.1 travel 70.2 encounters 150.0 kills 21 deaths 0 shifts 8 trials 9 HP 352
+  channel 3 time 65.72 legs 6 ship 0 hits 8 parries 4 wrecks 0
+   deck visit 18 stage 16 cabins=ff tuned=7f active=4 paid=29890 left=2184
+  district 7 time 301.3 travel 80.1 encounters 220.3 kills 26 deaths 0 shifts 13 trials 12 HP 352
+TRAIN 1 destination 8: 149.18s, parcels 4, leaps 97, narrow 22, total deaths 0
+   deck visit 19 stage 17 cabins=ff tuned=ff active=5 paid=34510 left=1514
+  district 8 time 261.5 travel 64.8 encounters 195.9 kills 23 deaths 0 shifts 9 trials 9 HP 352
+  channel 4 time 66.83 legs 6 ship 1 hits 20 parries 5 wrecks 0
+HULL walked bow to stern and spoke at the eighth desk.
+   deck visit 20 stage 18 cabins=ff tuned=ff active=6 paid=34510 left=3099
+  district 9 time 299.5 travel 75.5 encounters 219.5 kills 20 deaths 0 shifts 8 trials 9 HP 352
+TRAIN 2 destination 10: 145.23s, parcels 4, leaps 143, narrow 36, total deaths 0
+   deck visit 21 stage 19 cabins=ff tuned=ff active=7 paid=34510 left=7044
+  district 10 time 297.9 travel 106.8 encounters 190.0 kills 26 deaths 0 shifts 14 trials 10 HP 352
+  channel 5 time 62.60 legs 6 ship 2 hits 14 parries 2 wrecks 0
+   deck visit 22 stage 20 cabins=ff tuned=ff active=8 paid=34510 left=9399
+  district 11 time 360.0 travel 87.6 encounters 271.5 kills 34 deaths 0 shifts 11 trials 12 HP 352
+TRAIN 3 destination 12: 157.13s, parcels 4, leaps 198, narrow 53, total deaths 0
+   deck visit 23 stage 21 cabins=ff tuned=ff active=1 paid=34510 left=13094
+  district 12 time 280.2 travel 72.4 encounters 206.8 kills 28 deaths 0 shifts 7 trials 11 HP 352
+TRAIN 4 destination 14: 155.12s, parcels 4, leaps 248, narrow 67, total deaths 0
+   deck visit 24 stage 23 cabins=ff tuned=ff active=3 paid=34510 left=16674
+  14:11 job=20 score=1 clear in 44.33s HP=352.0 flasks=5
+  district 14 time 255.7 travel 62.9 encounters 192.1 kills 14 deaths 0 shifts 7 trials 8 HP 352
+TRAIN 5 destination 15: 156.57s, parcels 4, leaps 302, narrow 81, total deaths 0
+   deck visit 25 stage 24 cabins=ff tuned=ff active=4 paid=34510 left=20374
+  district 15 time 280.9 travel 69.4 encounters 210.8 kills 24 deaths 0 shifts 10 trials 10 HP 352
+TRAIN 6 destination 13: 170.05s, parcels 4, leaps 360, narrow 103, total deaths 0
+   deck visit 26 stage 22 cabins=ff tuned=ff active=2 paid=34510 left=24094
+  13:8 job=21 score=2 clear in 73.70s HP=352.0 flasks=5
+  district 13 time 286.3 travel 64.1 encounters 221.4 kills 15 deaths 0 shifts 9 trials 8 HP 352
+  13:8 job=21 score=2 clear in 17.60s HP=352.0 flasks=5
+  ENDING 1 letters 3 post ff loaded 0
+RAIL 1070.650s runs=7 stops=28 leaps=360 near=103 obstacles=166 parries=98 deaths=0 parcels=28
+SHIPS 952.42s navigation 584.95 battles 364.83 legs 81 parries 61 losses 0 flags 8
+BELLS total 5912.45s encounters 2667.02 travel 2257.13 choices 2.45 areas 16 battles 135 tide switches 146 deaths 0 kills 679
+  watch 0 ordinary in 66.42s linked 10 hits 0 missed 0 retries 0
+  watch 1 ordinary in 73.23s linked 25 hits 3 missed 0 retries 0
+  watch 2 ordinary in 99.72s linked 20 hits 2 missed 0 retries 0
+  watch 3 ordinary in 120.10s linked 22 hits 5 missed 0 retries 0
+  watch 4 ordinary in 136.25s linked 21 hits 12 missed 0 retries 0
+  watch 5 ordinary in 153.30s linked 24 hits 10 missed 0 retries 0
+VIGIL chapters=6 hard=0 time=652.783 links=122 retries=0 ending=1
+OLD DREAMS 941.450s for 8 records, 72 seals.
+HOUSE visits=26 spent=34510 balance=26394 rooms=ff artisans=ff
+   helper 1 triggers=51 contacts=81
+   helper 2 triggers=54 contacts=47
+   helper 3 triggers=0 contacts=0
+   helper 4 triggers=40 contacts=20
+   helper 5 triggers=6 contacts=7
+   helper 6 triggers=76 contacts=58
+   helper 7 triggers=15 contacts=15
+   helper 8 triggers=0 contacts=0
+MASK 1 activations 44 light 233 heavy 89
+MASK 2 activations 62 light 443 heavy 116
+MASK 3 activations 51 light 243 heavy 169
+MASK 4 activations 71 light 275 heavy 228
+MASK 5 activations 72 light 311 heavy 213
+MASK 6 activations 63 light 375 heavy 192
+MASK 7 activations 75 light 260 heavy 286
+MASK 8 activations 65 light 400 heavy 147
+RELAY combat switches=725 strikes=295
+LAMPS 82 island and 49 bell transfers
+Verified 680192 frames replayed through Game::update in 11336.534 game seconds.

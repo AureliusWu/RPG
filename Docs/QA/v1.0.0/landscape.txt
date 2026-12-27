@@ -1,0 +1,50 @@
+7 window sizes: lens, markers, pointer and full-screen pictures agree.
+Rebuilt 69 static environments twice, 5266484 triangles per pass, 8 light palettes.
+Checked 756 boss captions over their contrast bands.
+PASS inputs=338212 samples=3754 scenes=34 peakFaces=18853 labels=90366 handoffs=35 longLead=35
+Checked 751 boss captions over their contrast bands.
+PASS inputs=339719 samples=3781 scenes=34 peakFaces=18866 labels=91061 handoffs=35 longLead=35
+Short look-ahead frame=15235 old=0 new=1 lead=59
+Short look-ahead frame=21928 old=1 new=53 lead=1
+Short look-ahead frame=44285 old=2 new=53 lead=1
+Short look-ahead frame=88766 old=3 new=53 lead=1
+Short look-ahead frame=88842 old=3 new=41 lead=58
+Short look-ahead frame=122518 old=4 new=53 lead=1
+Short look-ahead frame=183028 old=6 new=53 lead=1
+Short look-ahead frame=183106 old=6 new=44 lead=58
+Short look-ahead frame=224427 old=7 new=53 lead=2
+Short look-ahead frame=233586 old=7 new=53 lead=1
+Short look-ahead frame=254097 old=8 new=53 lead=1
+Short look-ahead frame=254167 old=8 new=46 lead=58
+Short look-ahead frame=261995 old=8 new=53 lead=1
+Short look-ahead frame=271261 old=8 new=53 lead=1
+Short look-ahead frame=286354 old=9 new=53 lead=1
+Short look-ahead frame=290421 old=9 new=53 lead=1
+Short look-ahead frame=294217 old=10 new=53 lead=1
+Short look-ahead frame=317183 old=12 new=53 lead=1
+Short look-ahead frame=332185 old=13 new=53 lead=1
+Short look-ahead frame=347428 old=1 new=2 lead=2
+Short look-ahead frame=384279 old=14 new=53 lead=1
+Short look-ahead frame=401614 old=15 new=53 lead=1
+Short look-ahead frame=418825 old=16 new=53 lead=1
+Short look-ahead frame=445856 old=17 new=53 lead=1
+Short look-ahead frame=465557 old=18 new=53 lead=1
+Short look-ahead frame=492242 old=19 new=53 lead=1
+Short look-ahead frame=513875 old=20 new=53 lead=1
+Short look-ahead frame=544905 old=21 new=53 lead=1
+Short look-ahead frame=571026 old=23 new=53 lead=1
+Short look-ahead frame=595767 old=24 new=53 lead=1
+Short look-ahead frame=622831 old=22 new=53 lead=1
+Short look-ahead frame=641029 old=22 new=47 lead=4
+Checked 1282 boss captions over their contrast bands.
+PASS inputs=680192 samples=8713 scenes=69 peakFaces=27614 labels=227700 handoffs=172 longLead=140
+Short look-ahead frame=6235 old=0 new=2 lead=58
+Short look-ahead frame=69817 old=1 new=5 lead=1
+Short look-ahead frame=107848 old=5 new=4 lead=2
+Short look-ahead frame=172879 old=3 new=7 lead=2
+Short look-ahead frame=351807 old=1 new=2 lead=2
+Short look-ahead frame=566148 old=21 new=67 lead=6
+Short look-ahead frame=648078 old=22 new=47 lead=4
+Short look-ahead frame=686498 old=52 new=47 lead=2
+Checked 1324 boss captions over their contrast bands.
+PASS inputs=730520 samples=8914 scenes=68 peakFaces=21904 labels=220793 handoffs=126 longLead=118

@@ -1,0 +1,107 @@
+60 Hz, all route. Solve seals
+60 Hz - prologue (crypt 1) in 67.20 game seconds.
+  Vault 2: 111.65s rooms 13 ropes 8 rune 2
+TALE 2 142.45s 10 streets, 1 deaths, decree 1, seals 9
+LANTERN sea=2 choice=1 two previews, original reply persisted.
+   sea 2 565.7s    movement 259.3    encounters 299.6 (ruler 56.5)   kills 46  deaths 0, stats 3 8 2
+  Vault 1: 82.93s rooms 12 ropes 6 rune 1
+TALE 1 135.68s 10 streets, 1 deaths, decree 2, seals 18
+LANTERN sea=1 choice=0 two previews, original reply persisted.
+   sea 1 490.4s    movement 247.7    encounters 235.4 (ruler 52.9)   kills 45  deaths 0, stats 4 8 4
+  Vault 5: 116.53s rooms 13 ropes 9 rune 5
+TALE 5 151.72s 10 streets, 1 deaths, decree 2, seals 27
+LANTERN sea=5 choice=0 two previews, original reply persisted.
+   sea 5 631.9s    movement 285.4    encounters 339.3 (ruler 74.1)   kills 46  deaths 0, stats 5 8 6
+  Vault 4: 104.07s rooms 13 ropes 8 rune 4
+TALE 4 121.75s 10 streets, 1 deaths, decree 1, seals 36
+LANTERN sea=4 choice=1 two previews, original reply persisted.
+   sea 4 524.7s    movement 234.8    encounters 282.7 (ruler 58.6)   kills 44  deaths 0, stats 5 8 8
+  Vault 3: 116.90s rooms 13 ropes 6 rune 3
+TALE 3 139.50s 10 streets, 1 deaths, decree 2, seals 45
+LANTERN sea=3 choice=0 two previews, original reply persisted.
+   sea 3 555.4s    movement 275.1    encounters 272.5 (ruler 58.1)   kills 41  deaths 0, stats 7 8 8
+  Vault 7: 101.67s rooms 12 ropes 7 rune 7
+TALE 7 155.15s 10 streets, 1 deaths, decree 2, seals 54
+LANTERN sea=7 choice=0 two previews, original reply persisted.
+   sea 7 636.1s    movement 252.4    encounters 376.5 (ruler 102.1)   kills 43  deaths 0, stats 8 8 8
+  Vault 6: 121.07s rooms 13 ropes 8 rune 6
+TALE 6 147.62s 10 streets, 1 deaths, decree 1, seals 63
+LANTERN sea=6 choice=1 two previews, original reply persisted.
+   sea 6 605.5s    movement 274.3    encounters 323.9 (ruler 74.6)   kills 44  deaths 0, stats 8 8 8
+  Vault 8: 127.90s rooms 13 ropes 8 rune 8
+TALE 8 156.58s 10 streets, 1 deaths, decree 1, seals 72
+LANTERN sea=8 choice=1 two previews, original reply persisted.
+   sea 8 635.9s    movement 265.5    encounters 363.5 (ruler 83.0)   kills 45  deaths 0, stats 8 8 8
+   crown 56.9s
+COMPLETE 4822.24s, active 4495.65s, prelude 102.96, travel 2108.10, encounters 2550.32 (boss 616.68), menus 60.87, falls 0.00. kills 370 parries 353 deaths 0.
+VAULTS 8 time 882.7 ropes 60
+  district 0 time 104.8 travel 54.4 encounters 49.8 kills 11 deaths 0 shifts 2 trials 4 HP 352
+  channel 0 time 35.37 legs 5 ship 1 hits 4 parries 0 wrecks 0
+  district 1 time 130.3 travel 49.3 encounters 80.7 kills 13 deaths 0 shifts 3 trials 6 HP 352
+  channel 1 time 47.88 legs 5 ship 2 hits 7 parries 5 wrecks 0
+  district 2 time 202.1 travel 75.0 encounters 126.8 kills 17 deaths 0 shifts 17 trials 7 HP 352
+  district 3 time 190.8 travel 71.8 encounters 118.6 kills 15 deaths 0 shifts 14 trials 7 HP 352
+  channel 2 time 71.40 legs 5 ship 0 hits 12 parries 3 wrecks 0
+  4:7 job=20 score=0 clear in 50.58s HP=352.0 flasks=5
+  district 4 time 186.0 travel 55.2 encounters 130.4 kills 11 deaths 0 shifts 6 trials 5 HP 352
+  channel 6 time 63.05 legs 6 ship 1 hits 14 parries 5 wrecks 0
+  channel 7 time 78.17 legs 6 ship 2 hits 22 parries 6 wrecks 0
+  channel 8 time 68.27 legs 6 ship 0 hits 12 parries 4 wrecks 0
+  channel 9 time 67.33 legs 6 ship 1 hits 14 parries 7 wrecks 0
+  channel 10 time 76.98 legs 6 ship 2 hits 23 parries 12 wrecks 0
+  channel 11 time 75.65 legs 6 ship 0 hits 15 parries 8 wrecks 0
+  channel 12 time 72.58 legs 6 ship 1 hits 15 parries 6 wrecks 0
+  channel 13 time 88.63 legs 6 ship 2 hits 19 parries 3 wrecks 0
+  all eight return cargoes, craft 7, 671.12s
+  district 5 time 151.9 travel 66.4 encounters 85.2 kills 11 deaths 0 shifts 8 trials 8 HP 352
+TRAIN 0 destination 6: 132.57s, parcels 4, leaps 43, narrow 8, total deaths 0
+  district 6 time 225.8 travel 71.2 encounters 154.2 kills 21 deaths 0 shifts 8 trials 9 HP 352
+  channel 3 time 64.70 legs 6 ship 1 hits 8 parries 4 wrecks 0
+  district 7 time 302.9 travel 80.7 encounters 221.9 kills 26 deaths 0 shifts 13 trials 12 HP 352
+TRAIN 1 destination 8: 159.80s, parcels 4, leaps 103, narrow 24, total deaths 0
+  district 8 time 256.4 travel 64.9 encounters 191.2 kills 23 deaths 0 shifts 9 trials 9 HP 352
+  channel 4 time 65.12 legs 6 ship 2 hits 20 parries 6 wrecks 0
+  district 9 time 302.0 travel 76.6 encounters 224.9 kills 20 deaths 0 shifts 8 trials 9 HP 352
+TRAIN 2 destination 10: 148.85s, parcels 4, leaps 155, narrow 39, total deaths 0
+  district 10 time 290.7 travel 94.7 encounters 195.4 kills 26 deaths 0 shifts 12 trials 10 HP 352
+  channel 5 time 69.57 legs 6 ship 0 hits 15 parries 8 wrecks 0
+  district 11 time 355.6 travel 85.6 encounters 269.7 kills 34 deaths 0 shifts 11 trials 12 HP 352
+TRAIN 3 destination 12: 152.92s, parcels 4, leaps 206, narrow 54, total deaths 0
+  district 12 time 294.3 travel 75.5 encounters 218.4 kills 28 deaths 0 shifts 9 trials 11 HP 352
+TRAIN 5 destination 15: 158.70s, parcels 4, leaps 260, narrow 69, total deaths 0
+  district 15 time 287.7 travel 70.2 encounters 217.2 kills 24 deaths 0 shifts 10 trials 10 HP 352
+TRAIN 4 destination 14: 160.70s, parcels 4, leaps 313, narrow 82, total deaths 0
+  14:11 job=20 score=1 clear in 40.40s HP=352.0 flasks=5
+  district 14 time 255.1 travel 61.6 encounters 193.1 kills 14 deaths 0 shifts 7 trials 8 HP 352
+TRAIN 6 destination 13: 180.62s, parcels 4, leaps 370, narrow 102, total deaths 0
+  13:8 job=21 score=2 clear in 72.25s HP=352.0 flasks=5
+  district 13 time 289.4 travel 65.7 encounters 223.2 kills 15 deaths 0 shifts 9 trials 8 HP 352
+  13:8 job=21 score=2 clear in 32.73s HP=352.0 flasks=5
+  ENDING 2 letters 3 post ff loaded 0
+RAIL 1094.150s runs=7 stops=28 leaps=370 near=102 obstacles=167 parries=95 deaths=0 parcels=28
+SHIPS 944.93s navigation 582.43 battles 359.82 legs 81 parries 77 losses 0 flags 8
+BELLS total 5979.00s encounters 2733.63 travel 2275.50 choices 2.42 areas 16 battles 135 tide switches 153 deaths 0 kills 679
+  watch 0 ordinary in 65.92s linked 10 hits 0 missed 0 retries 0
+  watch 1 ordinary in 71.00s linked 25 hits 2 missed 0 retries 0
+  watch 2 ordinary in 108.00s linked 20 hits 4 missed 0 retries 0
+  watch 3 ordinary in 126.33s linked 22 hits 4 missed 0 retries 0
+  watch 4 ordinary in 126.78s linked 21 hits 3 missed 0 retries 0
+  watch 5 ordinary in 138.55s linked 24 hits 6 missed 0 retries 0
+  watch 0 storm in 79.05s linked 10 hits 2 missed 0 retries 0
+  watch 1 storm in 77.73s linked 25 hits 4 missed 0 retries 0
+  watch 2 storm in 130.23s linked 20 hits 5 missed 0 retries 0
+  watch 3 storm in 138.03s linked 21 hits 6 missed 1 retries 0
+  watch 4 storm in 144.15s linked 21 hits 6 missed 0 retries 0
+  watch 5 storm in 160.83s linked 26 hits 9 missed 0 retries 0
+VIGIL chapters=6 hard=1 time=1374.100 links=245 retries=0 ending=2
+OLD DREAMS 1150.450s for 8 records, 72 seals.
+MASK 1 activations 50 light 284 heavy 104
+MASK 2 activations 64 light 434 heavy 102
+MASK 3 activations 57 light 276 heavy 197
+MASK 4 activations 70 light 303 heavy 209
+MASK 5 activations 68 light 287 heavy 215
+MASK 6 activations 67 light 388 heavy 214
+MASK 7 activations 70 light 293 heavy 276
+MASK 8 activations 66 light 388 heavy 156
+LAMPS 91 island and 49 bell transfers
+Verified 730520 frames replayed through Game::update in 12175.334 game seconds.
