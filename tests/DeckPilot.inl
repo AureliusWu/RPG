@@ -1,6 +1,6 @@
 // Enter via the same Rest action as keyboard, pointer and pad. The traveller
 // has to earn every ember through the normal route before buying a berth.
-bool homestead=false,emergency=false;
+bool homestead=false,emergency=false,toured=false;
 int spent=0,visits=0;
 std::array<int,9> actions{},reached{};
 void fitOut(bool early){
@@ -33,6 +33,18 @@ void fitOut(bool early){
         }
         key({.heavy=true});
     }
+    if(pictures&&!toured&&house.brass==255){
+        // Walk the fitted-out length of the ship, without using its manifest.
+        // Confirm that visitors, desks and their props still leave a full aisle.
+        const int before=g.save.purse,friendBefore=house.friendId;
+        for(int i=0;i<fps*3;i++)key({.move={0,0,-1}});
+        for(int i=0;i<fps/2;i++)key({.move={1,0,0}});
+        VERIFY(g.mode==Mode::Deck&&g.houseboat.p.z<-10.f&&g.houseboat.nearby()==8);
+        key({.use=true});VERIFY(g.mode==Mode::Cabinet&&g.houseboat.station==8);
+        pick(3);VERIFY(g.mode==Mode::Deck&&before==g.save.purse&&friendBefore==house.friendId);
+        std::puts("HULL walked bow to stern and spoke at the eighth desk.");
+        toured=true;
+    }
     auto inspect=[&](int i){
         key({.journal=true});VERIFY(g.mode==Mode::Manifest);
         // Exercise stick navigation, both columns, and wrap-around.
@@ -62,6 +74,7 @@ void fitOut(bool early){
                 visits,g.stage(),house.berths,house.brass,house.friendId,spent,g.save.purse);
 }
 void reportDeck()const{
+    if(pictures)VERIFY(toured);
     std::printf("HOUSE visits=%d spent=%d balance=%d rooms=%02x artisans=%02x\n",visits,spent,g.save.purse,
                 g.save.house.berths,g.save.house.brass);
     for(int i=1;i<=8;i++)std::printf("   helper %d triggers=%d contacts=%d\n",i,actions[i],reached[i]);

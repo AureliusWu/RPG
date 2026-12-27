@@ -16,6 +16,7 @@ def frames(trace):
     early = False
     last_weapon = -1
     last_trigger = 0
+    deck_walk = 0
     handoff = -1000
     with trace.open(encoding='utf-8-sig', newline='') as inp:
         for row in csv.DictReader(inp):
@@ -122,6 +123,9 @@ def frames(trace):
             if stage == 28:
                 room = int(row['workshop'])
                 built, brass = int(row['rooms']), int(row['tuned'])
+                deck_walk = deck_walk + 1 if mode == 46 and brass == 255 and prev == 46 else 0
+                if deck_walk == 72:
+                    keep('deck-walk')
                 if mode == 46:
                     keep(f'deck-{room}')
                     if built == 255:
