@@ -182,8 +182,15 @@ static void paintHud(Canvas& d,const Game& g){
             if(length(e.p-g.hero.p)<3.9f)overlap=true;
             W name=g.riding()?g.train.path().conductor:g.dreaming()?(g.dream.room==9?g.tale().officer:L"王庭的先遣官"):g.watching()?L"驮 灯 鲸   ·   阿 槐":g.inVault()?g.cave().rooms.back().name:g.below()?g.reachMap().ports[std::max(g.echo.active,0)].name:g.frontier()?siteName(g.land(),g.run.site):L"溺 冠 王   ·   赫 铎";
             if(g.run.site==Secret)name=L"无灯猎手   ·   "+W(legend(g.land()).name);
-            if(g.riding())d.rect(522,732,556,51,0x050f13,.887f);
-            label(800,758,name+L"     /     "+(e.phase==1?L"初潮":e.phase==2?L"怒潮":L"绝潮"),27,paper);
+            // The anchor chain and the whale's brass ring can cross the type.
+            // Keep both the name and the phase legible without shading the full arena.
+            const W caption=name+L"     /     "+(e.phase==1?L"初潮":e.phase==2?L"怒潮":L"绝潮");
+            float radius=21.f;
+            for(wchar_t c:caption)radius+=c==L' '?4.6f:13.5f;
+            radius=std::clamp(radius,166.f,370.f);
+            d.rect(800-radius,735,2*radius,46,black,.83f);
+            for(float edge:{800-radius,800+radius})d.rect(edge-1,748,2,20,gold,.76f);
+            label(800,758,caption,27,paper);
             bar(d,345,790,910,13,e.health/e.cap,0xc44735);bar(d,345,809,910,4,e.stagger/e.resist,gold);
         }else if((e.alert||e.seal||int(i)==g.locked)&&v.z>0&&v.x>0&&v.x<1600&&v.y>10&&v.y<900&&!boss){
             float w=e.seal?170.f:94.f;

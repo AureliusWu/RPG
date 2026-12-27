@@ -22,9 +22,13 @@ void verify(const Mesh& m){
     for(auto& f:m.faces)REQUIRE(finite(f.a)&&finite(f.b)&&finite(f.c));
 }
 struct Slate:Canvas{
-    int words=0;
+    int words=0,phases=0;
+    float nameBand=0;
     void rect(float x,float y,float w,float h,Color,float alpha)override{
         REQUIRE(finite({x,y,w})&&std::isfinite(h)&&std::isfinite(alpha));
+        // A boss label must remain legible even on the whale's golden ring.
+        if(y<=742&&y+h>=776&&alpha>=.7f&&w<780&&std::abs(x+w/2-800)<.5f)
+            nameBand=std::max(nameBand,w);
     }
     void line(float x,float y,float xx,float yy,Color,float width,float alpha)override{
         REQUIRE(finite({x,y,width})&&finite({xx,yy,alpha}));
@@ -32,6 +36,12 @@ struct Slate:Canvas{
     void text(float x,float y,const std::wstring& message,float size,Color,int align,bool,float alpha)override{
         REQUIRE(finite({x,y,size})&&std::isfinite(alpha)&&align>=-1&&align<=1&&size>0);
         if(!message.empty())++words;
+        if(x==800&&y==758&&(message.ends_with(L"初潮")||message.ends_with(L"怒潮")||message.ends_with(L"绝潮"))){
+            float estimated=0;
+            for(wchar_t c:message)estimated+=size*(c==L' '?.33f:1.f);
+            REQUIRE(nameBand>=estimated+12.f);
+            ++phases;
+        }
     }
     void picture(Plate id,float x,float y,float w,float h)override{
         REQUIRE(id>=Plate::Title&&id<Plate::Count&&finite({x,y,w})&&w>0&&h>0);
@@ -143,12 +153,14 @@ void run(const wchar_t* path){
             verify(moving);verify(front);
             if(game.playing())REQUIRE(!moving.faces.empty());
             maximum=std::max(maximum,moving.faces.size());
+            draw.nameBand=0;
             drawHud(draw,game);
             ++sampled;
         }
         previous=scene;previousMode=int(game.mode);previousReview=int(game.review.state);
     }
     REQUIRE(draw.words>0);
+    std::printf("Checked %d boss captions over their contrast bands.\n",draw.phases);
     std::printf("PASS inputs=%zu samples=%d scenes=%zu peakFaces=%zu labels=%d handoffs=%d longLead=%d\n",
         tape.index,sampled,scenes.size(),maximum,draw.words,handoffs,foreseen);
 }
