@@ -24,39 +24,59 @@
 #include "Misc/Paths.h"
 #include "ProceduralMeshComponent.h"
 
-namespace SeaStage
+void FSeaMovingSurface::Upload(UProceduralMeshComponent* Output, const tide::Mesh& Input)
 {
+    const int32 Faces = static_cast<int32>(Input.faces.size());
+    if (Faces == 0) return;
 
-    // Convert each triangle once. A flat normal preserves the cut-metal silhouettes.
-    void Upload(UProceduralMeshComponent* Output, const tide::Mesh& Input)
+    // Stop rebuilding a scene proxy, index buffer and collision state on every
+    // animation tick. Keep the last capacity across small particle bursts.
+    const FProcMeshSection* Section = Output->GetProcMeshSection(0);
+    const int32 Previous = Section ? Section->ProcVertexBuffer.Num() / 3 : 0;
+    const bool bReuse = Faces <= Previous && Previous <= Faces + FMath::Max(128, Faces / 2);
+    const int32 Capacity = bReuse ? Previous :
+        FMath::DivideAndRoundUp(Faces + FMath::Clamp(Faces / 16, 16, 512), 32) * 32;
+    const int32 Count = Capacity * 3;
+    Vertices.Reset(Count);
+    Normals.Reset(Count);
+    Colors.Reset(Count);
+    for (const tide::Face& Face : Input.faces)
     {
-        const int32 Count = static_cast<int32>(Input.faces.size()) * 3;
-        TArray<FVector> Vertices, Normals;
-        TArray<int32> Indices;
-        TArray<FColor> Colors;
-        Vertices.Reserve(Count);
-        Normals.Reserve(Count);
-        Indices.Reserve(Count);
-        Colors.Reserve(Count);
-        for (const tide::Face& Face : Input.faces)
+        const FVector A = SeaStage::Point(Face.a), B = SeaStage::Point(Face.b), C = SeaStage::Point(Face.c);
+        const FVector Normal = FVector::CrossProduct(C-A, B-A).GetSafeNormal();
+        const FColor Color = SeaStage::Paint(Face.color);
+        for (const FVector& Position : {A, B, C})
         {
-            const FVector A = Point(Face.a), B = Point(Face.b), C = Point(Face.c);
-            const FVector Normal = FVector::CrossProduct(C-A, B-A).GetSafeNormal();
-            const FColor Color = Paint(Face.color);
-            for (const FVector& Position : {A, B, C})
-            {
-                Indices.Add(Vertices.Add(Position));
-                Normals.Add(Normal);
-                Colors.Add(Color);
-            }
+            Vertices.Add(Position);
+            Normals.Add(Normal);
+            Colors.Add(Color);
         }
-        const TArray<FVector2D> EmptyUVs;
-        const TArray<FProcMeshTangent> EmptyTangents;
+    }
+    // Collapse unused triangles onto an actual vertex so they draw no pixels
+    // and never expand the local bounds or leave a previous frame visible.
+    const FVector Pad = Vertices[0];
+    while (Vertices.Num() < Count)
+    {
+        Vertices.Add(Pad);
+        Normals.Add(FVector::UpVector);
+        Colors.Add(FColor::Black);
+    }
+
+    const TArray<FVector2D> EmptyUVs;
+    const TArray<FProcMeshTangent> EmptyTangents;
+    if (bReuse)
+    {
+        Output->UpdateMeshSection(0, Vertices, Normals, EmptyUVs, EmptyUVs,
+            EmptyUVs, EmptyUVs, Colors, EmptyTangents);
+    }
+    else
+    {
+        const int32 Filled = Indices.Num();
+        Indices.SetNumUninitialized(Count, EAllowShrinking::No);
+        for (int32 I = Filled; I < Count; ++I) Indices[I] = I;
         Output->CreateMeshSection(0, Vertices, Indices, Normals, EmptyUVs,
             EmptyUVs, EmptyUVs, EmptyUVs, Colors, EmptyTangents, false);
     }
-
-
 }
 
 ASeaGameMode::ASeaGameMode()
@@ -308,9 +328,9 @@ void ASeaGameMode::Tick(float DeltaSeconds)
     {
         tide::buildFrame(Simulation.visible(), MovingGeometry, &Foreground);
         NearPlayer->SetVisibility(!Foreground.faces.empty());
-        if (!Foreground.faces.empty()) SeaStage::Upload(NearPlayer, Foreground);
+        if (!Foreground.faces.empty()) MovingUpload.Upload(NearPlayer, Foreground);
         Fighters->SetVisibility(!MovingGeometry.faces.empty());
-        if (!MovingGeometry.faces.empty()) SeaStage::Upload(Fighters, MovingGeometry);
+        if (!MovingGeometry.faces.empty()) MovingUpload.Upload(Fighters, MovingGeometry);
     }
     if (bMeasureSwap)
         Proof.RecordSwap(Simulation.scenery(),Scenery.LastPieces,Scenery.MissingPieces,

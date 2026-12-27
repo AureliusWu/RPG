@@ -13,6 +13,16 @@ class USeaAudio;
 class UProceduralMeshComponent;
 class ACameraActor;
 
+// Transient upload storage. Both meshes are submitted serially on the game thread.
+struct FSeaMovingSurface
+{
+    void Upload(UProceduralMeshComponent* Output, const tide::Mesh& Input);
+private:
+    TArray<FVector> Vertices, Normals;
+    TArray<FColor> Colors;
+    TArray<int32> Indices;
+};
+
 UCLASS()
 class RPG_API ASeaGameMode : public AGameModeBase
 {
@@ -35,6 +45,7 @@ private:
     FSeaProof Proof;
     tide::Pad Controller;
     tide::Mesh MovingGeometry, Foreground;
+    FSeaMovingSurface MovingUpload;
     UPROPERTY() TObjectPtr<UProceduralMeshComponent> Cathedral;
     UPROPERTY() TObjectPtr<UProceduralMeshComponent> Fighters;
     UPROPERTY() TObjectPtr<UProceduralMeshComponent> NearPlayer;
