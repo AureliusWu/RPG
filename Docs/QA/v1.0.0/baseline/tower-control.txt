@@ -1,0 +1,15 @@
+START accelerated inputs=680192
+SETUP rate=60 start=423600 end=429600
+FOCUS wall=29.741 input=423600
+END_FOCUS input=429600 seconds=100.000 wall=100.004
+AUDIO blocks=7154 audible=7154 seconds=152.619 rms=0.050890 peak=0.408067 fullScale=0
+FRAMES group=overall stage=-1 n=5992 fps=59.917 p50=16.667 p95=16.715 p99=16.774 gt20=7 gt33=3 gt50=2 gt100=0 worst=57.193 input=429055
+FRAMES group=stable stage=-1 n=5991 fps=59.917 p50=16.667 p95=16.715 p99=16.774 gt20=7 gt33=3 gt50=2 gt100=0 worst=57.193 input=429055
+FRAMES group=crowd stage=-1 n=396 fps=59.999 p50=16.667 p95=16.712 p99=16.762 gt20=0 gt33=0 gt50=0 gt100=0 worst=16.785 input=426930
+FRAMES group=tide stage=-1 n=500 fps=60.000 p50=16.667 p95=16.708 p99=16.744 gt20=0 gt33=0 gt50=0 gt100=0 worst=16.799 input=427429
+FRAMES group=combat stage=-1 n=3742 fps=59.976 p50=16.667 p95=16.712 p99=16.770 gt20=3 gt33=0 gt50=0 gt100=0 worst=24.206 input=424896
+FRAMES group=loading stage=-1 n=1 fps=60.014 p50=16.663 p95=16.663 p99=16.663 gt20=0 gt33=0 gt50=0 gt100=0 worst=16.663 input=423600
+FRAMES group=district stage=16 n=5992 fps=59.917 p50=16.667 p95=16.715 p99=16.774 gt20=7 gt33=3 gt50=2 gt100=0 worst=57.193 input=429055
+BELLS place=13 stories=3 ending=1 weapon=4
+NAVIGATION voyages=14 legs=81 flags=8 wrecks=0
+PASS seconds=11336.534 wall=152.618 active=10534.292 frames=13573 slow=2 longest_ms=506.78 kills=679 deaths=0 quests=9 stars=8

@@ -1,0 +1,22 @@
+START accelerated inputs=338212
+SETUP rate=60 start=0 end=93600
+FOCUS wall=0.023 input=0
+END_FOCUS input=93600 seconds=1560.000 wall=1560.016
+AUDIO blocks=74489 audible=74489 seconds=1589.099 rms=0.037319 peak=0.394181 fullScale=0
+FRAMES group=overall stage=-1 n=93528 fps=59.953 p50=16.666 p95=16.739 p99=16.851 gt20=71 gt33=9 gt50=5 gt100=1 worst=402.893 input=75576
+FRAMES group=stable stage=-1 n=93520 fps=59.958 p50=16.666 p95=16.739 p99=16.851 gt20=65 gt33=7 gt50=3 gt100=1 worst=402.893 input=75576
+FRAMES group=crowd stage=-1 n=4759 fps=59.975 p50=16.666 p95=16.734 p99=16.845 gt20=4 gt33=0 gt50=0 gt100=0 worst=27.835 input=4994
+FRAMES group=boss stage=-1 n=11274 fps=59.999 p50=16.667 p95=16.736 p99=16.829 gt20=2 gt33=0 gt50=0 gt100=0 worst=21.520 input=69959
+FRAMES group=combat stage=-1 n=62931 fps=59.977 p50=16.666 p95=16.738 p99=16.845 gt20=39 gt33=3 gt50=0 gt100=0 worst=45.702 input=13447
+FRAMES group=loading stage=-1 n=8 fps=31.020 p50=24.530 p95=58.104 p99=58.104 gt20=6 gt33=2 gt50=2 gt100=0 worst=58.104 input=85671
+FRAMES group=district stage=0 n=4663 fps=59.979 p50=16.666 p95=16.725 p99=16.817 gt20=3 gt33=0 gt50=0 gt100=0 worst=33.063 input=4662
+FRAMES group=district stage=1 n=12823 fps=59.937 p50=16.667 p95=16.734 p99=16.821 gt20=22 gt33=2 gt50=0 gt100=0 worst=45.702 input=13447
+FRAMES group=district stage=2 n=12862 fps=59.954 p50=16.666 p95=16.729 p99=16.802 gt20=18 gt33=0 gt50=0 gt100=0 worst=31.909 input=19834
+FRAMES group=district stage=3 n=11920 fps=59.984 p50=16.666 p95=16.739 p99=16.819 gt20=5 gt33=1 gt50=0 gt100=0 worst=35.258 input=33410
+FRAMES group=district stage=4 n=14698 fps=59.983 p50=16.666 p95=16.739 p99=16.813 gt20=6 gt33=1 gt50=0 gt100=0 worst=42.816 input=54175
+FRAMES group=district stage=5 n=13816 fps=59.991 p50=16.666 p95=16.760 p99=16.870 gt20=5 gt33=0 gt50=0 gt100=0 worst=29.215 input=56998
+FRAMES group=district stage=6 n=14822 fps=59.868 p50=16.666 p95=16.765 p99=17.077 gt20=8 gt33=3 gt50=3 gt100=1 worst=402.893 input=75576
+FRAMES group=district stage=7 n=7924 fps=59.956 p50=16.666 p95=16.715 p99=16.763 gt20=4 gt33=2 gt50=2 gt100=0 worst=58.104 input=85671
+BELLS place=13 stories=0 ending=1 weapon=4
+NAVIGATION voyages=6 legs=33 flags=0 wrecks=0
+PASS seconds=5636.867 wall=1589.089 active=5311.859 frames=96262 slow=1 longest_ms=402.89 kills=425 deaths=0 quests=0 stars=0

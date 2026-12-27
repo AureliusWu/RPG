@@ -1,0 +1,22 @@
+START accelerated inputs=338212
+SETUP rate=60 start=0 end=93600
+FOCUS wall=0.020 input=0
+END_FOCUS input=93600 seconds=1560.000 wall=1560.009
+AUDIO blocks=73751 audible=73751 seconds=1573.355 rms=0.037308 peak=0.443794 fullScale=0
+FRAMES group=overall stage=-1 n=93565 fps=59.977 p50=16.666 p95=16.699 p99=16.727 gt20=20 gt33=8 gt50=6 gt100=1 worst=242.113 input=75753
+FRAMES group=stable stage=-1 n=93557 fps=59.979 p50=16.666 p95=16.699 p99=16.727 gt20=17 gt33=7 gt50=5 gt100=1 worst=242.113 input=75753
+FRAMES group=crowd stage=-1 n=4760 fps=59.999 p50=16.666 p95=16.697 p99=16.722 gt20=1 gt33=0 gt50=0 gt100=0 worst=20.116 input=5033
+FRAMES group=boss stage=-1 n=11274 fps=59.999 p50=16.666 p95=16.696 p99=16.728 gt20=0 gt33=0 gt50=0 gt100=0 worst=17.051 input=16480
+FRAMES group=combat stage=-1 n=62951 fps=59.994 p50=16.666 p95=16.697 p99=16.726 gt20=4 gt33=1 gt50=1 gt100=0 worst=99.577 input=14698
+FRAMES group=loading stage=-1 n=8 fps=42.121 p50=16.661 p95=62.366 p99=62.366 gt20=3 gt33=1 gt50=1 gt100=0 worst=62.366 input=4663
+FRAMES group=district stage=0 n=4663 fps=59.983 p50=16.667 p95=16.707 p99=16.744 gt20=2 gt33=0 gt50=0 gt100=0 worst=29.776 input=4662
+FRAMES group=district stage=1 n=12826 fps=59.947 p50=16.666 p95=16.700 p99=16.733 gt20=5 gt33=3 gt50=3 gt100=0 worst=99.577 input=14698
+FRAMES group=district stage=2 n=12866 fps=59.979 p50=16.666 p95=16.701 p99=16.734 gt20=2 gt33=2 gt50=2 gt100=0 worst=52.344 input=24383
+FRAMES group=district stage=3 n=11924 fps=59.998 p50=16.666 p95=16.704 p99=16.738 gt20=2 gt33=0 gt50=0 gt100=0 worst=21.889 input=32543
+FRAMES group=district stage=4 n=14701 fps=59.991 p50=16.666 p95=16.696 p99=16.721 gt20=4 gt33=1 gt50=0 gt100=0 worst=35.160 input=56997
+FRAMES group=district stage=5 n=13817 fps=60.000 p50=16.666 p95=16.693 p99=16.718 gt20=0 gt33=0 gt50=0 gt100=0 worst=17.143 input=60505
+FRAMES group=district stage=6 n=14840 fps=59.937 p50=16.666 p95=16.698 p99=16.722 gt20=5 gt33=2 gt50=1 gt100=1 worst=242.113 input=75753
+FRAMES group=district stage=7 n=7928 fps=60.000 p50=16.666 p95=16.694 p99=16.716 gt20=0 gt33=0 gt50=0 gt100=0 worst=16.780 input=89481
+BELLS place=13 stories=0 ending=1 weapon=4
+NAVIGATION voyages=6 legs=33 flags=0 wrecks=0
+PASS seconds=5636.867 wall=1573.363 active=5311.859 frames=96299 slow=2 longest_ms=242.11 kills=425 deaths=0 quests=0 stars=0
