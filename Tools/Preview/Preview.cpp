@@ -63,7 +63,7 @@ int run(HINSTANCE inst,bool test,int captureSize){
     auto content=root/L"Content";
     SaveDesk profiles;
     WNDCLASS wc={};wc.hInstance=inst;wc.lpfnWndProc=procedure;wc.lpszClassName=L"LastBellPreview";
-    wc.hCursor=LoadCursor(nullptr,IDC_ARROW);wc.hIcon=LoadIcon(nullptr,IDI_APPLICATION);RegisterClass(&wc);
+    wc.hCursor=LoadCursor(nullptr,IDC_ARROW);wc.hIcon=LoadIcon(inst,MAKEINTRESOURCE(101));RegisterClass(&wc);
     int width=1600,height=900;
     if(test&&captureSize==1){width=960;height=540;}
     if(test&&captureSize==2){width=1024;height=768;}

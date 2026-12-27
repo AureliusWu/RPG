@@ -9,7 +9,9 @@ if not exist "Intermediate\Preview" mkdir "Intermediate\Preview"
 set "DIST=%~1"
 if not defined DIST set "DIST=Preview"
 if not exist "%DIST%" mkdir "%DIST%"
-cl /nologo /std:c++20 /utf-8 /EHsc /O2 /MT /MP4 /DUNICODE /D_UNICODE /W4 /Fo"Intermediate\Preview\\" Tools\Preview\Preview.cpp Source\RPG\Core\*.cpp Source\RPG\Art\*.cpp Source\RPG\UI\*.cpp /Fe:"%DIST%\AshTide.exe" /link /SUBSYSTEM:WINDOWS /INCREMENTAL:NO
+rc.exe /nologo /fo "Intermediate\Preview\Badge.res" Tools\Preview\Badge.rc
+if errorlevel 1 exit /b 1
+cl /nologo /std:c++20 /utf-8 /EHsc /O2 /MT /MP4 /DUNICODE /D_UNICODE /W4 /Fo"Intermediate\Preview\\" Tools\Preview\Preview.cpp Source\RPG\Core\*.cpp Source\RPG\Art\*.cpp Source\RPG\UI\*.cpp Intermediate\Preview\Badge.res /Fe:"%DIST%\AshTide.exe" /link /SUBSYSTEM:WINDOWS /INCREMENTAL:NO
 if errorlevel 1 exit /b 1
 robocopy "Docs" "%DIST%" Play.txt /NFL /NDL /NJH /NJS >nul
 if errorlevel 8 exit /b 1
