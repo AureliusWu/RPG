@@ -64,7 +64,7 @@ void Game::spawn(){
     }
 }
 void Game::reset(bool newRun){
-    train={};pet={};houseboat={};borrow={};
+    train={};pet={};houseboat={};borrow={};review={};
     exchange={};
     if(newRun){
         const bool unlocked=save.unlocked;
@@ -260,7 +260,7 @@ void Game::menu(Input in){
     default:break;
     }
 }
-void Game::update(float dt,Input in){
+void Game::advance(float dt,Input in){
     sounds.clear();
     if(in.pad)gamepad=true;
     else if(in.attack||in.heavy||in.roll||in.parry||in.heal||in.skill||in.back||in.use||in.lock||

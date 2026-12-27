@@ -26,7 +26,7 @@ int inputCode(WPARAM key){
 int virtualKey(int code){return code<26?'A'+code:code==26?VK_SPACE:code==27?VK_TAB:VK_SHIFT;}
 LRESULT CALLBACK procedure(HWND wnd,UINT msg,WPARAM k,LPARAM l){
     if(msg==WM_DESTROY){PostQuitMessage(0);return 0;}
-    if(msg==WM_KILLFOCUS){active=false;input={};if(game.playing())game.enter(Mode::Pause);}
+    if(msg==WM_KILLFOCUS){active=false;input={};if(game.review.active())game.review.focusLost();else if(game.playing())game.enter(Mode::Pause);}
     if(msg==WM_SETFOCUS)active=true;
     if(msg==WM_GETMINMAXINFO){auto a=reinterpret_cast<MINMAXINFO*>(l);a->ptMinTrackSize={800,480};return 0;}
     if(msg==WM_LBUTTONDOWN){input.attack=true;input.click=true;}
@@ -127,8 +127,8 @@ int run(HINSTANCE inst,bool test,int captureSize){
         input.x=area.pageX(float(p.x));input.y=area.pageY(float(p.y));
         auto held=[](int v){return (GetAsyncKeyState(v)&0x8000)?1.f:0.f;};
         auto moveKey=[&](int index){return held(virtualKey(game.keys[index]));};
-        if(game.playing())input.move={moveKey(3)-moveKey(2),0,moveKey(1)-moveKey(0)};
-        pad.poll(input,game.playing(),dt,game.pads);
+        if(game.actionInput())input.move={moveKey(3)-moveKey(2),0,moveKey(1)-moveKey(0)};
+        pad.poll(input,game.actionInput(),dt,game.pads);
         game.update(dt,input);input={};
         profiles.sync(game,dt);
         mixer.volume(game.volume,game.soundtrack(),dt,game.musicVolume,game.effectsVolume);for(auto& s:game.sounds)mixer.play(s);

@@ -146,7 +146,7 @@ void menuLayer(Canvas& d,const Game& g){
 }
 }
 void drawFirstBell(Canvas& d,const Game& g);
-void drawHud(Canvas& d,const Game& g){
+static void paintHud(Canvas& d,const Game& g){
     if(g.film.active){drawFirstBell(d,g);return;}
     if(g.railMenu()){drawTrains(d,g);return;}
     if(g.aboard()){drawHouse(d,g);return;}
@@ -339,5 +339,10 @@ void drawHud(Canvas& d,const Game& g){
     else if(g.dodgeGlow>0)label(800,303,L"踏 浪  ·  体力恢复",24,teal);
     label(55,855,g.footGuide(),18,paper,-1);
     label(1545,855,g.bindLabel(12)+L"  绘卷     "+(g.gamepad?L"菜单键  暂停":L"F1  手册     Esc  暂停"),19,muted,1);
+}
+void drawHud(Canvas& d,const Game& g){
+    if(g.review.active()){drawSecondChance(d,g);return;}
+    paintHud(d,g);
+    if(g.review.available(g))drawRewindKey(d,g);
 }
 }

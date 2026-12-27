@@ -25,7 +25,9 @@ void Game::shipHit(float damage,V3 point){
         s.fury=0;s.safe=.67f;
         mist(s.p,0xffd8f6ff,2.81f,.42f);cue("glass");return;
     }
-    s.hp=std::max(0.f,s.hp-damage*(save.trip.gentle?.58f:1.f)*(save.vow?1.28f:1.f));
+    float loss=damage*(save.trip.gentle?.58f:1.f)*(save.vow?1.28f:1.f);
+    s.hp=std::max(0.f,s.hp-loss);
+    if(s.hp<=0)review.impact(*this,nullptr,false,loss);
     s.v+=normal(s.p-point)*2.82f;
     s.safe=.91f;s.shake=.56f;s.hurt=.42f;
     mist(s.p,0xffff723b,1.34f,.53f);cue("hurt");

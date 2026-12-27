@@ -14,6 +14,12 @@ struct Frame {
         const uint32_t site=uint32_t((game.below()?game.echo.active:game.run.site)+1);
         uint32_t result=(uint32_t(game.mode)&31u)|(scene<<5)|(site<<10)|
                       (uint32_t(game.save.trip.lamps())<<15)|(uint32_t(game.save.kills&4095)<<19);
+        if(game.review.active()){
+            const auto& v=game.visible();
+            result^=uint32_t(game.review.state)*40517u+uint32_t(game.review.retries)*26783u+
+                uint32_t(game.review.paused)*55001u+uint32_t(v.hero.state)*11117u+
+                uint32_t(std::max(0.f,v.hero.health))*503u+uint32_t(game.review.injuries)*1861u;
+        }
         if(game.riding()||game.railMenu()){
             const auto& tr=game.train;
             result^=uint32_t(game.mode)*30103u+uint32_t(tr.line+1)*17377u+uint32_t(tr.number()+1)*8011u+

@@ -3,6 +3,7 @@
 #include "Practice.h"
 #include "NightRail.h"
 #include "FirstBell.h"
+#include "SecondChance.h"
 #include "TideScore.h"
 #include <string>
 #include <array>
@@ -107,6 +108,10 @@ struct Game {
     std::wstring freightHint()const;
     std::wstring railHint()const;
     FirstBell film{};
+    SecondChance review{};
+    bool actionInput()const{return playing()||review.trial();}
+    const Game& visible()const{return review.scene(*this);}
+    void advance(float dt,Input in);
     void beginVoyage(bool fresh);
     bool filmStep(float dt,const Input& in);
     bool dreaming()const{return bool(dream.coast);}

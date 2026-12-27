@@ -48,6 +48,8 @@ void drawBellMenu(Canvas& d,const Game& g);
 void drawBellHud(Canvas& d,const Game& g);
 void drawNavigation(Canvas& d,const Game& g);
 void drawTells(Canvas& d,const Game& g,V3 player,bool overlap);
+void drawSecondChance(Canvas& d,const Game& g);
+void drawRewindKey(Canvas& d,const Game& g);
 void drawBearings(Canvas& d,const Game& g);
 void drawJournal(Canvas& d,const Game& g);
 void drawArmory(Canvas& d,const Game& g);

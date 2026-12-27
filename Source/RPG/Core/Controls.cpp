@@ -14,7 +14,7 @@ template<size_t N>bool reassign(std::array<int,N>& mapping,int index,int code){
 void Game::bindPress(Input& in,int code)const{
     if(code<0||code>=29)return;
     in.keyCode=code;
-    if(!playing()){
+    if(!actionInput()){
         if(code==22)in.up=true;
         if(code==18)in.down=true;
         if(code==0)in.left=true;

@@ -49,7 +49,10 @@ void Game::watchDefense(float dt){
         if(star.life<=0){
             wave({},0xffff562e,2.14f,.48f);cue("warning");
             w.score++;w.missed++;--w.hearts;
-            if(!w.hearts){watchFinish(false);return;}
+            if(!w.hearts){
+                review.last={};review.last.kind=Threat::Extinguish;
+                watchFinish(false);return;
+            }
         }
     }
     std::erase_if(w.cinders,[](const Cinder& star){return star.life<=0;});

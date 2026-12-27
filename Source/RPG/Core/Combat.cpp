@@ -567,7 +567,9 @@ void Game::hurt(Fighter* source,int damage,V3 from,bool blockable){
     if(watching())++watch.hits;
     exchange={};
     float prior=hero.health;
-    hero.health=std::max(0.f,hero.health-damage*scale*(1+.14f*(save.cycle-1))*(save.vow?1.5f:1.f));
+    const float loss=damage*scale*(1+.14f*(save.cycle-1))*(save.vow?1.5f:1.f);
+    hero.health=std::max(0.f,hero.health-loss);
+    if(hero.health<=0)review.impact(*this,source,blockable,loss);
     rally=(prior-hero.health)*.32f;rallyLeft=2.55f;
     inv=arena?.84f:.67f;hero.flash=1;hero.act(Act::Stun,.27f);
     if(hero.health>0&&hero.health<hero.cap*.30f)helpPet(Pet::Calf);

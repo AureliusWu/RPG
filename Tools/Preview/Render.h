@@ -203,7 +203,8 @@ struct Renderer:Canvas {
         }
         ctx->Unmap(buf.Get(),0);return count;
     }
-    void paint(const Game& g){
+    void paint(const Game& live){
+        const Game& g=live.visible();
         bool scene=g.film.active||(g.mode!=Mode::Title&&g.mode!=Mode::Confirm&&!(g.mode==Mode::Guide&&g.previous==Mode::Title));
         const float clear[]={.11f,.19f,.21f,1};
         if(scene){
@@ -246,7 +247,7 @@ struct Renderer:Canvas {
         canvas->BeginDraw();
         canvas->SetTransform(D2D1::Matrix3x2F::Scale(paper.scale,paper.scale)*
                              D2D1::Matrix3x2F::Translation(paper.left,paper.top));
-        drawHud(*this,g);check(canvas->EndDraw());
+        drawHud(*this,live);check(canvas->EndDraw());
     }
     HudViewport paper;
     HudViewport viewport()const override{return paper;}

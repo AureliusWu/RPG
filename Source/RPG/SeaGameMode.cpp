@@ -178,8 +178,8 @@ void ASeaGameMode::UpdateCamera()
     const tide::HudViewport Area = Width > 0 && Height > 0 ?
         tide::HudViewport(float(Width),float(Height)) : tide::HudViewport();
     View->GetCameraComponent()->SetFieldOfView(FMath::RadiansToDegrees(Area.horizontalFov()));
-    const FVector Focus = SeaStage::Point(tide::cameraTarget(Simulation));
-    const FVector Offset = SeaStage::Point(tide::cameraOffset(Simulation));
+    const FVector Focus = SeaStage::Point(tide::cameraTarget(Simulation.visible()));
+    const FVector Offset = SeaStage::Point(tide::cameraOffset(Simulation.visible()));
     View->SetActorLocationAndRotation(Focus+Offset, (-Offset).Rotation());
 }
 
@@ -196,7 +196,7 @@ tide::Input ASeaGameMode::ReadKeys(APlayerController& PC, float DeltaSeconds)
         const int Code = Simulation.keys[Index];
         return Code == 28 && Hold(EKeys::RightShift) > 0 ? 1.f : Hold(Keyboard[Code]);
     };
-    if (Simulation.playing()) In.move = {Movement(3)-Movement(2), 0, Movement(1)-Movement(0)};
+    if (Simulation.actionInput()) In.move = {Movement(3)-Movement(2), 0, Movement(1)-Movement(0)};
     In.click = Press(EKeys::LeftMouseButton);
     In.attack = In.click;
     In.heavy = In.rightClick = Press(EKeys::RightMouseButton);
@@ -244,7 +244,7 @@ tide::Input ASeaGameMode::ReadKeys(APlayerController& PC, float DeltaSeconds)
     Bind(EKeys::Gamepad_DPad_Down, PadKeys::Down);
     Bind(EKeys::Gamepad_DPad_Left, PadKeys::Left);
     Bind(EKeys::Gamepad_DPad_Right, PadKeys::Right);
-    Controller.poll(In, Pad, Simulation.playing(), DeltaSeconds, Simulation.pads);
+    Controller.poll(In, Pad, Simulation.actionInput(), DeltaSeconds, Simulation.pads);
     return In;
 }
 
@@ -259,6 +259,7 @@ void ASeaGameMode::Tick(float DeltaSeconds)
         FSlateApplication::Get().IsActive() : FApp::HasFocus();
     if (!Proof.Active() && !bFocused)
     {
+        if (bWasActive && Simulation.review.active()) Simulation.review.focusLost();
         if (bWasActive && Simulation.playing()) Simulation.enter(tide::Mode::Pause);
         if (bWasActive) Audio->Volume(0.f);
         bWasActive = false;
@@ -278,12 +279,12 @@ void ASeaGameMode::Tick(float DeltaSeconds)
     if (!Proof.Active()) Profiles.sync(Simulation, DeltaSeconds);
     if (bPrivateWindow)
     {
-        const int32 State = (int32(Simulation.mode) * 32 + Simulation.cursor) * 3 + Simulation.slot;
+        const int32 State = int32(Simulation.review.state) * 10000 + (int32(Simulation.mode) * 32 + Simulation.cursor) * 3 + Simulation.slot;
         if (LastInputState != State)
         {
             LastInputState = State;
-            const FString Event = FString::Printf(TEXT("mode=%d row=%d slot=%d stage=%d%s"), int32(Simulation.mode),
-                Simulation.cursor, Simulation.slot + 1, Simulation.stage(), LINE_TERMINATOR);
+            const FString Event = FString::Printf(TEXT("mode=%d row=%d slot=%d stage=%d review=%d%s"), int32(Simulation.mode),
+                Simulation.cursor, Simulation.slot + 1, Simulation.stage(), int32(Simulation.review.state), LINE_TERMINATOR);
             FFileHelper::SaveStringToFile(Event, *(FPaths::ProjectSavedDir() / TEXT("window-test.log")),
                 FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM, &IFileManager::Get(), FILEWRITE_Append);
         }
@@ -297,9 +298,9 @@ void ASeaGameMode::Tick(float DeltaSeconds)
     for (const std::string& Cue : Simulation.sounds)
         Audio->Play(UTF8_TO_TCHAR(Cue.c_str()));
     UpdateCamera();
-    if (Proof.Active() || Simulation.film.active || Simulation.playing() || Simulation.aboard() || Simulation.mode == tide::Mode::Fallen || Simulation.modeTime <= DeltaSeconds)
+    if (Proof.Active() || Simulation.review.active() || Simulation.review.available(Simulation) || Simulation.film.active || Simulation.playing() || Simulation.aboard() || Simulation.mode == tide::Mode::Fallen || Simulation.modeTime <= DeltaSeconds)
     {
-        tide::buildFrame(Simulation, MovingGeometry, &Foreground);
+        tide::buildFrame(Simulation.visible(), MovingGeometry, &Foreground);
         NearPlayer->SetVisibility(!Foreground.faces.empty());
         if (!Foreground.faces.empty()) SeaStage::Upload(NearPlayer, Foreground);
         Fighters->SetVisibility(!MovingGeometry.faces.empty());
