@@ -25,6 +25,21 @@ def frames(trace):
 
             stage, mode, site, phase = (int(row[k]) for k in ('sea', 'mode', 'site', 'phase'))
             cues = row['cues'].split()
+            review = int(row.get('reel', 0))
+            if mode == 6 and not review:
+                keep('review-fall', 70)
+            if review == 1:
+                keep('review-study')
+                if float(row['remainingReel']) <= .12:
+                    keep('review-mark')
+            if review == 2:
+                keep('review-live', 12)
+                if int(row['deflect']) > 0:
+                    keep('review-parry', 3)
+                if int(row['attempt']) >= 2:
+                    keep('review-retry')
+            if review == 3:
+                keep('review-result')
             intro = float(row.get('intro', -1))
             if intro >= 0:
                 for n, at in enumerate((1.1, 3.8, 5.95, 7.9, 9.42, 10.77, 11.63, 13.9, 16, 18.77, 21.35, 22.93, 24.2, 25.37, 27.87, 30.32)):
@@ -210,7 +225,8 @@ def write(trace):
                   'rail-fury-6','rail-driver-3','rail-open-5','rail-menu-62','rail-hit-0'})
     shape.update({'intro-2','intro-4','intro-10','intro-13','intro-16'})
     shape.update({'past-puzzle-4','past-mirror-8','past-map-1','past-map-3','past-ending-8','past-combine-6','past-seal-5','past-trap-8','past-arrive-3','past-gift-2'})
-    essential = ('rail-', 'intro-', 'past-', 'incarnate-', 'form-page-', 'dress-', 'raised-', 'deck-', 'workshop-', 'refit-', 'helper-', 'arsenal-', 'swap-', 'combo-', 'watch-', 'blocked-', 'warning-', 'menu', 'landing-', 'letter-', 'delve-', 'cross-', 'vault-danger-', 'viceroy-',
+    shape.update({'review-fall','review-study','review-mark','review-live','review-parry','review-result','review-retry'})
+    essential = ('review-', 'rail-', 'intro-', 'past-', 'incarnate-', 'form-page-', 'dress-', 'raised-', 'deck-', 'workshop-', 'refit-', 'helper-', 'arsenal-', 'swap-', 'combo-', 'watch-', 'blocked-', 'warning-', 'menu', 'landing-', 'letter-', 'delve-', 'cross-', 'vault-danger-', 'viceroy-',
                  'boss-', 'light-', 'parry-', 'arrival-', 'book-', 'drill-', 'result-', 'parried-')
     extras = {'signal-0-1', 'signal-1-2', 'signal-13-1', 'signal-22-2', 'title', 'conclusion', 'sail-0-0', 'sail-0-1', 'sail-0-3', 'sail-1-2', 'sail-1-3',
               'sail-3-4', 'sail-4-2', 'sail-4-3', 'sail-6-1', 'sail-7-2', 'sail-8-1', 'sail-10-1',

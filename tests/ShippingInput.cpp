@@ -53,14 +53,14 @@ std::string read(const fs::path& p){
     std::ifstream f(p,std::ios::binary);
     return {std::istreambuf_iterator<char>(f),{}};
 }
-void current(const fs::path& root,int mode,int row,int slot){
+void current(const fs::path& root,int mode,int row,int slot,int review=-1,int tries=40){
     const std::string expected="mode="+std::to_string(mode)+" row="+std::to_string(row)+" slot="+std::to_string(slot)+" ";
     std::string last;
-    for(int i=0;i<40;++i){
+    for(int i=0;i<tries;++i){
         const auto text=read(root/L"Saved"/L"window-test.log");
         size_t at=text.rfind("mode=");
         if(at!=std::string::npos)last=text.substr(at);
-        if(last.starts_with(expected))return;
+        if(last.starts_with(expected)&&(review<0||last.find(" review="+std::to_string(review))!=std::string::npos))return;
         Sleep(75);
     }
     std::fprintf(stderr,"Expected %s but saw %s\n",expected.c_str(),last.c_str());
@@ -179,6 +179,23 @@ void run(const Session& own,int pass,const fs::path& base,bool extended){
         button(VK_ESCAPE);current(base,21,17,3);
         button(VK_RETURN);button(VK_RETURN);current(base,1,0,3);
         std::puts("PASS 1080p, walk to ferry, choose watch six, summon, pause, book, back and re-enter.");
+    }else if(pass==9){
+        check(!fs::exists(first),"Review checks need an empty profile");
+        button(VK_RETURN);Sleep(920);current(base,1,0,1,0);
+        press(own,'W',761); // Leave the opening film. Let the first guard decide.
+        current(base,6,0,1,0,640);
+        Sleep(1420);
+        std::string original=read(first);
+        check(original.starts_with("ASH14 "),"Death did not write a profile");
+        button('M');current(base,6,0,1,1);
+        button(VK_RETURN);button(VK_LEFT);button(VK_DOWN);
+        button('K');current(base,6,0,1,2);
+        button(VK_ESCAPE);current(base,6,0,1,1);
+        button(VK_ESCAPE);current(base,6,0,1,0);
+        check(read(first)==original,"Taking control rewrote the defeat slot");
+        button(VK_RETURN);current(base,1,0,1,0);
+        button(VK_ESCAPE);current(base,4,0,1);
+        std::puts("PASS new profile, real defeat, review, seek, change speed, take over, leave and recover.");
     }else if(pass>=7){
         button(VK_RETURN);Sleep(1100);current(base,57,0,1);
         button('M');current(base,58,0,1);button(VK_ESCAPE);current(base,57,0,1);
@@ -230,7 +247,7 @@ int wmain(int argc,wchar_t** argv){
         DESKTOP_CREATEWINDOW|DESKTOP_CREATEMENU|DESKTOP_READOBJECTS|DESKTOP_WRITEOBJECTS|DESKTOP_ENUMERATE,nullptr);
     if(!isolated||!SetThreadDesktop(isolated))return 2;
     int status=0;
-    for(int pass=1;pass<=(argc>7?8:argc>6?6:argc>5?4:argc>4?3:2)&&!status;++pass){
+    for(int pass=1;pass<=(argc>7?9:argc>6?6:argc>5?4:argc>4?3:2)&&!status;++pass){
         const auto first=dir/L"bell-01.sav",second=dir/L"bell-02.sav";
         const std::string priorA=read(first),priorB=read(second);
         const auto third=dir/L"bell-03.sav";
@@ -238,10 +255,11 @@ int wmain(int argc,wchar_t** argv){
             if(fs::exists(third)||!fs::copy_file(argv[5],third))return 2;
             fs::last_write_time(third,fs::file_time_type::clock::now());
         }
-        const fs::path sandbox=pass>=7?area/L"Train":pass>=5?area/L"OldTown":area;
+        const fs::path sandbox=pass==9?area/L"Review":pass>=7?area/L"Train":pass>=5?area/L"OldTown":area;
         const auto tale=sandbox/L"Saved"/L"SaveGames"/L"bell-01.sav";
         if(pass==5&&(!fs::create_directories(tale.parent_path())||!fs::copy_file(argv[6],tale)))return 2;
         if(pass==7&&(!fs::create_directories(tale.parent_path())||!fs::copy_file(argv[7],tale)))return 2;
+        if(pass==9&&!fs::create_directories(tale.parent_path()))return 2;
         Session own;
         try{
             STARTUPINFOW si{};si.cb=sizeof(si);si.lpDesktop=name.data();
@@ -282,7 +300,11 @@ int wmain(int argc,wchar_t** argv){
                 std::fputs("Closing mid-watch changed a protected value.\n",stderr);status=1;
             }else if(!status)std::puts("PASS all three save records intact after closing mid-watch, except for elapsed time.");
         }
-        if(pass>=7){
+        if(pass==9){
+            if(read(first)!=priorA||read(second)!=priorB||!read(tale).starts_with("ASH14 1 0 ")){
+                std::fputs("Independent review changed another slot.\n",stderr);status=1;
+            }else if(!status)std::puts("PASS the failure and the rehearsal remained independent of existing profiles.");
+        }else if(pass>=7){
             const auto ticket=read(argv[7]);
             if(read(first)!=priorA||read(second)!=priorB||!sameExceptTime(ticket,read(tale))){
                 std::fputs("Campaign or cargo changed on the train.\n",stderr);status=1;

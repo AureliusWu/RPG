@@ -114,7 +114,7 @@ void run(const wchar_t* path){
     Slate draw;
     Mesh moving,front;
     std::set<int> scenes;
-    int previous=-1,sampled=0,handoffs=0,foreseen=0,previousMode=-1;
+    int previous=-1,sampled=0,handoffs=0,foreseen=0,previousMode=-1,previousReview=-1;
     int lastScenery[landscapes]={};
     size_t maximum=0;
     while(!tape.done()){
@@ -136,16 +136,17 @@ void run(const wchar_t* path){
             if(id==hints.first||id==hints.second)++lastScenery[id];
             else if(id!=scene)lastScenery[id]=0;
         }
-        if(changed||int(game.mode)!=previousMode||step%97==1||tape.done()){
-            REQUIRE(finite(cameraTarget(game))&&finite(cameraOffset(game))&&length(cameraOffset(game))>1&&cameraScale(game)>.5f&&cameraScale(game)<3.f);
-            buildFrame(game,moving,&front);
+        if(changed||int(game.mode)!=previousMode||int(game.review.state)!=previousReview||step%97==1||tape.done()){
+            const Game& view=game.visible();
+            REQUIRE(finite(cameraTarget(view))&&finite(cameraOffset(view))&&length(cameraOffset(view))>1&&cameraScale(view)>.5f&&cameraScale(view)<3.f);
+            buildFrame(view,moving,&front);
             verify(moving);verify(front);
             if(game.playing())REQUIRE(!moving.faces.empty());
             maximum=std::max(maximum,moving.faces.size());
             drawHud(draw,game);
             ++sampled;
         }
-        previous=scene;previousMode=int(game.mode);
+        previous=scene;previousMode=int(game.mode);previousReview=int(game.review.state);
     }
     REQUIRE(draw.words>0);
     std::printf("PASS inputs=%zu samples=%d scenes=%zu peakFaces=%zu labels=%d handoffs=%d longLead=%d\n",

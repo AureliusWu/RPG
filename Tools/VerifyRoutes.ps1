@@ -12,6 +12,7 @@ if (Test-Path -LiteralPath $Results) { throw 'Choose a fresh results directory.'
 $Results = (New-Item -ItemType Directory -Path $Results).FullName
 $Steps = [ordered]@{
     'main' = 'main 60 bells'
+    'study' = 'main 60 bells study'
     'all' = 'all 60 bells lights vigil'
     'alt' = 'all 60 bells alternate lights vigil'
     'short' = 'all 60 bells lights'
@@ -66,7 +67,7 @@ function Invoke-RouteCheck {
     $Code = $LASTEXITCODE
     if ($Code) { Get-Content -LiteralPath $Output -Tail 15; throw "$Name failed with exit $Code" }
     $Lines = Get-Content -LiteralPath $Output
-    $Notes = $Lines | Where-Object {$_ -match '^(?: *ENDING|BELLS total|RAIL |SHIPS |VAULTS |LAMPS |RELAY |HOUSE |VIGIL |OLD DREAMS |MASK |Verified .+ frames)'}
+    $Notes = $Lines | Where-Object {$_ -match '^(?: *ENDING|BELLS total|REWIND |RAIL |SHIPS |VAULTS |LAMPS |RELAY |HOUSE |VIGIL |OLD DREAMS |MASK |Verified .+ frames)'}
     $Summary.Add([pscustomobject]@{Case=$Name; Controls=$Options -join ' '; Exit=$Code; Result=$Notes -join ' | '})
     $Summary | ConvertTo-Csv | Where-Object {$_ -notlike '#TYPE *'} | Set-Content -LiteralPath (Join-Path $Results 'checks.csv') -Encoding UTF8
     Write-Output ("PASS {0,-13} {1}" -f $Name, ($Notes | Where-Object {$_ -like 'BELLS total*'}))
@@ -85,7 +86,7 @@ if($Extra){
 }
 foreach ($Name in $Steps.Keys) {
     $Options = $Steps[$Name].Split(' ')
-    if ($Record -and $Name -in 'main','all','long','alt','school','short','storm','relay','home','emergency','borrow','echoes','dream','rain','skill') {
+    if ($Record -and $Name -in 'main','study','all','long','alt','school','short','storm','relay','home','emergency','borrow','echoes','dream','rain','skill') {
         $Options += @('record', (Join-Path $Results "$Name.replay"))
     }
     Invoke-RouteCheck -Name $Name -Options $Options

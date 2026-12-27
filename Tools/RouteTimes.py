@@ -47,7 +47,9 @@ def summarise(source):
             elapsed_here,elapsed = now-elapsed,now
             stage = int(r['sea'])
             mode = int(r['mode'])
-            if float(r.get('intro', -1)) >= 0:
+            if int(r.get('reel', 0)):
+                key='回灯复盘'
+            elif float(r.get('intro', -1)) >= 0:
                 key='序幕'
             elif stage==25 or mode==29:
                 route = int(r['course'])

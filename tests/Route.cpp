@@ -209,12 +209,13 @@ void defense()
 
 // Autoplayer. Observe windups, react to projectiles and punish broken posture.
 // It can see enemy state but never modifies any simulation state.
+void reflection(Game& g,int fps);
 struct Route
 {
     Game g;
     const int fps;
     int parries = 0;
-    bool phaseTwo = false;
+    bool phaseTwo = false,study=false;
 
     explicit Route(int rate) : fps(rate) {}
 
@@ -365,6 +366,7 @@ struct Route
             }
             VERIFY(heard==reply&&g.playing()&&g.save.seconds==0);
         }
+        if(study)reflection(g,fps);
         duel(0);
         travel({7,0,0});
         duel(4);
@@ -474,6 +476,7 @@ void controlTests(){
 #include "ShapeSpec.inl"
 #include "CourtSpec.inl"
 #include "TrainSpec.inl"
+#include "RecallSpec.inl"
 
 // Materialise only a state the main executable can actually reach. This
 // helper is not linked into the game or added to distribution archives.
@@ -562,7 +565,7 @@ int main(int argc, char** argv)
     if(argc==3&&std::string(argv[1])=="inspect")return inspectTrack(argv[2]);
     if(argc==3&&std::string(argv[1])=="profile")return checkOldSave(argv[2]);
     if(argc>1)return campaign(argc,argv);
-    harbourChecks();impactSpec();watchChecks();edgeSpecs();houseChecks();companionChecks();borrowedSpec();courtChecks();railChecks();
+    harbourChecks();impactSpec();watchChecks();edgeSpecs();houseChecks();companionChecks();borrowedSpec();courtChecks();railChecks();rewindChecks();
     bellChecks();cityChecks();skiffChecks();ruinChecks();lampChecks();schoolChecks();controlTests();
     opening();menus();
     recovery();

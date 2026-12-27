@@ -541,7 +541,7 @@ int inspectTrack(const char* file){
     proof::Playback track;
     VERIFY(track.read(data.data(),data.size()));
     Game g;
-    std::puts("frame,seconds,sea,zone,site,trial,mode,cursor,act,hp,arena,phase,pattern,enemy,tells,shots,course,leg,task,progress,hull,raiders,high,skill,rig,vault,inTrial,alert,onReturn,hook,rune,post,clock,notice,x,z,weapon,watch,round,duty,shade,links,embers,chain,purse,rooms,tuned,mate,workshop,assist,contact,score,mask,aspect,heat,strokes,paired,trialMask,after,oldSea,oldRoom,lockStep,lockPart,locks,wall,banks,decree,retries,gate,intro,answered,railLine,railStop,railCar,taskCar,side,signalLevel,horizontal,remaining,jumpRail,freed,luggage,flown,derail,leap,catches,punches,blink,conduct,cues");
+    std::puts("frame,seconds,sea,zone,site,trial,mode,cursor,act,hp,arena,phase,pattern,enemy,tells,shots,course,leg,task,progress,hull,raiders,high,skill,rig,vault,inTrial,alert,onReturn,hook,rune,post,clock,notice,x,z,weapon,watch,round,duty,shade,links,embers,chain,purse,rooms,tuned,mate,workshop,assist,contact,score,mask,aspect,heat,strokes,paired,trialMask,after,oldSea,oldRoom,lockStep,lockPart,locks,wall,banks,decree,retries,gate,intro,answered,railLine,railStop,railCar,taskCar,side,signalLevel,horizontal,remaining,jumpRail,freed,luggage,flown,derail,leap,catches,punches,blink,conduct,reel,head,remainingReel,attempt,deflect,cues");
     while(!track.done()){
         VERIFY(track.step(g));
         const Fighter* lord=nullptr;
@@ -599,6 +599,7 @@ int inspectTrack(const char* file){
             g.riding()||g.railMenu()?tr.line:-1,tr.stop,tr.car,int(tr.job()),tr.rail,tr.signal,tr.beam,
             tr.alarm,tr.jump,tr.cleared,int(tr.parcel),int(tr.dropped),g.save.tickets.mishaps,tr.leaps,tr.shifts,
             g.save.tickets.total(),tr.flare,tr.sequence);
+        std::printf("%d,%.3f,%.3f,%d,%d,",int(g.review.state),g.review.head,g.review.remaining(),g.review.retries,g.review.deflected);
         for(const auto& cue:g.sounds)std::printf("%s ",cue.c_str());
         std::putchar('\n');
     }
@@ -635,6 +636,7 @@ int campaign(int argc,char** argv){
         if(std::string(argv[i])=="alternate")pilot.alternate=true;
         if(std::string(argv[i])=="resume")pilot.resume=true;
         if(std::string(argv[i])=="lights")pilot.lights=true;
+        if(std::string(argv[i])=="study")pilot.study=true;
         if(std::string(argv[i])=="legacy")pilot.legacy=true;
         if(std::string(argv[i])=="gentle")pilot.gentle=true;
         if(std::string(argv[i])=="hammer")pilot.weapon=1;

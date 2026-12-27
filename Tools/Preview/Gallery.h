@@ -2,6 +2,24 @@
 // Reproducible rendering fixtures. --capture exits before loading any profile.
 namespace preview {
 template<class SaveImage> void gallery(Game& g,SaveImage take){
+    g.reset(true);
+    for(int i=0;i<2700&&g.playing();i++){
+        Input walk;if(g.hero.p.z>.19f)walk.move={0,0,-1};
+        g.update(1.f/60,walk);
+    }
+    if(g.review.available(g)){
+        for(int i=0;i<83;i++)g.update(1.f/60,{});
+        take(L"fallen.png");
+        g.update(1.f/60,{.journal=true});take(L"review.png");
+        g.review.seek(g.review.duration-.123f);g.review.paused=true;take(L"review-cut.png");
+        g.update(1.f/60,{.heavy=true});take(L"review-live.png");
+        for(int i=0;i<390&&g.review.trial();i++){
+            Input press;if(std::abs(g.review.elapsed-1.5f)<.008f)press.parry=true;
+            g.update(1.f/60,press);
+            if(i==101)take(L"review-turn.png");
+        }
+        take(L"review-score.png");
+    }
     for(int line=0;line<RailLines;line++){
         auto takeRail=[&](const wchar_t* tag){take((std::wstring(tag)+std::to_wstring(1+line)+L".png").c_str());};
         g.reset(true);
