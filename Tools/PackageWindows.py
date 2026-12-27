@@ -84,8 +84,17 @@ def package(root, files, name, guide, destination, version, manual):
         shutil.copyfile(source, target)
         hashes[target.relative_to(destination).as_posix()] = sha(source)
 
-    (folder / guide).write_text(manual.read_text(encoding='utf-8-sig'), encoding='utf-8-sig', newline='\r\n')
-    hashes[name + '/' + guide] = sha(folder / guide)
+    documents = {
+        guide: manual,
+        '存档迁移.txt': ROOT / 'Docs' / 'Migration.txt',
+        '更新日志.txt': ROOT / 'Docs' / 'Changelog.txt',
+    }
+    for title, path in documents.items():
+        copy = path.read_text(encoding='utf-8-sig')
+        if version == 'v1.0.0' and ('v1.0.0' not in copy or '开发候选' in copy or '仅供本地' in copy):
+            raise ValueError(f'Stale release instructions in {title}')
+        (folder / title).write_text(copy, encoding='utf-8-sig', newline='\r\n')
+        hashes[name + '/' + title] = sha(folder / title)
 
     path = destination / (name + '-' + version + '-Win64.zip')
     with zipfile.ZipFile(path, 'x', compression=zipfile.ZIP_DEFLATED, compresslevel=6) as archive:

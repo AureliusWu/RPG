@@ -50,6 +50,13 @@ def check_archive(package, destination, stem, version, launcher, guide):
     manual = (destination / stem / guide).read_text(encoding='utf-8-sig')
     if '存档' not in manual or 'v1.0.0' not in manual:
         raise ValueError('Missing current instructions')
+    if version == 'v1.0.0':
+        for leaf, keywords in ((guide, ('正式版', '归航簿', '第十七声钟')),
+                               ('存档迁移.txt', ('bell-01.sav', 'eight-seas.sav', 'voyage.sav', '.prev', '.part')),
+                               ('更新日志.txt', ('v1.0.0', '夜车', '走马灯'))):
+            text = (destination / stem / leaf).read_text(encoding='utf-8-sig')
+            if not all(key in text for key in keywords) or '开发候选' in text or '仅供本地' in text:
+                raise ValueError(f'Stale release notes in {leaf}')
     print(f'PASS {name} entries={len(expected)} bytes={sizes} fileListSHA256={manifest.hexdigest()}')
 
 
