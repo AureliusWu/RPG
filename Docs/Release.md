@@ -34,6 +34,8 @@ v1.0.0 在 GitHub 提供完整的离线单人旅程。无需登录、付费解�
 
 ## 验证下载
 
+两个客户端均未进行 Windows 代码签名。虚幻启动器和主程序的文件属性中显示的是 UE 5.9 构建号，游戏版本可看标题页右下角的 `v1.0.0`。
+
 在下载目录保存 [SHA256SUMS.txt](https://github.com/AureliusWu/RPG/releases/download/v1.0.0/SHA256SUMS.txt)，用 PowerShell 获取本地值，再和清单中同名 ZIP 的那一行比较。只下载一个版本也可以校验。
 
 ```powershell
