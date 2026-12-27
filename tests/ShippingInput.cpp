@@ -1,58 +1,5 @@
-// Windows integration check. Only sends events to the process created here,
-// on a new private desktop. Never switches the interactive desktop.
-#define UNICODE
-#define _UNICODE
-#define NOMINMAX
-#define WIN32_LEAN_AND_MEAN
-#include <windows.h>
-#include <filesystem>
-#include <fstream>
-#include <cstdio>
-#include <cstdlib>
-#include <sstream>
-#include <stdexcept>
-#include <iterator>
-#include <string>
-#include <vector>
-#pragma comment(lib,"user32.lib")
-namespace fs=std::filesystem;
+#include "PrivateWindow.h"
 namespace {
-struct Session {
-    DWORD pid=0;
-    HWND window=nullptr;
-    HANDLE process=nullptr;
-};
-void check(bool ok,const char* error){if(!ok)throw std::runtime_error(error);}
-BOOL CALLBACK locate(HWND h,LPARAM data){
-    Session& own=*reinterpret_cast<Session*>(data);
-    DWORD id=0;GetWindowThreadProcessId(h,&id);
-    if(id!=own.pid)return TRUE;
-    wchar_t name[80]={};RECT r={};
-    GetClassNameW(h,name,80);GetClientRect(h,&r);
-    if(r.right>=640&&r.bottom>=360&&wcscmp(name,L"UnrealWindow")==0){own.window=h;return FALSE;}
-    return TRUE;
-}
-void send(const Session& own,UINT msg,WPARAM key=0,LPARAM event=0){
-    DWORD id=0;GetWindowThreadProcessId(own.window,&id);
-    check(own.window&&id==own.pid,"Unexpected handle");
-    check(PostMessageW(own.window,msg,key,event)!=FALSE,"Window message failed");
-}
-void press(const Session& own,int key,DWORD duration=96){
-    LPARAM scan=1|(MapVirtualKeyW(key,MAPVK_VK_TO_VSC)<<16);
-    if(key>=VK_LEFT&&key<=VK_DOWN)scan|=1U<<24;
-    send(own,WM_KEYDOWN,key,scan);Sleep(duration);
-    send(own,WM_KEYUP,key,scan|(3U<<30));Sleep(206);
-}
-void focus(const Session& own){
-    // Our thread is attached to a private desktop throughout this check.
-    send(own,WM_ACTIVATEAPP,TRUE);send(own,WM_ACTIVATE,WA_ACTIVE);send(own,WM_SETFOCUS);
-    Sleep(740);
-    std::printf("Process window foreground=%d\n", GetForegroundWindow()==own.window);
-}
-std::string read(const fs::path& p){
-    std::ifstream f(p,std::ios::binary);
-    return {std::istreambuf_iterator<char>(f),{}};
-}
 void current(const fs::path& root,int mode,int row,int slot,int review=-1,int tries=40,int sheet=-2){
     const std::string expected="mode="+std::to_string(mode)+" row="+std::to_string(row)+" slot="+std::to_string(slot)+" ";
     std::string last;
@@ -283,13 +230,23 @@ int wmain(int argc,wchar_t** argv){
                 L"\" -windowed -nosound -unattended -VoyageWindowTest -NoSplash -NoCrashDialog -NoScreenMessages -ForceRes -VSync "+
                 (pass==1?L"-ResX=1280 -ResY=720":pass==2?L"-ResX=1024 -ResY=768":
                     pass==3?L"-ResX=2560 -ResY=1080":L"-ResX=1920 -ResY=1080");
+            const auto log=sandbox/L"Saved"/L"window-test.log";
+            const size_t recorded=read(log).size();
+            const ULONGLONG started=GetTickCount64();
             check(CreateProcessW(exe.c_str(),command.data(),nullptr,nullptr,FALSE,0,nullptr,exe.parent_path().c_str(),&si,&pi)!=FALSE,"Launch failed");
             CloseHandle(pi.hThread);own.pid=pi.dwProcessId;own.process=pi.hProcess;
             for(int i=0;i<450&&!own.window;i++){
                 check(WaitForSingleObject(own.process,100)==WAIT_TIMEOUT,"Exit on startup");
                 EnumDesktopWindows(isolated,locate,reinterpret_cast<LPARAM>(&own));
             }
-            check(own.window,"No game window");Sleep(6400);
+            check(own.window,"No game window");
+            const ULONGLONG window=GetTickCount64();
+            while(read(log).size()<=recorded&&GetTickCount64()-started<50000)
+                check(WaitForSingleObject(own.process,40)==WAIT_TIMEOUT,"Early exit");
+            check(read(log).size()>recorded,"No first tick recorded");
+            std::printf("READY pass=%d window_ms=%llu first_title_tick_ms=%llu\n",pass,window-started,GetTickCount64()-started);
+            std::fflush(stdout);
+            Sleep(1450);
             check(fs::is_directory(sandbox/L"Saved"/L"Config"),"User dir not isolated");
             run(own,pass,sandbox,argc>4);
             send(own,WM_CLOSE);

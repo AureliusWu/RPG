@@ -19,6 +19,7 @@ Game game;
 bool active=true,full=false;
 RECT previous{};
 Input input;
+POINT clickPoint{};
 
 int inputCode(WPARAM key){
     return key>='A'&&key<='Z'?int(key-'A'):key==VK_SPACE?26:key==VK_TAB?27:key==VK_SHIFT?28:-1;
@@ -29,6 +30,9 @@ LRESULT CALLBACK procedure(HWND wnd,UINT msg,WPARAM k,LPARAM l){
     if(msg==WM_KILLFOCUS){active=false;input={};if(game.review.active())game.review.focusLost();else if(game.playing())game.enter(Mode::Pause);}
     if(msg==WM_SETFOCUS)active=true;
     if(msg==WM_GETMINMAXINFO){auto a=reinterpret_cast<MINMAXINFO*>(l);a->ptMinTrackSize={800,480};return 0;}
+    if(msg==WM_LBUTTONDOWN||msg==WM_RBUTTONDOWN){
+        clickPoint={short(LOWORD(l)),short(HIWORD(l))};
+    }
     if(msg==WM_LBUTTONDOWN){input.attack=true;input.click=true;}
     if(msg==WM_RBUTTONDOWN)input.heavy=input.rightClick=true;
     if(msg==WM_MBUTTONDOWN)input.lock=true;
@@ -55,7 +59,7 @@ LRESULT CALLBACK procedure(HWND wnd,UINT msg,WPARAM k,LPARAM l){
     }
     return DefWindowProc(wnd,msg,k,l);
 }
-int run(HINSTANCE inst,bool test,int captureSize){
+int run(HINSTANCE inst,bool test,int captureSize,bool silent){
     SetProcessDPIAware();
     wchar_t path[MAX_PATH]={};GetModuleFileNameW(nullptr,path,MAX_PATH);
     fs::path root=fs::path(path).parent_path();
@@ -106,7 +110,7 @@ int run(HINSTANCE inst,bool test,int captureSize){
         return 0;
     }
     profiles.open(game,root/L"Save");
-    PreviewMixer mixer;mixer.volume(game.volume);mixer.init((content/L"Audio"/L"samples").wstring());
+    PreviewMixer mixer;mixer.volume(silent?0.f:game.volume);mixer.init((content/L"Audio"/L"samples").wstring());
     PreviewPad pad;
     ShowWindow(wnd,SW_SHOW);UpdateWindow(wnd);
     using Clock=std::chrono::steady_clock;auto last=Clock::now();
@@ -122,7 +126,10 @@ int run(HINSTANCE inst,bool test,int captureSize){
         if(client.right<1||client.bottom<1){Sleep(50);continue;}
         draw.resize(client.right,client.bottom);
         auto now=Clock::now();float dt=std::chrono::duration<float>(now-last).count();last=now;
-        POINT p;GetCursorPos(&p);ScreenToClient(wnd,&p);
+        // The OS cursor can already be several controls away by the next
+        // presentation tick. Clicks belong to the original mouse-down.
+        POINT p=clickPoint;
+        if(!input.click&&!input.rightClick){GetCursorPos(&p);ScreenToClient(wnd,&p);}
         const HudViewport area{float(draw.w),float(draw.h)};
         input.x=area.pageX(float(p.x));input.y=area.pageY(float(p.y));
         auto held=[](int v){return (GetAsyncKeyState(v)&0x8000)?1.f:0.f;};
@@ -131,7 +138,7 @@ int run(HINSTANCE inst,bool test,int captureSize){
         pad.poll(input,game.actionInput(),dt,game.pads);
         game.update(dt,input);input={};
         profiles.sync(game,dt);
-        mixer.volume(game.volume,game.soundtrack(),dt,game.musicVolume,game.effectsVolume);for(auto& s:game.sounds)mixer.play(s);
+        mixer.volume(silent?0.f:game.volume,game.soundtrack(),dt,game.musicVolume,game.effectsVolume);for(auto& s:game.sounds)mixer.play(s);
         draw.paint(game);check(draw.swap->Present(1,0));
     }
     profiles.sync(game,0,true);
@@ -142,7 +149,7 @@ int WINAPI wWinMain(HINSTANCE instance,HINSTANCE,LPWSTR args,int){
     bool test=wcsstr(args,L"--capture")!=nullptr;
     int result=1;
     CoInitializeEx(nullptr,COINIT_MULTITHREADED);
-    try{result=run(instance,test,wcsstr(args,L"--small")?1:wcsstr(args,L"--box")?2:wcsstr(args,L"--wide")?3:0);}
+    try{result=run(instance,test,wcsstr(args,L"--small")?1:wcsstr(args,L"--box")?2:wcsstr(args,L"--wide")?3:0,wcsstr(args,L"--silent")!=nullptr);}
     catch(const std::exception& e){
         if(test)std::ofstream("capture-error.txt")<<e.what();
         else MessageBoxA(nullptr,e.what(),"ASHTIDE",MB_ICONERROR|MB_OK);
