@@ -1,4 +1,5 @@
 #include "PrivateWindow.h"
+#include <chrono>
 namespace {
 void current(const fs::path& root,int mode,int row,int slot,int review=-1,int tries=40,int sheet=-2){
     const std::string expected="mode="+std::to_string(mode)+" row="+std::to_string(row)+" slot="+std::to_string(slot)+" ";
@@ -34,8 +35,33 @@ void run(const Session& own,int pass,const fs::path& base,bool extended){
     if(!IsWindowVisible(own.window))ShowWindowAsync(own.window,SW_SHOW);
     focus(own);
     auto button=[&](int key){press(own,key);};
-    current(base,0,0,pass==4?3:pass==1||pass>=5?1:2);
-    if(pass==1){
+    current(base,0,0,pass==4||pass==11?3:pass==1||pass>=5?1:2);
+    if(pass==10){
+        const auto original=read(first),broken=read(second);
+        check(!original.empty()&&!broken.empty(),"Missing damaged records");
+        button(VK_RIGHT);current(base,0,0,2);
+        button(VK_RETURN);current(base,8,0,2);
+        button(VK_ESCAPE);current(base,0,0,2);
+        button(VK_LEFT);current(base,0,0,1);
+        check(read(first)==original&&read(second)==broken,"Switching slots replaced an invalid record");
+        button(VK_RETURN);current(base,1,0,1);
+        button(VK_ESCAPE);current(base,4,0,1);
+        for(int k=0;k<3;++k)button(VK_DOWN);
+        button(VK_RETURN);current(base,0,0,1);
+        check(read(dir/L"bell-01.sav.bad")==original,"Damaged primary not archived on repair");
+        button(VK_RIGHT);current(base,0,0,2);
+        button(VK_RIGHT);current(base,0,0,3);
+        button(VK_RETURN);current(base,1,0,3);
+        button(VK_ESCAPE);current(base,4,0,3);
+        for(int k=0;k<3;++k)button(VK_DOWN);
+        button(VK_RETURN);current(base,0,0,3);
+        check(read(second)==broken,"Aborted rebuild changed slot two");
+        std::puts("PASS cancelled rebuild, previous copy and interrupted first write in three separate slots.");
+    }else if(pass==11){
+        button(VK_RETURN);current(base,1,0,3);
+        button(VK_ESCAPE);current(base,4,0,3);
+        std::puts("PASS recovered third slot selected on restart, entered actual play.");
+    }else if(pass==1){
         if(extended){
             button('K');current(base,0,0,1,-1,40,0);
             button(VK_RIGHT);current(base,0,0,1,-1,40,1);
@@ -195,20 +221,33 @@ void run(const Session& own,int pass,const fs::path& base,bool extended){
 }
 }
 int wmain(int argc,wchar_t** argv){
-    if(argc<4){std::puts("InputCheck Shipping.exe victory.test new-folder [extended [night-6.test [tale-1.test [rail-0.test]]]]");return 2;}
+    if(argc<4){std::puts("InputCheck Shipping.exe victory.test new-folder [extended [night-6.test [tale-1.test [rail-0.test]]]] or: Shipping.exe victory.test new-folder recovery quay.test");return 2;}
     const fs::path exe=fs::absolute(argv[1]),area=fs::absolute(argv[3]);
     const fs::path dir=area/L"Saved"/L"SaveGames",profile=dir/L"eight-seas.sav";
     const auto old=read(argv[2]);
     if(!old.starts_with("ASH5 1 3 ")||fs::exists(area)||!fs::is_regular_file(exe)||
         exe.filename()!=L"RPG-Win64-Shipping.exe"||!fs::create_directories(dir))return 2;
     std::ofstream(profile,std::ios::binary)<<old;
+    const bool recovery=argc==6&&std::wstring(argv[4])==L"recovery";
+    const auto point=recovery?read(argv[5]):std::string();
+    if(recovery){
+        // Use a generated chapter waypoint. The simulated damage is confined
+        // to the fresh test desktop's UserDir. Never change a supplied file.
+        if(!point.starts_with("ASH14 ")||!point.ends_with(" END"))return 2;
+        std::ofstream(dir/L"bell-02.sav",std::ios::binary)<<"damaged two";
+        fs::last_write_time(dir/L"bell-02.sav",fs::file_time_type::clock::now()-std::chrono::minutes(2));
+        std::ofstream(dir/L"bell-01.sav",std::ios::binary)<<point.substr(0,point.size()-2);
+        std::ofstream(dir/L"bell-01.sav.prev",std::ios::binary)<<point;
+        std::ofstream(dir/L"bell-03.sav.part",std::ios::binary)<<point;
+    }
     const auto original=GetThreadDesktop(GetCurrentThreadId());
     std::wstring name=L"AshTideTest"+std::to_wstring(GetCurrentProcessId())+L"_"+std::to_wstring(GetTickCount64());
     HDESK isolated=CreateDesktopW(name.c_str(),nullptr,nullptr,0,
         DESKTOP_CREATEWINDOW|DESKTOP_CREATEMENU|DESKTOP_READOBJECTS|DESKTOP_WRITEOBJECTS|DESKTOP_ENUMERATE,nullptr);
     if(!isolated||!SetThreadDesktop(isolated))return 2;
     int status=0;
-    for(int pass=1;pass<=(argc>7?9:argc>6?6:argc>5?4:argc>4?3:2)&&!status;++pass){
+    const int last=recovery?11:argc>7?9:argc>6?6:argc>5?4:argc>4?3:2;
+    for(int pass=recovery?10:1;pass<=last&&!status;++pass){
         const auto first=dir/L"bell-01.sav",second=dir/L"bell-02.sav";
         const std::string priorA=read(first),priorB=read(second);
         const auto third=dir/L"bell-03.sav";
@@ -216,7 +255,7 @@ int wmain(int argc,wchar_t** argv){
             if(fs::exists(third)||!fs::copy_file(argv[5],third))return 2;
             fs::last_write_time(third,fs::file_time_type::clock::now());
         }
-        const fs::path sandbox=pass==9?area/L"Review":pass>=7?area/L"Train":pass>=5?area/L"OldTown":area;
+        const fs::path sandbox=recovery?area:pass==9?area/L"Review":pass>=7?area/L"Train":pass>=5?area/L"OldTown":area;
         const auto tale=sandbox/L"Saved"/L"SaveGames"/L"bell-01.sav";
         if(pass==5&&(!fs::create_directories(tale.parent_path())||!fs::copy_file(argv[6],tale)))return 2;
         if(pass==7&&(!fs::create_directories(tale.parent_path())||!fs::copy_file(argv[7],tale)))return 2;
@@ -271,7 +310,14 @@ int wmain(int argc,wchar_t** argv){
                 std::fputs("Closing mid-watch changed a protected value.\n",stderr);status=1;
             }else if(!status)std::puts("PASS all three save records intact after closing mid-watch, except for elapsed time.");
         }
-        if(pass==9){
+        if(recovery){
+            if(!sameExceptTime(point,read(first))||!sameExceptTime(point,read(third))||
+               !sameExceptTime(point,read(dir/L"bell-01.sav.prev"))||!sameExceptTime(point,read(dir/L"bell-03.sav.prev"))||
+               read(dir/L"bell-01.sav.bad")!=point.substr(0,point.size()-2)||read(second)!="damaged two"||
+               fs::exists(dir/L"bell-02.sav.bad")||fs::exists(dir/L"bell-03.sav.part")||read(argv[5])!=point){
+                std::fputs("Repair changed a protected field or file.\n",stderr);status=1;
+            }else if(!status)std::puts("PASS main, previous, rejected bytes, legacy and source waypoint intact.");
+        }else if(pass==9){
             if(read(first)!=priorA||read(second)!=priorB||!read(tale).starts_with("ASH14 1 0 ")){
                 std::fputs("Independent review changed another slot.\n",stderr);status=1;
             }else if(!status)std::puts("PASS the failure and the rehearsal remained independent of existing profiles.");
