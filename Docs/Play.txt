@@ -5,6 +5,9 @@ Windows x64    v1.0.0 正式版
 请将 ZIP 完整解压到可写目录，保留程序旁的文件夹。无需安装编辑器。
 虚幻引擎版运行 AshTide-UE59\RPG.exe。轻量版运行 AshTide\AshTide.exe。
 任选其一即可。若 Windows 缺少中文字体，请先装好中文语言的字体。
+虚幻版启动若提示缺少 MSVCP140.dll 或 VCRUNTIME140 系列文件，可在微软官方页面选择 Visual C++ v14 的 x64 运行库。也可使用轻量版。
+https://learn.microsoft.com/zh-cn/cpp/windows/latest-supported-vc-redist?view=msvc-170
+
 新旅人按 Enter 开始。向北走，等剑士出手，按 Shift 弹开他的剑。若想先练练，在标题按 F1，再按 K。
 老旅人请先看同目录的《存档迁移》。已经击败溺冠王时，可从通关页出航，或去鲸骨盐港找空船。
 这份手册的前半是操作和战斗提示。「从沉城到八海」及之后的章节写有路线和解谜方法。
