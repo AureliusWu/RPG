@@ -43,7 +43,7 @@ $Guide=@'
 此入口的进度写入旁边的 LocalChapter\Saved\SaveGames，不使用日常游戏目录。
 再次启动这个脚本即可继续。请保留整个 LocalChapter 目录。
 想从头玩，直接打开 AshTide-UE59\RPG.exe 并选空存档。
-两个 ZIP 都不包括此入口和测试档。请勿公开分发完整游戏。
+两个发行 ZIP 均不含此入口和示例档。分享游戏时请使用发行页，勿分享已有游玩进度的 LocalChapter 目录。
 '@
 if ($City) {
     $Guide = $Guide.Replace('首次进入后选继续，按默认选项前往鲸骨盐港，再下船。','在标题页先用左右键选择存档，再选“继续”。默认选中最近写入的档位。')

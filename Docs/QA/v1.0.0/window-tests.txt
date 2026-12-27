@@ -1,0 +1,59 @@
+final-input
+READY pass=1 window_ms=1922 first_title_tick_ms=2953
+Startup pass=1 width=1280 height=720
+PASS voyage index in saved title, three pages, kept original slot.
+Continue wrote an ASH14 profile = 1
+PASS armory, two battle weapon switches, reserve pin, seventh lesson and exact return.
+PASS walk to lamp, board, map, cancel, build, equip gull, return.
+PASS enter a borrowed shape, try dragon breath, leave without writes, then equip.
+PASS voyage index while paused, wrap at both edges, return keeps exact focus.
+PASS first launch, real Continue, victory, ebb, map, arsenal and a separate slot.
+READY pass=2 window_ms=1000 first_title_tick_ms=1954
+Startup pass=2 width=1024 height=768
+PASS reload, inactive and active messages, slot isolation.
+READY pass=3 window_ms=1141 first_title_tick_ms=2172
+Startup pass=3 width=2560 height=1080
+PASS ultrawide, persistent controls and gains, school entry, pause and return.
+PASS both profiles unchanged after closing the game in a lesson.
+READY pass=4 window_ms=1547 first_title_tick_ms=2844
+Startup pass=4 width=1920 height=1080
+PASS 1080p, walk to ferry, choose watch six, summon, pause, book, back and re-enter.
+PASS all three save records intact after closing mid-watch, except for elapsed time.
+READY pass=5 window_ms=891 first_title_tick_ms=1656
+Startup pass=5 width=1920 height=1080
+PASS Summit, enter a memory, switch forms twice, map, pause, wake and re-enter.
+PASS only memory progress and elapsed time persisted.
+READY pass=6 window_ms=890 first_title_tick_ms=1640
+Startup pass=6 width=1920 height=1080
+PASS memory restart and map from pause.
+PASS only memory progress and elapsed time persisted.
+READY pass=7 window_ms=875 first_title_tick_ms=1593
+Startup pass=7 width=1920 height=1080
+PASS aboard, guide, leap request, pause and resume.
+PASS through ticket, hero and train progress intact, except for elapsed time.
+READY pass=8 window_ms=890 first_title_tick_ms=1593
+Startup pass=8 width=1920 height=1080
+PASS through ticket survives application restart; retry and guide.
+PASS through ticket, hero and train progress intact, except for elapsed time.
+READY pass=9 window_ms=891 first_title_tick_ms=1687
+Startup pass=9 width=1920 height=1080
+PASS new profile, real defeat, review, seek, change speed, take over, leave and recover.
+PASS the failure and the rehearsal remained independent of existing profiles.
+
+final-autorepair
+READY pass=10 window_ms=891 first_title_tick_ms=1609
+Startup pass=10 width=1920 height=1080
+PASS cancelled rebuild, previous copy and interrupted first write in three separate slots.
+PASS main, previous, rejected bytes, legacy and source waypoint intact.
+READY pass=11 window_ms=875 first_title_tick_ms=1578
+Startup pass=11 width=1920 height=1080
+PASS recovered third slot selected on restart, entered actual play.
+PASS main, previous, rejected bytes, legacy and source waypoint intact.
+
+final-native
+READY pass=1 visible_ms=843
+PASS D3D11 window, fullscreen, new game by click, pause, guide, mouse settings and independent slot.
+READY pass=2 visible_ms=593
+PASS restart into slot two, focus-loss auto pause, independent settings.
+READY pass=3 visible_ms=860
+PASS working index on old title, continue old clear, sail, disembark, save new quay.
