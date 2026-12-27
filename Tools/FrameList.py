@@ -210,6 +210,13 @@ def frames(trace):
                 keep(f'boss-{stage}-{phase}', 52)
                 if 'parry' in cues:
                     keep(f'parry-{stage}', 2)
+            # On the first pier the camera follows the player onto the newly
+            # opened path. Inside a trial the same cues refer to arena puzzles.
+            if stage == 9 and mode == 1 and site < 0:
+                for cue in ('ebb', 'flood'):
+                    if cue in cues:
+                        keep('pier-' + cue)
+                        keep('path-' + cue, 106 if cue == 'ebb' else 148)
             if 9 <= stage < 25 and site >= 0:
                 keep(f'site-{stage}-{site}', 115)
                 for cue in ('fan', 'ebb', 'glass', 'pawl', 'flood', 'peal', 'lance', 'reeve', 'drag'):

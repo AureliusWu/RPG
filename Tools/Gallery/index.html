@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="dark">
+  <title>烬潮 · 归钟　/　实机图集</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="viewer.js" defer></script>
+</head>
+<body>
+  <main>
+    <header>
+      <div class="brand">
+        <svg width="38" height="42" viewBox="0 0 38 42" aria-hidden="true">
+          <g fill="none" stroke="currentColor" stroke-width="1.5">
+            <path d="M19 2l15 17-15 20L4 19z" opacity=".48"/>
+            <path d="M16 9l3-4 3 4-3 4zM10 26c6-7 0-15 9-15s3 8 9 15H10zM14 23h10M16 28l3 3 3-3"/>
+          </g>
+        </svg>
+        <div><strong>烬潮 · 归钟</strong><small>ASHTIDE</small></div>
+      </div>
+      <h1>第十七声钟 <b>实机图集</b></h1>
+      <a class="original" href="@@URL@@" target="_blank" rel="noopener">看原图
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" aria-hidden="true"><path d="M3 13L13 3M4 3h9v9"/></svg>
+      </a>
+    </header>
+    <div class="frame">
+      <img id="scene" src="@@URL@@" alt="@@TITLE@@" draggable="false">
+    </div>
+    <section class="notes" aria-label="画面说明">
+      <div class="position"><span id="position">01</span><i> / </i>@@COUNT@@</div>
+      <div class="caption" aria-live="polite" aria-atomic="true">
+        <h2 id="name">@@TITLE@@</h2>
+        <p id="story">@@DESCRIPTION@@</p>
+      </div>
+      <div class="turn">
+        <button type="button" id="previous" title="上一张（左方向键）" aria-label="上一张">
+          <svg viewBox="0 0 24 20" aria-hidden="true"><path d="M10 3l-7 7 7 7M3 10h18"/></svg>
+        </button>
+        <button type="button" id="next" title="下一张（右方向键）" aria-label="下一张">
+          <svg viewBox="0 0 24 20" aria-hidden="true"><path d="M14 3l7 7-7 7M21 10H3"/></svg>
+        </button>
+      </div>
+    </section>
+    <nav aria-label="全部截图">
+      @@STRIP@@
+    </nav>
+    <footer><span>虚幻引擎 5.9　 /　1920 × 1080</span><span>←　→　切换画面</span><span>v1.0.0</span></footer>
+  </main>
+</body>
+</html>

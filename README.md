@@ -1,28 +1,44 @@
 # 烬潮 · 归钟　ASHTIDE
 
-**八海长明　·　v0.3.0　·　Windows x64 单人动作 RPG**
+**第十七声钟　·　v1.0.0 正式版　·　Windows x64　·　中文单人动作 RPG**
 
-钟殿的灯灭了。你带着一柄归钟长剑，去八片海域取回灯芯。盐港里少了一个名字，枫庭里多了一封没烧掉的信。最后一战时，曾经遇见的旅人会用你替他们做的选择回应你。
+一艘空船驶进鲸骨盐港。岸上的下船铃响了十六次。第十七声，从你的脚下传来。
 
-[**下载 Unreal Engine 5.9 试玩版**](https://github.com/AureliusWu/RPG/releases/download/v0.3.0/AshTide-UE59-Win64.zip)　·　[轻量预览版](https://github.com/AureliusWu/RPG/releases/download/v0.3.0/AshTide-Win64.zip)　·　[58 秒虚幻实机短片](https://github.com/AureliusWu/RPG/releases/download/v0.3.0/AshTide-Gameplay.mp4)　·　[发行页与校验值](https://github.com/AureliusWu/RPG/releases/tag/v0.3.0)　·　[操作手册](Docs/Play.txt)
+[**下载虚幻 5.9 正式版**](https://github.com/AureliusWu/RPG/releases/download/v1.0.0/AshTide-UE59-v1.0.0-Win64.zip)　·　[轻量版](https://github.com/AureliusWu/RPG/releases/download/v1.0.0/AshTide-v1.0.0-Win64.zip)　·　[72 秒实机短片](https://github.com/AureliusWu/RPG/releases/download/v1.0.0/AshTide-v1.0.0-Gameplay.mp4)　·　[发行页与校验值](https://github.com/AureliusWu/RPG/releases/tag/v1.0.0)
 
-完整解压一个 ZIP 即可。推荐版运行 `AshTide-UE59\RPG.exe`，轻量版运行 `AshTide\AshTide.exe`。保留程序旁的文件夹，无需安装编辑器。两版共用玩法，各自保存进度。
+![第十七声钟 · 鲸骨盐港的空船](Docs/Images/v1.0.0/Prologue.png)
 
-![回廊中央的守灯人](Docs/Images/Court.png)
+两个下载都包含完整旅程，选一个即可。解压到新目录，虚幻版运行 `AshTide-UE59\RPG.exe`，轻量版运行 `AshTide\AshTide.exe`。支持离线游玩，无需编辑器、账号或联网解锁。想保留原来的试玩内容，可以单独下载 [v0.3.0 八海长明](https://github.com/AureliusWu/RPG/releases/tag/v0.3.0)。
 
-## 第一次出航
+**第一次出海**　按 Enter 开始，向北找剑士。等金弧快合拢时按 Shift 弹反。往西去墓园，往东去祭坛，拿齐两枚潮印再到北桥的星盘按 E。想先熟悉手感，标题按 F1 再按 K，五种武器都可以试。
 
-1. **在回廊找剑士练习。** WASD 移动，J 轻斩，K 重击。金弧快合拢时按 Shift 弹反，再用重击破防追击。遇到红色热区，按空格翻滚。刚挨打时反击，能夺回血条上浅色的那一段。
-2. **先取两枚潮印。** 东西两岸顺序任选。西岸解锁重锤，东岸解锁双刀。在灯火旁按 E 补给和强化。第一印到手后可以找摆渡人下地窖。
-3. **在北桥星盘按 E 出海。** 每片海域有两湾，各六处挑战，打通其中五处并击败守门人，即可前进。引灯、巡火、反射弩矢、追猎和机关各有解法。解印时按 K 可以直接迎战守卫。
-4. **在地图上选择路线。** M 开绘卷，点击地点标记下一站。脱战后能传到已点亮的灯台。初航灯台左侧有旅人，青色菱形是心愿线索，紫星是无灯猎场。按 B 打开武库，左右换到护符页。
-5. **带八枚灯芯回钟殿。** 通关后可以留在本轮补支线、在航图重战海主，或者确认进入下一轮。下一轮保留强化属性和披风解锁。
+**从旧档回来**　先备份再启动，标题左右换档。已经打败溺冠王的旅人可以从通关页进入新篇章，也可以去鲸骨盐港初航灯台南边找空船。[存档迁移](Docs/Migration.txt) · [完整操作](Docs/Play.txt) · [本次更新](Docs/Changelog.txt)
 
-**想轻松探索**可以在暂停页开启护航，降低所受伤害并显示防御提示。**想挑战更高风险**可以在灯火处立下燃命誓约，受到的伤害和击杀奖励都增加一半。两项都可手动关闭。若对震动或闪光敏感，可在暂停页开启「减弱动态效果」，保留攻击预警，关闭受击时的镜头震动和角色闪光。
+## 潮水能挡住一道锚链
 
-![在绯灯枫庭弹反灯蛾姬的火羽](Docs/Images/Duel.png)
+在沉舟坞，鸣钟让海水退去。沿露出的船腹走到绞轮后方，放下回程捷径。下一次听见锚链拖地，可以把锚头引进礁石，也可以再敲一次钟，让浮船挡住它。到了倒悬钟城，钟声晚一拍才落下。趁那一拍走开，追上来的敌人正好站在落点。
 
-## 每一盏灯都有来处
+| 收锚人 · 缄 | 两列夜车之间 |
+| --- | --- |
+| ![在锚链落下前判断方向](Docs/Images/v1.0.0/Anchor.png) | ![横梁逼近时，跃向另一列车](Docs/Images/v1.0.0/Rail.png) |
+
+- **换锋。** 长剑弹反，按 F 换引潮枪，再用重击借力贴身。换成折帆刃，极限闪避后可以折返切入，也可以留在安全处。三把旧武器也有各自的接刃效果。
+- **回灯。** 战败后有回看提示时，按 M 看清最后一刀，再按 K 从命中前接手。可以反复练同一招。退出会保留原本的死亡结算，练习不会消耗正式旅途的物品。
+- **借相。** 在海门灯台照镜，亲历八位海主各自的旧梦。回到岸上也可以借他们的招式，试试用伞影出第二刀，或用龙息吞下迎面的飞弹。
+- **决定谁能上船。** 三位旅人的回信会改变路途和援助。打过钟庭后，最后一段仍要亲自掌舵。留下来，还能走另一条终曲。
+
+## 从急流到最后一班夜车
+
+| 海上的旗与浪 | 旅人的两种答复 |
+| --- | --- |
+| ![在夜航中驾船迎战](Docs/Images/v1.0.0/Voyage.png) | ![风眼星台的立体走马灯](Docs/Images/v1.0.0/Lantern.png) |
+
+沉舟坞与倒悬钟城有 16 个地区。走遍六条主线水道和八条远航，共有 81 段航程。七条夜车线途经 28 站，能替乘客托送行李。打累了就回候鸟号，邀伙伴、修舱室、给留声匣换首曲子。还可以下到八座灯下遗迹寻找刻印，或在终曲后去借影灯塔守六夜。
+
+暂停页按 **K** 翻开归航簿，能查看没收到的回信、遗漏的行李和每片海的收集进度。遇到难关可以在暂停页开启护航、寻路和减弱动态效果，也可改键、分别调节声音。
+
+<details>
+<summary>八海的旅人和护符（含奖励提示）</summary>
 
 | 海域 | 海主 | 旅人的心愿 | 完成后获得的护符 |
 | --- | --- | --- | --- |
@@ -35,39 +51,26 @@
 | 风眼星台 | 观星使 · 砾 | 多出来的星 | 坠星仪，扩大归潮范围 |
 | 玄潮龙脊 | 吞灯龙 · 玄鳞 | 腹中的灯塔 | 鲸息珠，低血量近战回血 |
 
-每片海域有 20 个落点，包括 3 座灯台、12 处两湾挑战、1 位海主、3 条线索和 1 处猎场。八段新心愿与旧城的摆渡人合计九条支线。每段心愿都有两个答复，青灯在终战恢复生命与体力，紫灯恢复潮息。每次只能装备一枚护符。
+每片海有 3 座灯台、12 处两湾挑战、1 位海主、3 条线索和 1 处猎场。每湾完成 5 处挑战并打败守门人即可前进。初航灯台左侧的旅人会等你回来。对话时按 K 看两种可能，只有回到交谈页确认后，答案才会写进旅程。
 
-| [从北桥选择出海的方向](Docs/Images/Atlas.png) | [初航灯台旁的纸匠阿绫](Docs/Images/Letter.png) |
-| --- | --- |
-| ![八海航图](Docs/Images/Atlas.png) | ![旅人心愿](Docs/Images/Letter.png) |
+</details>
 
-## 时长与存档
+## 默认操作
 
-虚幻 Windows 发行包从标题到结算，实时自动通关用时为**主线 33 分 04 秒，全支线含猎场 51 分 25 秒**。自动操作预先知道路线和机关解法，首次探索、阅读和反复挑战会影响个人用时。详见[验收记录与原始日志](Docs/QA.md)。
+| 操作 | 键盘与鼠标 | Xbox 布局 |
+| --- | --- | --- |
+| 移动、轻斩、重击 | WASD，左键或 J，右键或 K | 左摇杆，RB，RT |
+| 翻滚、弹反、锁定 | 空格，Shift 或 L，Tab 或中键 | B，LB，按右摇杆 |
+| 归潮或借相、喝药、换锋 | Q，R，F | LT，X，按左摇杆 |
+| 交互、绘卷、武库、暂停 | E，M，B，Esc | A，视图，Y，菜单 |
 
-| 版本 | 存档 |
-| --- | --- |
-| UE Windows 版 | `%LOCALAPPDATA%\RPG\Saved\SaveGames\eight-seas.sav` |
-| 轻量预览版 | `AshTide\Save\eight-seas.sav` |
-| 编辑器独立游戏 | 项目内 `Saved\SaveGames\eight-seas.sav` |
+虚幻版存档在 `%LOCALAPPDATA%\RPG\Saved\SaveGames`，轻量版在 `AshTide\Save`。三个档位分别用 `bell-01.sav` 到 `bell-03.sav`。一号位为空时游戏会尝试继承同目录中的 `eight-seas.sav` 或 `voyage.sav`，保留原件。两种客户端不共用目录。
 
-首次未找到新档时，会尝试读取同目录的旧档 `voyage.sav`，原文件保留。旧版已通关角色可从北桥出海。每版各一个活动存档。更换目录前请关闭游戏，保留原件并复制存档。重开旅程和下一轮都有确认页。
+虚幻版若提示缺少 MSVCP140 或 VCRUNTIME140，可从[微软运行库页面](https://learn.microsoft.com/zh-cn/cpp/windows/latest-supported-vc-redist?view=msvc-170)选择 v14 的 x64 包。完整的测试机器、自动通关时间和待测项目见[验收记录](Docs/QA.md)。
 
-## 从源码构建
+## 开发与验证
 
-UE 5.9 工程随附顶点色材质、插画和音频。本机验证工具链为 UE 5.9.0、MSVC 14.44、Windows SDK 10.0.26100.0 与 .NET Framework SDK 4.8.1。需要 Visual Studio 的 C++ 游戏开发工具。引擎位置默认取 `UE_ROOT`、仓库同级的 `UE_5.9` 或 Epic 安装记录。
-
-```powershell
-.\Tools\BuildUE.ps1 -Launch
-.\Tools\BuildUE.ps1 -Package -Archive .\Dist
-.\Tools\BuildPreview.cmd
-.\Tools\CheckVoyage.cmd
-.\Intermediate\Voyage\routecheck.exe main 60
-.\Intermediate\Voyage\routecheck.exe all 60
-python .\Tools\PackageWindows.py ..\Deliveries\v0.3.0
-```
-
-打包脚本需要 Python 3.10 或更新版本，输出目录须为新目录。UE 工程以引擎的 Entry 空关卡启动，GameMode 根据八份手工布局生成关卡、桥、碰撞和角色。进入游戏后才能看到实际场景。轻量版用 Direct3D 11 和 XAudio2 运行相同的 C++ 逻辑。
+项目以引擎自带的 Entry 空关卡启动。游戏运行时由 C++ 构造地形、角色、机关和碰撞。轻量版使用 Direct3D 11 和 XAudio2，运行相同的游戏逻辑。
 
 | 目录 | 内容 |
 | --- | --- |
@@ -77,4 +80,4 @@ python .\Tools\PackageWindows.py ..\Deliveries\v0.3.0
 | `Source/RPG/Sea*` | 虚幻相机、场景、Slate、音频与离线验证 |
 | `tests`、`Tools` | 路线验证、手柄与音频检查、独立预览和打包 |
 
-试玩版免费，无付费解锁、广告或联网进度。详见[制作记录](Docs/Art.md)和[后续发行计划](Docs/Release.md)。
+[构建、回放与打包](Docs/Build.md) · [美术与声音](Docs/Art.md) · [发行说明](Docs/Release.md) · [实机截图](https://github.com/AureliusWu/RPG/releases/download/v1.0.0/AshTide-v1.0.0-Screenshots.zip)

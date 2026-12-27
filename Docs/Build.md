@@ -68,7 +68,10 @@ if ($LASTEXITCODE) { throw 'Scene checks failed' }
 $game = Join-Path $unzip 'AshTide-UE59\RPG.exe'
 $base = @{GameExe=$game; Work=(Join-Path $out 'Proof'); Width=1920; Height=1080}
 .\Tools\VerifyWindows.ps1 @base -Replay "$results\main.replay" -Quick -WithAudio
-.\Tools\VerifyWindows.ps1 @base -Replay "$results\main.replay" -WithAudio -Focus 169485 -Span 8620
+foreach ($cap in 30,60,120) {
+    .\Tools\VerifyWindows.ps1 @base -Replay "$results\main.replay" -WithAudio -Fps $cap -Focus 160170 -Span 3900
+}
+.\Tools\VerifyWindows.ps1 -GameExe $game -Work "$out\Proof" -Replay "$results\main.replay" -WithAudio -Fps 60 -Width 3440 -Height 1440 -Focus 160170 -Span 3900
 .\Tools\VerifyWindows.ps1 @base -Replay "$results\dream.replay" -FrameList "$results\dream-quick.txt"
 foreach ($route in 'main','dream') {
     .\Tools\VerifyWindows.ps1 @base -Replay "$results\$route.replay" -Fps 60 -WithAudio
@@ -77,6 +80,7 @@ foreach ($route in 'main','dream') {
 
 每次调用创建独立的 `-UserDir`，从空旅程开始。进度和终局结果写入这个目录的 `Saved/VoyageProof/proof.log`。验证模式要求显式的隔离目录、无人值守和离屏渲染，跳过正式档的导入和写入。
 
+- 以上四个 `-Focus` 片段复现收锚人和潮变。另可用 `-Focus 169485 -Span 8620` 复查过渡场景。要复测整个加速集，对每个 `.replay` 依次执行上面的 `-Quick -WithAudio`。
 - 不传加速参数会按单调时钟投递控制输入，显示帧和输入步数可以不同。`-Fps` 设定渲染上限。完整实时测试需要数小时。
 - `-WithAudio` 让 UE 离线渲染主混音，检查信号和时钟。这不依赖扬声器，也不录制麦克风或桌面声音。
 - `-Quick` 合并相邻步骤的渲染。`-Focus` 和 `-Span` 仅在选段内按墙钟运行。`-FrameList` 会在列出的输入号取无损 PNG。截图和加速期间的耗时不用于评估正常帧率。
@@ -119,4 +123,19 @@ foreach ($route in 'dream','study') {
     $dirs[$route] = (Get-ChildItem $capture -Filter proof.log -Recurse | Select-Object -First 1).Directory.FullName
 }
 python -B .\Tools\ReleaseFilm.py render $reel $dirs.dream $dirs.study "$reel\AshTide-v1.0.0-Gameplay.mp4"
+```
+
+## 还原 24 张实机图集
+
+`Tools/Gallery/Build.py` 使用 Python 标准库。短片的 `prepare` 跑完后，在截图前生成一份合并取景表，还能用同一次抓取生成短片。这里的 `$dirs` 使用下面两次抓取的位置。打包前会检查图片头和哈希，确保 24 张都是不同的原始 1920×1080 PNG。离线查看时解压图集，在浏览器里打开 `index.html`，也可直接查看 `Pictures` 文件夹。
+
+```powershell
+python -B .\Tools\Gallery\Build.py plan $results $reel
+$dirs = @{}
+foreach ($route in 'dream','study') {
+    $gallery = Join-Path $reel "gallery-$route"
+    .\Tools\VerifyWindows.ps1 -GameExe $game -Width 1920 -Replay "$results\$route.replay" -Work $gallery -FrameList "$reel\$route-gallery.txt"
+    $dirs[$route] = (Get-ChildItem $gallery -Filter proof.log -Recurse | Select-Object -First 1).Directory.FullName
+}
+python -B .\Tools\Gallery\Build.py pack $results $dirs.dream $dirs.study "$out\Gallery" "$out\AshTide-v1.0.0-Screenshots.zip"
 ```
