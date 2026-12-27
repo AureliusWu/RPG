@@ -266,6 +266,8 @@ void ASeaGameMode::Tick(float DeltaSeconds)
         return;
     }
     bWasActive = true;
+    const int32 BeforeScene = Proof.Active() ? Simulation.scenery() : INDEX_NONE;
+    const double TickStart = Proof.Active() ? FPlatformTime::Seconds() : 0.;
     if (Proof.Active())
     {
         if (!Proof.Advance(Simulation))
@@ -275,7 +277,10 @@ void ASeaGameMode::Tick(float DeltaSeconds)
         }
     }
     else Simulation.update(DeltaSeconds, ReadKeys(*PC, DeltaSeconds));
+    const bool bMeasureSwap = Proof.Active() && BeforeScene != Simulation.scenery();
+    const double AfterLogic = bMeasureSwap ? FPlatformTime::Seconds() : 0.;
     RefreshStage();
+    const double AfterScene = bMeasureSwap ? FPlatformTime::Seconds() : 0.;
     if (!Proof.Active()) Profiles.sync(Simulation, DeltaSeconds);
     if (bPrivateWindow)
     {
@@ -297,6 +302,7 @@ void ASeaGameMode::Tick(float DeltaSeconds)
     Audio->Volume(Simulation.volume, Simulation.soundtrack(), DeltaSeconds, Simulation.musicVolume, Simulation.effectsVolume);
     for (const std::string& Cue : Simulation.sounds)
         Audio->Play(UTF8_TO_TCHAR(Cue.c_str()));
+    const double AfterAudio = bMeasureSwap ? FPlatformTime::Seconds() : 0.;
     UpdateCamera();
     if (Proof.Active() || Simulation.viewingWish() || Simulation.review.active() || Simulation.review.available(Simulation) || Simulation.film.active || Simulation.playing() || Simulation.aboard() || Simulation.mode == tide::Mode::Fallen || Simulation.modeTime <= DeltaSeconds)
     {
@@ -306,6 +312,9 @@ void ASeaGameMode::Tick(float DeltaSeconds)
         Fighters->SetVisibility(!MovingGeometry.faces.empty());
         if (!MovingGeometry.faces.empty()) SeaStage::Upload(Fighters, MovingGeometry);
     }
+    if (bMeasureSwap)
+        Proof.RecordSwap(Simulation.scenery(),Scenery.LastPieces,Scenery.MissingPieces,
+            TickStart,AfterLogic,AfterScene,AfterAudio,FPlatformTime::Seconds());
     if (Proof.Active()) Proof.Photograph(Simulation);
 }
 

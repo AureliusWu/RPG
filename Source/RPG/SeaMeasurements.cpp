@@ -128,8 +128,17 @@ void FSeaProof::Measure(const tide::Game& Game,double Step)
     LastStage=Stage;
 }
 
+void FSeaProof::RecordSwap(int32 To,int32 Prepared,int32 Missing,double Start,double Logic,double Landscape,double Sound,double Draw)
+{
+    if(Transfers.Num()>=4096)return;
+    Transfers.Add(FString::Printf(TEXT("SWAP input=%d to=%d parts=%d cold=%d logic_ms=%.3f log_ms=%.3f landscape_ms=%.3f sound_ms=%.3f draw_ms=%.3f"),
+        int32(Replay.index),To,Prepared,Missing,(Logic-Start)*1000.,RouteLogCost*1000.,
+        (Landscape-Logic)*1000.,(Sound-Landscape)*1000.,(Draw-Sound)*1000.));
+}
+
 void FSeaProof::WriteMetrics()
 {
+    if(!Transfers.IsEmpty())Log(FString::Join(Transfers,LINE_TERMINATOR));
     if(Meter)Log(Meter->Summary());
     if(Segments.IsEmpty())return;
     auto Stats=[&](const TCHAR* Name, int32 Mask,int32 Id=-1)

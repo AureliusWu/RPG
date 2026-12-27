@@ -15,6 +15,7 @@ struct FSeaProof
     void Photograph(const tide::Game& Game);
     void AudioReady(UWorld* World, int32 SampleCount);
     void AudioStop(UWorld* World);
+    void RecordSwap(int32 To,int32 Prepared,int32 Missing,double Start,double Logic,double Landscape,double Sound,double Draw);
     bool Active() const { return bActive; }
 private:
     void Log(const FString& Message) const;
@@ -29,6 +30,9 @@ private:
         int32 Input;
     };
     TArray<Segment> Segments;
+    // Collected in RAM. Appending a file during a swap would contaminate the measurement.
+    TArray<FString> Transfers;
+    double RouteLogCost=0;
     int32 Rate = 60, SpotStart = -1, SpotEnd = -1;
     double SpotClock = -1, SpotAt = 0;
     int32 LastStage = -1;

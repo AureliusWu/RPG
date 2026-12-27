@@ -141,7 +141,10 @@ bool FSeaScenery::Present(const tide::Game& Game,UProceduralMeshComponent* Root,
     {
         const int32 Next=Reserve(Wanted,-2,true);
         check(Next!=INDEX_NONE);
+        const int32 Warm=Next==INDEX_NONE?0:Banks[Next].Count;
         Pump(Next,Root,Pool,true);
+        LastPieces=Banks[Next].Count;
+        MissingPieces=LastPieces-Warm;
         // Hide the old set only after all replacement sections are valid.
         // Never render a gap, even for a teleport to an unexpected island.
         Expose(Active,false,Pool);

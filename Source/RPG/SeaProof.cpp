@@ -104,6 +104,7 @@ bool FSeaProof::Advance(tide::Game& Game)
     if (!SelectedInputs.IsEmpty() && FScreenshotRequest::IsScreenshotRequested()) return true;
     double Step = Now - LastFrame;
     if(Meter)RenderAudioStep(Step);
+    RouteLogCost=0;
     ++RenderCount;
     if (Step > .08) ++Slow;
     WorstFrame = FMath::Max(WorstFrame, Step);
@@ -142,8 +143,10 @@ bool FSeaProof::Advance(tide::Game& Game)
         {
             PreviousSea = Game.stage();
             PreviousLights = Game.save.trip.lamps();
+            const double LogBegin=FPlatformTime::Seconds();
             Log(FString::Printf(TEXT("ROUTE sea=%d lights=%d kills=%d deaths=%d wall=%.3f input=%.3f"),
                 PreviousSea, PreviousLights, Game.save.kills, Game.save.deaths, Wall, Replay.elapsed));
+            RouteLogCost=FPlatformTime::Seconds()-LogBegin;
             break;
         }
     }

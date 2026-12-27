@@ -32,6 +32,9 @@ class FSeaScenery
     void Expose(int32 Index,bool bShow,FParts& Pool);
     bool Pump(int32 Index,UProceduralMeshComponent* Root,FParts& Pool,bool bBlocking);
 public:
+    // Populated at the most recent landscape swap for the offline frame report.
+    int32 MissingPieces=0;
+    int32 LastPieces=0;
     bool Present(const tide::Game& Game,UProceduralMeshComponent* Root,FParts& Pool);
     void Finish();
 };
