@@ -78,6 +78,13 @@ if ($WithAudio) {
     if ($Meter -notmatch 'audible=([1-9][0-9]*) .*rms=([0-9.]+)' -or [double]$Matches[2] -le 0) {
         throw 'No signal reached the game master submix.'
     }
+    if ($Lines -contains 'MIXER clock=monotonic') {
+        if ($Meter -notmatch 'seconds=([0-9.]+)' ) {throw 'No total submix duration'}
+        $Mixed = [double]$Matches[1]
+        if ($Lines[-1] -notmatch 'wall=([0-9.]+)' -or [Math]::Abs([double]$Matches[1] - $Mixed) -gt .25) {
+            throw 'The offline audio and render clocks drifted apart'
+        }
+    }
     Write-Host $Meter
 }
 $Lines | Where-Object { $_ -match '^FRAMES group=(overall|crowd|tide|boss) ' }

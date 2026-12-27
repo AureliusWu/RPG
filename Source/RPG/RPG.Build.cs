@@ -11,6 +11,7 @@ public class RPG : ModuleRules
         PublicDependencyModuleNames.AddRange(new[] {
             "Core", "CoreUObject", "Engine", "InputCore", "ProceduralMeshComponent"
         });
-        PrivateDependencyModuleNames.AddRange(new[] { "Slate", "SlateCore", "UMG", "RenderCore", "RHI" });
+        PrivateDependencyModuleNames.AddRange(new[] { "Slate", "SlateCore", "UMG", "RenderCore", "RHI",
+            "AudioMixer", "AudioMixerCore", "NonRealtimeAudioRenderer", "SignalProcessing" });
     }
 }

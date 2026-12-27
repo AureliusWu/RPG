@@ -1,5 +1,8 @@
 #include "SeaProof.h"
 #include "AudioDevice.h"
+#include "AudioDeviceHandle.h"
+#include "AudioMixerDevice.h"
+#include "AudioMixerPlatformNonRealtime.h"
 #include "Engine/World.h"
 #include "ISubmixBufferListener.h"
 #include "Misc/ScopeLock.h"
@@ -9,6 +12,30 @@
 class FSeaMixMeter final : public ISubmixBufferListener
 {
 public:
+    // The offline mixer normally reuses the delta from initialization. In
+    // a paced run this can be 1/30 s even at 60 Hz. Drive just this isolated
+    // output from the same clock that schedules the recorded inputs.
+    bool Attach(const FAudioDeviceHandle& Handle)
+    {
+        if(!Handle.IsValid()||!Handle->IsNonRealtime())return false;
+        auto* Mixer=static_cast<Audio::FMixerDevice*>(Handle.GetAudioDevice());
+        auto* Platform=Mixer->GetAudioMixerPlatform();
+        if(!Platform||Platform->GetPlatformApi()!=TEXT("NonRealtime"))return false;
+        Device=Handle;
+        Renderer=static_cast<Audio::FMixerPlatformNonRealtime*>(Platform);
+        bWasManual=Renderer->IsRenderOnRequestOnly();
+        Renderer->SetRenderOnRequestOnly(true);
+        return true;
+    }
+    void Render(double Delta)
+    {
+        if(Renderer&&Device.IsValid()&&Delta>0)Renderer->RenderAudio(FMath::Min(Delta,1.));
+    }
+    void Detach()
+    {
+        if(Renderer&&Device.IsValid())Renderer->SetRenderOnRequestOnly(bWasManual);
+        Renderer=nullptr;
+    }
     virtual void OnNewSubmixBuffer(const USoundSubmix*,float* Samples,int32 N,int32 Channels,
                                     const int32 Rate,double) override
     {
@@ -39,6 +66,9 @@ public:
             Blocks,Sounding,Seconds,FMath::Sqrt(Sum/FMath::Max(1.,double(Count))),Peak,Clipped);
     }
 private:
+    FAudioDeviceHandle Device;
+    Audio::FMixerPlatformNonRealtime* Renderer=nullptr;
+    bool bWasManual=false;
     mutable FCriticalSection Lock;
     int32 Blocks=0,Sounding=0;
     int64 Count=0,Clipped=0;
@@ -54,12 +84,24 @@ void FSeaProof::AudioReady(UWorld* World,int32 SampleCount)
     if(auto Device=World->GetAudioDevice())
     {
         Meter=MakeShared<FSeaMixMeter,ESPMode::ThreadSafe>();
+        if(!Meter->Attach(Device)){
+            Log(TEXT("FAILED could not acquire the offline audio clock"));
+            Meter.Reset();
+            return;
+        }
+        Log(TEXT("MIXER clock=monotonic"));
         Device->RegisterSubmixBufferListener(Meter.ToSharedRef(),Device->GetMainSubmixObject());
     }
 }
+void FSeaProof::RenderAudioStep(double Seconds)
+{
+    if(Meter)Meter->Render(Seconds);
+}
 void FSeaProof::AudioStop(UWorld* World)
 {
-    if(!Meter||!World)return;
+    if(!Meter)return;
+    Meter->Detach();
+    if(!World){Meter.Reset();return;}
     if(auto Device=World->GetAudioDevice())
         Device->UnregisterSubmixBufferListener(Meter.ToSharedRef(),Device->GetMainSubmixObject());
     Meter.Reset();

@@ -19,6 +19,7 @@ struct FSeaProof
 private:
     void Log(const FString& Message) const;
     void Measure(const tide::Game& Game,double Step);
+    void RenderAudioStep(double Seconds);
     void WriteMetrics();
     TSharedPtr<FSeaMixMeter, ESPMode::ThreadSafe> Meter;
     struct Segment {

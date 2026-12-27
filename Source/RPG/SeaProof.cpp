@@ -103,6 +103,7 @@ bool FSeaProof::Advance(tide::Game& Game)
     }
     if (!SelectedInputs.IsEmpty() && FScreenshotRequest::IsScreenshotRequested()) return true;
     double Step = Now - LastFrame;
+    if(Meter)RenderAudioStep(Step);
     ++RenderCount;
     if (Step > .08) ++Slow;
     WorstFrame = FMath::Max(WorstFrame, Step);
