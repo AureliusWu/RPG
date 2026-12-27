@@ -33,6 +33,8 @@ void drawVaultMenu(Canvas& d,const Game& g);
 void drawRuin(Canvas& d,const Game& g);
 void drawControls(Canvas& d,const Game& g);
 void drawHud(Canvas& draw,const Game& g);
+void drawVoyageIndex(Canvas& d,const Game& g);
+void drawIndexKey(Canvas& d,const Game& g);
 void drawFieldBook(Canvas& draw,const Game& g);
 void drawSchool(Canvas& draw,const Game& g);
 void drawWatch(Canvas& draw,const Game& g);

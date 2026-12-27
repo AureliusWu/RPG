@@ -1,7 +1,51 @@
 #include "Mariner.h"
 
 namespace tide::ink {
+namespace {
+// The text before an answer is a possible future. Only a saved reply can
+// show its ending as fact. A player may look again without changing it.
+void lanternSheet(Canvas& d,const Game& g){
+    static const wchar_t* objects[8][2]={
+        {L"写在船头的人",L"工棚里的零钱"},
+        {L"纸鸟认路",L"没有着火的窗"},
+        {L"暖房",L"檐下一棵树"},
+        {L"并排的两只茶杯",L"顺水漂走的灯"},
+        {L"一口能分给全城的锅",L"叫醒屋顶上的猫"},
+        {L"灯下有座",L"摘下面具的人"},
+        {L"村庄的名字",L"对岸，听得见吗"},
+        {L"重建第一座灯塔",L"握在掌心的港口"}
+    };
+    static const wchar_t* letters[8][2]={
+        {L"“船每回靠岸，码头的人总要先喊一遍船名。”",L"“柜台没关。就算那孩子来得晚，也还领得到工钱。”"},
+        {L"“不妨把路画在鸟的翅膀下面，张开就看得见了。”",L"“我记得娘的窗子。她总爱给鸟留一指宽的缝。”"},
+        {L"“第一茬叶子不收钱。第二茬，换一张长床。”",L"“这扇窗，七年没晒到过这么好的太阳。”"},
+        {L"“从前姐姐喝第一泡，我等它凉一点。”",L"“等到开春，雪水总会经过姐姐住过的那一段河。”"},
+        {L"“锅越大越好。睡在堤上的人，比名单上还多。”",L"“要敲得渔船上的人也听得见，连做梦的人也听得见。”"},
+        {L"“我留着头排七个座位。他们总是一起进场。”",L"“隔着这层漆，我怎么知道是谁第一个为我鼓掌？”"},
+        {L"“书上说星星要以发现者命名。先看见我们的，明明是他们。”",L"“明一下，暗两下。我爹的船进港前，总爱这么打招呼。”"},
+        {L"“没有岸也没关系。灯先回来，岸上的人才知道往哪儿搬。”",L"“有些夜路太长了，总得让人把一小片港口带在身上。”"}
+    };
+    int k=g.run.pavilion;
+    bool known=g.log().request>=2,chosen=g.log().request==k+2;
+    const Legend& story=legend(g.land());
+    Color ink=k?heather:green;
+    d.rect(485,33,630,74,dusk,.95f);
+    d.text(800,71,W(story.npc)+L"    /    "+story.tale,24,brass,0,true);
+    d.rect(138,670,1324,211,dusk,.959f);
+    rule(d,172,1428,688,ink);
+    d.text(199,730,W(k?L"贰    ":L"壹    ")+objects[g.land()-1][k],28,white,-1,true);
+    d.text(1396,727,chosen?L"当年的答复":known?L"若当初选了另一条路":L"灯下的设想    ·    尚未答复",21,ink,1);
+    d.text(800,783,chosen?(k?story.closingB:story.closingA):letters[g.land()-1][k],24,white);
+    d.text(805,840,g.gamepad?L"←   →     换一盏              B    回到交谈":L"←   →     换一盏              Esc    回到交谈",20,fog);
+    for(int i:{0,1}){
+        float x=i?1489.f:111.f;
+        d.rect(x-38,406,76,88,dusk,.89f);
+        for(int s:{-1,1})d.line(x+(i?8.f:-8.f),450,x+(i?-9.f:9.f),450.f+s*16,ink,3);
+    }
+}
+}
 void passengerPage(Canvas& d,const Game& g){
+    if(g.viewingWish()){lanternSheet(d,g);return;}
     const auto& b=g.log();
     const Legend& story=legend(g.land());
     bool finished=b.request>=2,choose=b.errands()==3&&!finished;
@@ -31,7 +75,9 @@ void passengerPage(Canvas& d,const Game& g){
         if(choose)d.text(478,y+59,i?L"终战    紫灯    ·    回复 55 潮息":L"终战    青灯    ·    回复 45 生命与 24 体力",17,i?heather:green,-1);
     }
     d.text(800,739,choose?L"旅人会在钟殿留下一盏灯。两种选择都可获得护符。":finished?L"这段归途已经写入心愿簿。":L"青色菱形标记线索，集齐后回到初航灯台。",19,brass);
-    d.text(800,811,g.gamepad?L"方向键  选择      A  确认      B  返回":L"↑ ↓  选择      Enter  确认      Esc  返回",19,fog);
+    d.text(650,814,g.gamepad?L"方向键  选择      A  确认      B  返回":L"↑ ↓  选择      Enter  确认      Esc  返回",19,fog);
+    d.rect(1002,782,260,67,green,.109f);
+    d.text(1132,815,g.gamepad?L"RT    近看两盏走马灯":L"K    近看两盏走马灯",19,green);
 }
 
 namespace {

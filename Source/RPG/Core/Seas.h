@@ -106,6 +106,7 @@ struct Dial {
 };
 struct Expedition {
     int site=-1,round=0,step=0;
+    int pavilion=-1; // non-persistent close-up on the traveler page
     int pin=-1; // optional player-selected chart destination
     float time=0,fieldTime=0;
     unsigned collected=0;

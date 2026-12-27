@@ -10,6 +10,7 @@ void trainLive(Mesh& m,const Game& g);
 void firstBell(Mesh& m,const Game& g);
 V3 prologueView(const Game& g,bool delta);
 V3 cameraOffset(const Game& g){
+    if(g.viewingWish())return {0,4.75f,8.85f};
     return g.film.active?prologueView(g,true):V3{0,14,15}*cameraScale(g);
 }
 void tideMirror(Mesh& m,const Game& g,V3 p);
@@ -120,6 +121,7 @@ void altar(Mesh& m,V3 p,float t,Color hot){
 }
 V3 cameraTarget(const Game& g){
     if(g.film.active)return prologueView(g,false);
+    if(g.viewingWish())return arch::pictureOrigin(g.land(),g.run.pavilion)+V3{0,1.23f,0};
     if(g.riding()){
         float q=g.save.trip.steady?0.f:g.shake*.118f;
         // Track the whole journey, including the couplings. Clamping to
@@ -198,6 +200,7 @@ void buildFrame(const Game& g,Mesh& m,Mesh* foreground){
     if(foreground)foreground->faces.clear();
     m.faces.clear();
     if(g.film.active){firstBell(m,g);return;}
+    if(g.viewingWish()){arch::harbourPictures(m,g);return;}
     if(g.aboard()){deckLife(m,g);return;}
     if(g.mode==Mode::Title||g.mode==Mode::Confirm||(!g.riding()&&!g.watching()&&!g.frontier()&&!g.below()&&!g.cryptActive&&g.mobs.empty()))return;
     float t=g.worldTime;

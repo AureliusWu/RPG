@@ -151,6 +151,7 @@ void seaEffects(const Game& g,Mesh& m){
         V3 p=map.sites[i];
         if(length(p-g.hero.p)>32||!log.allows(i))continue;
         if(i==Harbour){
+            if(length(p-g.hero.p)<25)harbourPictures(m,g);
             crossing(m,p+mooring,g);pilgrim(m,p+passenger,g);
             if(g.mailOpen())yard::portLetters(m,p,g);
             if(g.land()==1&&g.save.trip.aftermath){

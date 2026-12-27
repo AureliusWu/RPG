@@ -55,6 +55,7 @@ void menuLayer(Canvas& d,const Game& g){
         if(!g.hasSave)d.text(132,708,g.slotDamaged?L"无法读取     ·     按左右键选择其他存档":L"空存档     ·     按左右键切换",19,muted,-1);
         if(g.hasSave)d.text(132,702,L"第 "+num(g.save.cycle)+L" 轮  /  "+(g.inVault()?g.cave().name:g.below()?g.reachMap().name:g.save.won?L"归钟之人":g.frontier()?legend(g.land()).name:g.save.checkpoint?L"悬钟长桥":L"沉潮回廊")+L"  ·  "+num(g.save.kills)+L" 斩",20,muted,-1);
         if(g.hasSave)d.text(132,743,L"灯芯   "+num(g.save.trip.lamps())+L" / 8        心愿   "+num(g.save.trip.returned()+(g.save.quest>=3))+L" / 9        "+num(int(g.save.seconds/60))+L" 分钟",18,gold,-1);
+        if(g.hasSave)drawIndexKey(d,g);
         d.text(130,836,g.gamepad?L"上下  选择       左右  存档       A  确认":L"↑ ↓  选择       ← →  存档       ENTER  确认",17,muted,-1);
         d.text(1536,836,L"第 十 七 声 钟    /    v1.0.0",17,paper,1);
         return;
@@ -122,6 +123,7 @@ void menuLayer(Canvas& d,const Game& g){
         d.text(800,809,g.msgTime>0?g.msg:g.frontier()?L"已记录灯台，药剂补满，点亮的地点不会重置。":L"已记录灯火，药剂补满，寻常敌人重生。",20,g.msgTime>0?gold:muted);
         d.text(800,851,L"燃命誓约使承受伤害与余烬收益各提高 50%。立誓击败溺冠王，可解锁月白披风。",19,gold);
     }else{
+        if(g.hasSave)drawIndexKey(d,g);
         auto option=[&](int i,const W& text){button(d,g,i,pauseRow(i),text);};
         option(0,L"继续旅途");option(1,L"手册  /  试剑场");
         option(2,L"音量    ‹    "+num(int(g.volume*100+.5f))+L"%    ›");
@@ -342,6 +344,7 @@ static void paintHud(Canvas& d,const Game& g){
 }
 void drawHud(Canvas& d,const Game& g){
     if(g.review.active()){drawSecondChance(d,g);return;}
+    if(g.logSheet>=0){drawVoyageIndex(d,g);return;}
     paintHud(d,g);
     if(g.review.available(g))drawRewindKey(d,g);
 }

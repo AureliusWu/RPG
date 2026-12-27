@@ -45,6 +45,8 @@ inline void rope(Mesh& m,V3 a,V3 b,float sag,Color c,float width,int n=7){
         m.rod(at,next,width,width,c,4);at=next;
     }
 }
+V3 pictureOrigin(int sea,int leaf);
+void harbourPictures(Mesh& m,const Game& g);
 void inlay(Mesh& m,int sea,int site,V3 p,float radius);
 void landmark(Mesh& m,int land,V3 p,float scale,float side,Stream& rnd);
 void dockOrnament(Mesh& m,int sea,int site,V3 p,float s);

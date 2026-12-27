@@ -186,6 +186,8 @@ struct Game {
     bool tangled(const Fighter& f)const{return watching()&&f.role==Role::Whale&&watch.wards>0;}
     void lightWatch(int choice);
     int bookPage=0;
+    int logSheet=-1,logRow=0;
+    bool readDirectory(Input in);
     bool practicing()const{return bool(school.bookmark);}
     void openSchool();
     void closeSchool();
@@ -213,6 +215,7 @@ struct Game {
     bool changedArms=false;
     int zone=0;
     Expedition run{};
+    bool viewingWish()const{return mode==Mode::Request&&run.pavilion>=0&&frontier();}
     Resonance echo{};
     Delve delve{};
     Residue resonance{};

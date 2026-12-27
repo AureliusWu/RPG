@@ -40,6 +40,8 @@ void Game::enter(Mode next){
     if(practicing()&&next==Mode::Pause)next=Mode::Interlude;
     if(dreaming()&&next==Mode::Pause)next=Mode::Abandon;
     if(watching()&&next==Mode::Pause)next=Mode::NightRest;
+    logSheet=-1;logRow=0;
+    run.pavilion=-1;
     mode=next;cursor=0;modeTime=0;buffer=0;exchange.request=0;
 }
 void Game::message(const std::wstring& s,float duration){msg=s;msgTime=duration;}
@@ -147,6 +149,7 @@ int Game::hover(float x,float y)const{
     return int((y-top)/stride);
 }
 void Game::menu(Input in){
+    if(readDirectory(in))return;
     if(railMenu()){railInput(in);return;}
     if(practicing()){drillMenu(in);return;}
     if(watching()){watchMenu(in);return;}

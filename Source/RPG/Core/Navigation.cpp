@@ -209,6 +209,20 @@ void Game::challengeRiddle(){
     message(L"机关惊醒了守卫   ·   以武力破印",2.3f);
 }
 void Game::chartMenu(Input in){
+    if(viewingWish()){
+        bool arrows=in.click&&in.y>=406&&in.y<=494&&
+            ((in.x>=73&&in.x<=149)||(in.x>=1451&&in.x<=1527));
+        if(in.left||in.right||in.up||in.down||arrows){
+            run.pavilion=1-run.pavilion;modeTime=0;cue("glass");
+        }else if(in.back||in.use||in.heavy||in.accept||in.click){
+            run.pavilion=-1;modeTime=0;cue("click");
+        }
+        return;
+    }
+    if(mode==Mode::Request&&(in.heavy||(in.click&&in.y>=782&&in.y<=849&&in.x>=1002&&in.x<=1262))){
+        run.pavilion=log().request>=2?log().request-2:log().errands()==3?cursor:0;
+        modeTime=0;cue("glass");return;
+    }
     int hit=chartHover(in.x,in.y);
     bool accept=in.accept||in.use||(in.click&&hit>=0);
     const int dir=compass(int(in.right)-int(in.left),int(in.down)-int(in.up));

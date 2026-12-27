@@ -104,7 +104,17 @@ struct Archipelago {
             }
         }
         float rr=sanctuary(i)?3.08f:errand(i)?4.77f:captain(i)?7.1f:i==Throne?9.3f:5.88f;
-        if(sea==1||sanctuary(i))compassRose(p,rr,i);
+        if(sanctuary(i)){
+            if(sea==1)compassRose(p,i==Harbour?5.17f:4.55f,i);
+            else inlay(m,sea,i,p,i==Harbour?6.16f:5.08f);
+            disk(m,p+Y*.085f,1.73f,.076f,trim,32,.07f);
+            if(i==Harbour)for(int j=0;j<2;j++){
+                V3 plaque=pictureOrigin(sea,j);
+                disk(m,plaque,2.11f,.166f,dark,12);
+                disk(m,plaque+Y*.011f,2.14f,.061f,trim,12);
+                disk(m,plaque+Y*.009f,2.31f,.043f,trim,12,.25f);
+            }
+        }else if(sea==1)compassRose(p,rr,i);
         else inlay(m,sea,i,p,rr);
         for(V3 dir:{X,-X,Z,-Z}){
             V3 side=cross(Y,dir);

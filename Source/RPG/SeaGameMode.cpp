@@ -279,12 +279,12 @@ void ASeaGameMode::Tick(float DeltaSeconds)
     if (!Proof.Active()) Profiles.sync(Simulation, DeltaSeconds);
     if (bPrivateWindow)
     {
-        const int32 State = int32(Simulation.review.state) * 10000 + (int32(Simulation.mode) * 32 + Simulation.cursor) * 3 + Simulation.slot;
+        const int32 State = ((Simulation.logSheet+1)*10+Simulation.logRow)*100000 + int32(Simulation.review.state) * 10000 + (int32(Simulation.mode) * 32 + Simulation.cursor) * 3 + Simulation.slot;
         if (LastInputState != State)
         {
             LastInputState = State;
-            const FString Event = FString::Printf(TEXT("mode=%d row=%d slot=%d stage=%d review=%d%s"), int32(Simulation.mode),
-                Simulation.cursor, Simulation.slot + 1, Simulation.stage(), int32(Simulation.review.state), LINE_TERMINATOR);
+            const FString Event = FString::Printf(TEXT("mode=%d row=%d slot=%d stage=%d review=%d sheet=%d entry=%d%s"), int32(Simulation.mode),
+                Simulation.cursor, Simulation.slot + 1, Simulation.stage(), int32(Simulation.review.state), Simulation.logSheet, Simulation.logRow, LINE_TERMINATOR);
             FFileHelper::SaveStringToFile(Event, *(FPaths::ProjectSavedDir() / TEXT("window-test.log")),
                 FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM, &IFileManager::Get(), FILEWRITE_Append);
         }
@@ -298,7 +298,7 @@ void ASeaGameMode::Tick(float DeltaSeconds)
     for (const std::string& Cue : Simulation.sounds)
         Audio->Play(UTF8_TO_TCHAR(Cue.c_str()));
     UpdateCamera();
-    if (Proof.Active() || Simulation.review.active() || Simulation.review.available(Simulation) || Simulation.film.active || Simulation.playing() || Simulation.aboard() || Simulation.mode == tide::Mode::Fallen || Simulation.modeTime <= DeltaSeconds)
+    if (Proof.Active() || Simulation.viewingWish() || Simulation.review.active() || Simulation.review.available(Simulation) || Simulation.film.active || Simulation.playing() || Simulation.aboard() || Simulation.mode == tide::Mode::Fallen || Simulation.modeTime <= DeltaSeconds)
     {
         tide::buildFrame(Simulation.visible(), MovingGeometry, &Foreground);
         NearPlayer->SetVisibility(!Foreground.faces.empty());
