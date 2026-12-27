@@ -171,6 +171,17 @@ int fileChecks(const std::filesystem::path& root){
     VERIFY(old==read(root/"eight-seas.sav"));
     std::string fresh=read(target);
     const std::string previous=read(root/"bell-01.sav.prev");
+    // All proper byte prefixes of a current save are interrupted records.
+    // Reject them without touching any fields in an already loaded profile.
+    Game unchanged;
+    VERIFY(unchanged.restore(previous)&&fresh!=previous);
+    for(size_t cut=0;cut<fresh.size();++cut){
+        VERIFY(!unchanged.restore(fresh.substr(0,cut)));
+        VERIFY(unchanged.hasSave&&unchanged.serialize()==previous);
+    }
+    VERIFY(!unchanged.restore(fresh+" extra")&&unchanged.serialize()==previous);
+    VERIFY(unchanged.restore(fresh)&&unchanged.serialize()==fresh);
+    std::printf("Rejected %zu interrupted prefixes and trailing fields without replacing the loaded slot.\n",fresh.size());
     tick(player,{.help=true});tick(player,{.heavy=true});choose(player,int(Drill::Lock));
     VERIFY(player.practicing());wait(player,45);
     player.dirty=true;player.hasSave=true;
@@ -235,6 +246,32 @@ int fileChecks(const std::filesystem::path& root){
     player.save.purse+=51;stranded.sync(player,1.f,true);
     VERIFY(player.dirty&&read(blocked/"bell-01.sav.part")==fresh&&!fs::exists(blocked/"bell-01.sav"));
     Game rescued;stranded.open(rescued,blocked);VERIFY(rescued.hasSave&&rescued.serialize()==fresh);
+    // Losing write permission just before replacing a valid main file must
+    // keep the pending edit in memory, even if a slot switch was requested.
+    auto retryDir=root/"retry";
+    VERIFY(fs::create_directories(retryDir/"bell-01.sav.part"));
+    std::ofstream(retryDir/"bell-01.sav",std::ios::binary)<<fresh;
+    SaveDesk retryDesk;
+    Game current;
+    retryDesk.open(current,retryDir);
+    VERIFY(current.hasSave&&current.serialize()==fresh);
+    current.save.purse+=17;current.dirty=true;current.slotRequest=1;
+    retryDesk.sync(current,.1f);
+    VERIFY(current.dirty&&current.slot==0&&current.slotRequest<0&&!current.slotNote.empty());
+    const std::string edited=current.serialize();
+    VERIFY(edited!=fresh&&read(retryDir/"bell-01.sav")==fresh);
+    fs::rename(retryDir/"bell-01.sav.part",retryDir/"cleared-blocker");
+    current.slotRequest=2;
+    retryDesk.sync(current,.2f);
+    VERIFY(current.dirty&&current.slotRequest<0&&current.serialize()==edited&&read(retryDir/"bell-01.sav")==fresh);
+    retryDesk.sync(current,2.f);
+    VERIFY(!current.dirty&&current.slotNote.empty()&&current.slot==0);
+    VERIFY(read(retryDir/"bell-01.sav")==edited&&read(retryDir/"bell-01.sav.prev")==fresh);
+    VERIFY(!fs::exists(retryDir/"bell-02.sav")&&!fs::exists(retryDir/"bell-03.sav"));
+    Game restarted;
+    retryDesk.open(restarted,retryDir);
+    VERIFY(restarted.hasSave&&restarted.serialize()==edited);
+    std::puts("Blocked replacement, pending slot switch, automatic retry and restart kept both generations.");
     auto header=root/"demo";
     fs::create_directories(header);
     std::string bom=std::string("\xef\xbb\xbf")+old;
