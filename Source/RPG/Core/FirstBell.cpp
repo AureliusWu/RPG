@@ -1,3 +1,4 @@
+#include "FirstBell.h"
 #include "Tide.h"
 
 namespace tide {
