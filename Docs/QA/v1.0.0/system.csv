@@ -1,0 +1,3 @@
+experiment,sample_start,sample_end,core_seconds,average_cores,system_pct,over95_windows,windows,free_min_mib,private_max_mib,resident_max_mib,committed_gpu_max_mib,read_mib,faults
+stable-main,5.09,5635.909,4139.98,0.735,29.19,4,1127,2513.56,1367.46,973.58,446.58,0.0,7096040
+stable-all,4.953,11335.988,8061.22,0.711,25.19,9,2267,15.73,1448.29,945.27,458.53,36.26,18777300

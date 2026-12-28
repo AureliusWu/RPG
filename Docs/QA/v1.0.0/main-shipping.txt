@@ -1,0 +1,220 @@
+START real-time inputs=338212
+SETUP rate=60 start=-1 end=-1
+WINDOW mode=windowed
+BANK samples=48 metered=1
+MIXER clock=monotonic
+ROUTE sea=0 lights=0 kills=0 deaths=0 wall=0.021 input=0.017
+STATUS wall=60.0 input=60.00 stage=0 site=-1 frame=3575
+ROUTE sea=1 lights=0 kills=8 deaths=0 wall=77.757 input=77.717
+STATUS wall=120.0 input=120.00 stage=1 site=-1 frame=7164
+STATUS wall=180.0 input=180.00 stage=1 site=-1 frame=10763
+STATUS wall=240.0 input=240.00 stage=1 site=-1 frame=14363
+ROUTE sea=1 lights=1 kills=33 deaths=0 wall=291.265 input=291.250
+ROUTE sea=2 lights=1 kills=33 deaths=0 wall=291.698 input=291.683
+STATUS wall=300.0 input=300.00 stage=2 site=1 frame=17963
+STATUS wall=360.0 input=360.02 stage=2 site=6 frame=21561
+STATUS wall=420.0 input=420.02 stage=2 site=9 frame=25157
+STATUS wall=480.0 input=480.02 stage=2 site=15 frame=28757
+ROUTE sea=2 lights=2 kills=58 deaths=0 wall=505.429 input=505.417
+ROUTE sea=3 lights=2 kills=58 deaths=0 wall=506.212 input=506.200
+STATUS wall=540.0 input=540.02 stage=3 site=6 frame=32357
+STATUS wall=600.0 input=600.03 stage=3 site=-1 frame=35954
+STATUS wall=660.0 input=660.03 stage=3 site=12 frame=39551
+ROUTE sea=3 lights=3 kills=79 deaths=0 wall=704.116 input=704.100
+ROUTE sea=4 lights=3 kills=79 deaths=0 wall=704.949 input=704.933
+STATUS wall=720.1 input=720.05 stage=4 site=1 frame=43150
+STATUS wall=780.1 input=780.07 stage=4 site=4 frame=46748
+STATUS wall=840.1 input=840.07 stage=4 site=10 frame=50346
+STATUS wall=900.1 input=900.08 stage=4 site=13 frame=53945
+ROUTE sea=4 lights=4 kills=110 deaths=0 wall=949.160 input=949.150
+ROUTE sea=5 lights=4 kills=110 deaths=0 wall=949.977 input=949.967
+STATUS wall=960.1 input=960.08 stage=5 site=1 frame=57543
+STATUS wall=1020.1 input=1020.08 stage=5 site=3 frame=61141
+STATUS wall=1080.1 input=1080.10 stage=5 site=8 frame=64739
+STATUS wall=1140.1 input=1140.12 stage=5 site=-1 frame=68338
+ROUTE sea=5 lights=5 kills=136 deaths=0 wall=1179.989 input=1179.983
+ROUTE sea=6 lights=5 kills=136 deaths=0 wall=1180.273 input=1180.267
+STATUS wall=1200.1 input=1200.12 stage=6 site=5 frame=71936
+STATUS wall=1260.1 input=1260.12 stage=6 site=-1 frame=75531
+STATUS wall=1320.1 input=1320.13 stage=6 site=8 frame=79128
+STATUS wall=1380.1 input=1380.13 stage=6 site=-1 frame=82727
+ROUTE sea=6 lights=6 kills=159 deaths=0 wall=1427.204 input=1427.200
+ROUTE sea=7 lights=6 kills=159 deaths=0 wall=1427.854 input=1427.850
+STATUS wall=1440.2 input=1440.15 stage=7 site=3 frame=86326
+STATUS wall=1500.2 input=1500.15 stage=7 site=5 frame=89926
+STATUS wall=1560.2 input=1560.15 stage=7 site=10 frame=93526
+STATUS wall=1620.2 input=1620.15 stage=7 site=12 frame=97126
+STATUS wall=1680.2 input=1680.15 stage=7 site=15 frame=100726
+ROUTE sea=7 lights=7 kills=187 deaths=0 wall=1708.857 input=1708.850
+ROUTE sea=8 lights=7 kills=187 deaths=0 wall=1709.907 input=1709.900
+STATUS wall=1740.2 input=1740.17 stage=8 site=1 frame=104326
+STATUS wall=1800.2 input=1800.17 stage=8 site=3 frame=107926
+STATUS wall=1860.2 input=1860.17 stage=8 site=12 frame=111526
+STATUS wall=1920.2 input=1920.17 stage=8 site=-1 frame=115126
+ROUTE sea=8 lights=8 kills=207 deaths=0 wall=1958.313 input=1958.300
+ROUTE sea=0 lights=8 kills=207 deaths=0 wall=1958.831 input=1958.817
+STATUS wall=1980.2 input=1980.17 stage=0 site=-1 frame=118726
+ROUTE sea=1 lights=8 kills=208 deaths=0 wall=2016.382 input=2016.367
+ROUTE sea=9 lights=8 kills=208 deaths=0 wall=2016.406 input=2016.383
+STATUS wall=2040.2 input=2040.18 stage=9 site=6 frame=122326
+ROUTE sea=25 lights=8 kills=217 deaths=0 wall=2085.380 input=2085.367
+STATUS wall=2100.2 input=2100.20 stage=25 site=-1 frame=125918
+ROUTE sea=10 lights=8 kills=217 deaths=0 wall=2116.885 input=2116.883
+STATUS wall=2160.2 input=2160.22 stage=10 site=-1 frame=129513
+ROUTE sea=25 lights=8 kills=227 deaths=0 wall=2196.101 input=2196.100
+STATUS wall=2220.2 input=2220.22 stage=25 site=-1 frame=133113
+ROUTE sea=11 lights=8 kills=227 deaths=0 wall=2247.725 input=2247.717
+STATUS wall=2280.2 input=2280.22 stage=11 site=1 frame=136713
+STATUS wall=2340.2 input=2340.22 stage=11 site=4 frame=140313
+ROUTE sea=12 lights=8 kills=244 deaths=0 wall=2392.196 input=2392.183
+STATUS wall=2400.2 input=2400.23 stage=12 site=1 frame=143913
+STATUS wall=2460.2 input=2460.23 stage=12 site=6 frame=147511
+STATUS wall=2520.2 input=2520.23 stage=12 site=8 frame=151111
+ROUTE sea=25 lights=8 kills=258 deaths=0 wall=2537.882 input=2537.867
+STATUS wall=2580.3 input=2580.25 stage=25 site=-1 frame=154706
+ROUTE sea=13 lights=8 kills=258 deaths=0 wall=2602.443 input=2602.433
+STATUS wall=2640.3 input=2640.25 stage=13 site=1 frame=158306
+STATUS wall=2700.3 input=2700.27 stage=13 site=7 frame=161906
+ROUTE sea=14 lights=8 kills=266 deaths=0 wall=2736.442 input=2736.433
+STATUS wall=2760.3 input=2760.27 stage=14 site=-1 frame=165506
+STATUS wall=2820.3 input=2820.27 stage=14 site=12 frame=169106
+ROUTE sea=30 lights=8 kills=273 deaths=0 wall=2827.210 input=2827.200
+STATUS wall=2880.3 input=2880.27 stage=30 site=-1 frame=172706
+STATUS wall=2940.3 input=2940.27 stage=30 site=-1 frame=176306
+ROUTE sea=15 lights=8 kills=273 deaths=0 wall=2960.677 input=2960.667
+STATUS wall=3000.3 input=3000.27 stage=15 site=3 frame=179906
+STATUS wall=3060.3 input=3060.27 stage=15 site=13 frame=183506
+ROUTE sea=25 lights=8 kills=287 deaths=0 wall=3113.392 input=3113.383
+STATUS wall=3120.3 input=3120.28 stage=25 site=-1 frame=187106
+ROUTE sea=16 lights=8 kills=287 deaths=0 wall=3179.012 input=3179.000
+STATUS wall=3180.3 input=3180.30 stage=16 site=-1 frame=190700
+STATUS wall=3240.3 input=3240.32 stage=16 site=-1 frame=194295
+STATUS wall=3300.3 input=3300.32 stage=16 site=-1 frame=197891
+STATUS wall=3360.3 input=3360.33 stage=16 site=7 frame=201485
+STATUS wall=3420.3 input=3420.33 stage=16 site=11 frame=205027
+ROUTE sea=30 lights=8 kills=310 deaths=0 wall=3465.722 input=3465.717
+STATUS wall=3480.4 input=3480.35 stage=30 site=-1 frame=208627
+STATUS wall=3540.4 input=3540.35 stage=30 site=-1 frame=212219
+STATUS wall=3600.4 input=3600.35 stage=30 site=-1 frame=215813
+ROUTE sea=17 lights=8 kills=310 deaths=0 wall=3603.567 input=3603.567
+STATUS wall=3660.4 input=3660.37 stage=17 site=3 frame=219405
+STATUS wall=3720.4 input=3720.37 stage=17 site=5 frame=223004
+STATUS wall=3780.4 input=3780.38 stage=17 site=10 frame=226600
+STATUS wall=3840.4 input=3840.38 stage=17 site=13 frame=230198
+ROUTE sea=25 lights=8 kills=333 deaths=0 wall=3855.346 input=3855.334
+STATUS wall=3900.4 input=3900.40 stage=25 site=-1 frame=233794
+ROUTE sea=18 lights=8 kills=333 deaths=0 wall=3922.099 input=3922.084
+STATUS wall=3960.4 input=3960.42 stage=18 site=-1 frame=237389
+STATUS wall=4020.4 input=4020.42 stage=18 site=8 frame=240979
+STATUS wall=4080.4 input=4080.42 stage=18 site=10 frame=244576
+STATUS wall=4140.4 input=4140.42 stage=18 site=11 frame=248160
+ROUTE sea=30 lights=8 kills=352 deaths=0 wall=4161.914 input=4161.900
+STATUS wall=4200.4 input=4200.43 stage=30 site=-1 frame=251752
+STATUS wall=4260.5 input=4260.45 stage=30 site=-1 frame=255350
+ROUTE sea=19 lights=8 kills=352 deaths=0 wall=4313.946 input=4313.934
+STATUS wall=4320.5 input=4320.45 stage=19 site=1 frame=258949
+STATUS wall=4380.5 input=4380.47 stage=19 site=-1 frame=262547
+STATUS wall=4440.5 input=4440.48 stage=19 site=8 frame=266140
+STATUS wall=4500.5 input=4500.50 stage=19 site=10 frame=269736
+STATUS wall=4560.5 input=4560.50 stage=19 site=13 frame=273335
+ROUTE sea=25 lights=8 kills=378 deaths=0 wall=4588.701 input=4588.700
+STATUS wall=4620.5 input=4620.52 stage=25 site=-1 frame=276935
+ROUTE sea=20 lights=8 kills=378 deaths=0 wall=4651.219 input=4651.217
+STATUS wall=4680.5 input=4680.52 stage=20 site=2 frame=280535
+STATUS wall=4740.5 input=4740.52 stage=20 site=3 frame=284135
+STATUS wall=4800.5 input=4800.53 stage=20 site=-1 frame=287725
+STATUS wall=4860.6 input=4860.53 stage=20 site=14 frame=291295
+ROUTE sea=30 lights=8 kills=398 deaths=0 wall=4881.483 input=4881.467
+STATUS wall=4920.6 input=4920.55 stage=30 site=-1 frame=294893
+STATUS wall=4980.6 input=4980.55 stage=30 site=-1 frame=298493
+ROUTE sea=21 lights=8 kills=398 deaths=0 wall=5032.929 input=5032.917
+STATUS wall=5040.6 input=5040.55 stage=21 site=2 frame=302093
+STATUS wall=5100.6 input=5100.55 stage=21 site=4 frame=305693
+STATUS wall=5160.6 input=5160.57 stage=21 site=-1 frame=309293
+ROUTE sea=30 lights=8 kills=411 deaths=0 wall=5184.679 input=5184.667
+STATUS wall=5220.6 input=5220.57 stage=30 site=-1 frame=312893
+STATUS wall=5280.6 input=5280.58 stage=30 site=-1 frame=316492
+STATUS wall=5340.6 input=5340.58 stage=30 site=-1 frame=320091
+ROUTE sea=22 lights=8 kills=411 deaths=0 wall=5355.330 input=5355.317
+STATUS wall=5400.6 input=5400.58 stage=22 site=2 frame=323691
+STATUS wall=5460.6 input=5460.60 stage=22 site=-1 frame=327291
+STATUS wall=5520.6 input=5520.60 stage=22 site=8 frame=330887
+STATUS wall=5580.6 input=5580.60 stage=22 site=8 frame=334484
+SWAP input=4663 to=1 parts=39 cold=0 logic_ms=0.930 log_ms=0.420 landscape_ms=0.030 sound_ms=0.028 draw_ms=2.111
+SWAP input=17501 to=2 parts=40 cold=0 logic_ms=0.184 log_ms=0.178 landscape_ms=0.023 sound_ms=0.028 draw_ms=10.580
+SWAP input=30372 to=3 parts=38 cold=0 logic_ms=0.293 log_ms=0.135 landscape_ms=0.019 sound_ms=0.016 draw_ms=1.047
+SWAP input=42296 to=4 parts=31 cold=0 logic_ms=0.336 log_ms=0.116 landscape_ms=0.016 sound_ms=0.019 draw_ms=3.958
+SWAP input=56998 to=5 parts=52 cold=0 logic_ms=0.339 log_ms=0.141 landscape_ms=0.022 sound_ms=0.019 draw_ms=0.953
+SWAP input=70816 to=6 parts=60 cold=0 logic_ms=0.211 log_ms=0.197 landscape_ms=0.030 sound_ms=0.028 draw_ms=1.812
+SWAP input=85671 to=7 parts=36 cold=0 logic_ms=0.357 log_ms=0.195 landscape_ms=0.022 sound_ms=0.023 draw_ms=1.326
+SWAP input=102594 to=8 parts=35 cold=0 logic_ms=0.385 log_ms=0.164 landscape_ms=0.019 sound_ms=0.028 draw_ms=1.146
+SWAP input=117529 to=0 parts=57 cold=0 logic_ms=0.520 log_ms=0.211 landscape_ms=0.029 sound_ms=0.024 draw_ms=2.089
+SWAP input=120982 to=1 parts=39 cold=0 logic_ms=9.882 log_ms=0.236 landscape_ms=0.031 sound_ms=0.032 draw_ms=1.004
+SWAP input=120983 to=9 parts=17 cold=0 logic_ms=0.643 log_ms=0.171 landscape_ms=0.022 sound_ms=0.030 draw_ms=1.722
+SWAP input=125122 to=25 parts=10 cold=0 logic_ms=0.675 log_ms=0.157 landscape_ms=0.009 sound_ms=0.028 draw_ms=0.931
+SWAP input=127013 to=10 parts=17 cold=0 logic_ms=0.447 log_ms=0.215 landscape_ms=0.020 sound_ms=0.030 draw_ms=1.271
+SWAP input=131766 to=26 parts=10 cold=0 logic_ms=0.166 log_ms=0.157 landscape_ms=0.010 sound_ms=0.029 draw_ms=0.597
+SWAP input=134863 to=11 parts=17 cold=0 logic_ms=0.318 log_ms=0.174 landscape_ms=0.011 sound_ms=0.018 draw_ms=1.041
+SWAP input=143531 to=12 parts=25 cold=0 logic_ms=9.696 log_ms=0.171 landscape_ms=0.015 sound_ms=0.027 draw_ms=1.136
+SWAP input=152272 to=27 parts=10 cold=0 logic_ms=0.156 log_ms=0.147 landscape_ms=0.014 sound_ms=0.023 draw_ms=0.763
+SWAP input=156146 to=13 parts=13 cold=0 logic_ms=0.364 log_ms=0.163 landscape_ms=0.010 sound_ms=0.022 draw_ms=0.895
+SWAP input=164186 to=14 parts=21 cold=0 logic_ms=0.330 log_ms=0.160 landscape_ms=0.013 sound_ms=0.021 draw_ms=0.995
+SWAP input=169632 to=62 parts=10 cold=0 logic_ms=0.623 log_ms=0.166 landscape_ms=0.012 sound_ms=0.022 draw_ms=1.510
+SWAP input=177640 to=15 parts=24 cold=0 logic_ms=0.348 log_ms=0.169 landscape_ms=0.012 sound_ms=0.018 draw_ms=1.111
+SWAP input=186803 to=28 parts=10 cold=0 logic_ms=0.131 log_ms=0.122 landscape_ms=0.012 sound_ms=0.021 draw_ms=0.531
+SWAP input=190740 to=16 parts=26 cold=0 logic_ms=0.305 log_ms=0.128 landscape_ms=0.012 sound_ms=0.021 draw_ms=1.053
+SWAP input=207943 to=63 parts=10 cold=0 logic_ms=0.353 log_ms=0.171 landscape_ms=0.014 sound_ms=0.042 draw_ms=2.209
+SWAP input=216214 to=17 parts=29 cold=0 logic_ms=0.222 log_ms=0.208 landscape_ms=0.015 sound_ms=0.028 draw_ms=1.340
+SWAP input=231320 to=29 parts=12 cold=0 logic_ms=0.120 log_ms=0.111 landscape_ms=0.012 sound_ms=0.021 draw_ms=0.510
+SWAP input=235325 to=18 parts=27 cold=0 logic_ms=0.181 log_ms=0.171 landscape_ms=0.013 sound_ms=0.032 draw_ms=1.062
+SWAP input=249714 to=64 parts=10 cold=0 logic_ms=0.321 log_ms=0.150 landscape_ms=0.015 sound_ms=0.028 draw_ms=1.435
+SWAP input=258836 to=19 parts=24 cold=0 logic_ms=0.513 log_ms=0.177 landscape_ms=0.011 sound_ms=0.017 draw_ms=0.810
+SWAP input=275322 to=30 parts=10 cold=0 logic_ms=0.188 log_ms=0.179 landscape_ms=0.012 sound_ms=0.022 draw_ms=0.829
+SWAP input=279073 to=20 parts=26 cold=0 logic_ms=0.374 log_ms=0.152 landscape_ms=0.014 sound_ms=0.030 draw_ms=0.975
+SWAP input=292888 to=65 parts=10 cold=0 logic_ms=0.282 log_ms=0.125 landscape_ms=0.013 sound_ms=0.022 draw_ms=1.608
+SWAP input=301975 to=21 parts=30 cold=0 logic_ms=0.401 log_ms=0.191 landscape_ms=0.014 sound_ms=0.025 draw_ms=1.078
+SWAP input=311080 to=68 parts=10 cold=0 logic_ms=0.345 log_ms=0.172 landscape_ms=0.012 sound_ms=0.021 draw_ms=1.843
+SWAP input=321319 to=22 parts=25 cold=0 logic_ms=0.299 log_ms=0.119 landscape_ms=0.012 sound_ms=0.018 draw_ms=1.157
+AUDIO blocks=264228 audible=264228 seconds=5636.864 rms=0.039208 peak=0.501924 fullScale=0
+HITCH input=204004 stage=16 ms=70.288 transfer=0
+HITCH input=204052 stage=16 ms=50.019 transfer=0
+HITCH input=204056 stage=16 ms=65.924 transfer=0
+HITCH input=204063 stage=16 ms=74.413 transfer=0
+HITCH input=245655 stage=18 ms=84.696 transfer=0
+HITCH input=288680 stage=20 ms=61.991 transfer=0
+HITCH input=288686 stage=20 ms=95.335 transfer=0
+FRAMES group=overall stage=-1 n=337854 fps=59.936 p50=16.666 p95=16.755 p99=17.047 gt20=478 gt33=61 gt50=7 gt100=0 worst=95.335 input=288686
+FRAMES group=stable stage=-1 n=337818 fps=59.937 p50=16.666 p95=16.755 p99=17.046 gt20=476 gt33=61 gt50=7 gt100=0 worst=95.335 input=288686
+FRAMES group=crowd stage=-1 n=23671 fps=59.852 p50=16.666 p95=16.770 p99=17.860 gt20=91 gt33=13 gt50=4 gt100=0 worst=74.413 input=204063
+FRAMES group=tide stage=-1 n=9768 fps=59.938 p50=16.666 p95=16.749 p99=17.017 gt20=14 gt33=1 gt50=0 gt100=0 worst=42.795 input=262901
+FRAMES group=boss stage=-1 n=40753 fps=59.974 p50=16.666 p95=16.741 p99=16.859 gt20=25 gt33=0 gt50=0 gt100=0 worst=29.322 input=190681
+FRAMES group=combat stage=-1 n=242238 fps=59.936 p50=16.666 p95=16.752 p99=17.030 gt20=361 gt33=47 gt50=5 gt100=0 worst=84.696 input=245655
+FRAMES group=loading stage=-1 n=36 fps=58.728 p50=16.670 p95=21.082 p99=23.857 gt20=2 gt33=0 gt50=0 gt100=0 worst=23.857 input=120982
+FRAMES group=district stage=0 n=8086 fps=59.760 p50=16.668 p95=17.077 p99=18.710 gt20=38 gt33=6 gt50=0 gt100=0 worst=46.190 input=3459
+FRAMES group=district stage=1 n=12832 fps=59.972 p50=16.664 p95=16.767 p99=16.880 gt20=9 gt33=1 gt50=0 gt100=0 worst=33.631 input=5602
+FRAMES group=district stage=2 n=12864 fps=59.968 p50=16.665 p95=16.742 p99=16.900 gt20=14 gt33=1 gt50=0 gt100=0 worst=37.313 input=23786
+FRAMES group=district stage=3 n=11916 fps=59.959 p50=16.666 p95=16.738 p99=16.855 gt20=11 gt33=1 gt50=0 gt100=0 worst=42.372 input=37001
+FRAMES group=district stage=4 n=14692 fps=59.961 p50=16.665 p95=16.745 p99=16.915 gt20=14 gt33=0 gt50=0 gt100=0 worst=29.194 input=56872
+FRAMES group=district stage=5 n=13809 fps=59.962 p50=16.666 p95=16.728 p99=16.891 gt20=16 gt33=0 gt50=0 gt100=0 worst=28.033 input=68990
+FRAMES group=district stage=6 n=14843 fps=59.952 p50=16.666 p95=16.845 p99=17.222 gt20=18 gt33=1 gt50=0 gt100=0 worst=35.871 input=72698
+FRAMES group=district stage=7 n=16922 fps=59.996 p50=16.665 p95=16.748 p99=16.818 gt20=2 gt33=0 gt50=0 gt100=0 worst=24.790 input=101486
+FRAMES group=district stage=8 n=14935 fps=59.998 p50=16.665 p95=16.743 p99=16.817 gt20=0 gt33=0 gt50=0 gt100=0 worst=19.510 input=114721
+FRAMES group=district stage=9 n=4132 fps=59.906 p50=16.665 p95=16.841 p99=17.802 gt20=9 gt33=0 gt50=0 gt100=0 worst=33.029 input=124740
+FRAMES group=district stage=10 n=4750 fps=59.962 p50=16.665 p95=16.797 p99=17.160 gt20=4 gt33=0 gt50=0 gt100=0 worst=26.587 input=127775
+FRAMES group=district stage=11 n=8668 fps=59.998 p50=16.665 p95=16.743 p99=16.830 gt20=0 gt33=0 gt50=0 gt100=0 worst=18.573 input=143344
+FRAMES group=district stage=12 n=8734 fps=59.951 p50=16.665 p95=16.769 p99=17.128 gt20=10 gt33=0 gt50=0 gt100=0 worst=28.860 input=147336
+FRAMES group=district stage=13 n=8039 fps=59.993 p50=16.666 p95=16.717 p99=16.784 gt20=4 gt33=0 gt50=0 gt100=0 worst=23.373 input=158516
+FRAMES group=district stage=14 n=5446 fps=59.999 p50=16.667 p95=16.705 p99=16.757 gt20=0 gt33=0 gt50=0 gt100=0 worst=19.220 input=165531
+FRAMES group=district stage=15 n=9162 fps=59.994 p50=16.667 p95=16.707 p99=16.764 gt20=2 gt33=0 gt50=0 gt100=0 worst=21.012 input=184591
+FRAMES group=district stage=16 n=17127 fps=59.736 p50=16.667 p95=16.805 p99=19.276 gt20=117 gt33=14 gt50=4 gt100=0 worst=74.413 input=204063
+FRAMES group=district stage=17 n=15090 fps=59.934 p50=16.667 p95=16.737 p99=17.005 gt20=14 gt33=4 gt50=0 gt100=0 worst=45.376 input=217599
+FRAMES group=district stage=18 n=14351 fps=59.842 p50=16.667 p95=16.768 p99=17.402 gt20=37 gt33=11 gt50=1 gt100=0 worst=84.696 input=245655
+FRAMES group=district stage=19 n=16468 fps=59.937 p50=16.666 p95=16.756 p99=16.989 gt20=21 gt33=4 gt50=0 gt100=0 worst=46.639 input=267257
+FRAMES group=district stage=20 n=13772 fps=59.810 p50=16.667 p95=16.782 p99=18.198 gt20=61 gt33=7 gt50=2 gt100=0 worst=95.335 input=288686
+FRAMES group=district stage=21 n=9104 fps=59.993 p50=16.666 p95=16.733 p99=16.777 gt20=2 gt33=1 gt50=0 gt100=0 worst=38.357 input=309147
+FRAMES group=district stage=22 n=16879 fps=59.952 p50=16.666 p95=16.736 p99=16.931 gt20=13 gt33=2 gt50=0 gt100=0 worst=39.609 input=338028
+FRAMES group=district stage=25 n=20535 fps=59.942 p50=16.666 p95=16.765 p99=17.100 gt20=28 gt33=3 gt50=0 gt100=0 worst=39.235 input=126760
+FRAMES group=district stage=30 n=44698 fps=59.962 p50=16.666 p95=16.740 p99=16.874 gt20=34 gt33=5 gt50=0 gt100=0 worst=41.061 input=210031
+BELLS place=13 stories=0 ending=1 weapon=4
+NAVIGATION voyages=6 legs=33 flags=0 wrecks=0
+PASS seconds=5636.867 wall=5636.871 active=5311.859 frames=337854 slow=2 longest_ms=95.33 kills=425 deaths=0 quests=0 stars=0
